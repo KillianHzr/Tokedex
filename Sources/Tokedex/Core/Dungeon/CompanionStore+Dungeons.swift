@@ -51,7 +51,8 @@ extension CompanionStore {
     /// only while a Treasure Map can open them, won before or not (the owner, 2026-11-25). The Cinnabar Lab once fusions
     /// are open.
     func isListed(_ id: DungeonID) -> Bool {
-        !id.isChallenge && !id.isHideout && (id != .ruinsOfAlph || itemCount(.treasureMap) > 0)
+        if id.isPlace { return dungeonCatalog == .new }
+        return !id.isChallenge && !id.isHideout && (id != .ruinsOfAlph || itemCount(.treasureMap) > 0)
             && (!id.fusesItsPokemon || fusionsOpen)
     }
 

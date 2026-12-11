@@ -30,12 +30,6 @@ final class LegacyCatalogTests: XCTestCase {
         return s
     }
 
-    private func stranger(_ tier: DungeonTier, like id: DungeonID) -> Dungeon {
-        let model = DungeonCatalog.dungeon(id)
-        return Dungeon(id: id, tier: tier, teamSize: 3, rules: [], themeTypes: [.normal], wild: [19], bosses: [25],
-                       unlocks: [.graduated(1)], name: model.name, scene: model.scene)
-    }
-
     func testTheMedalStepsFollowTheLegacyOrder() {
         XCTAssertEqual(DungeonMedals.dungeons(.t1), [.viridianForest, .diglettsCave])
         XCTAssertEqual(DungeonMedals.dungeons(.t2), [.mtMoon, .mtEmber])
@@ -43,7 +37,9 @@ final class LegacyCatalogTests: XCTestCase {
         XCTAssertEqual(DungeonMedals.dungeons(.t4), [.seafoamIslands, .ceruleanCave, .mtCoronet])
         XCTAssertEqual(DungeonMedals.dungeons(.t5), [.hallOfOrigin])
         XCTAssertEqual(DungeonCatalog.legacy.count, 13)
-        XCTAssertEqual(DungeonCatalog.legacy.map(\.id) + DungeonCatalog.shared.map(\.id), DungeonID.allCases)
+        XCTAssertEqual(DungeonCatalog.legacy.map(\.id) + DungeonCatalog.shared.map(\.id) + DungeonCatalog.places.map(\.id),
+                       DungeonID.allCases)
+        XCTAssertEqual(DungeonCatalog.all.map(\.id), DungeonID.allCases)
     }
 
     func testASaveKeepsItsMedalClaimsOnTheSameSteps() throws {
@@ -59,9 +55,9 @@ final class LegacyCatalogTests: XCTestCase {
         XCTAssertEqual(state.dungeons.wins, ["diglettsCave": 1, "mtMoon": 1])
     }
 
-    func testADungeonAddedBesideTheLegacyOnesMovesNothing() throws {
+    func testThePlacesOfTheNewCatalogMoveNothingOfTheLegacyOnes() throws {
         func snapshot(_ s: CompanionStore) -> String {
-            let open = DungeonID.allCases.map { "\($0.rawValue):\(s.isDungeonOpen($0))" }
+            let open = (DungeonCatalog.legacy + DungeonCatalog.shared).map { "\($0.id.rawValue):\(s.isDungeonOpen($0.id))" }
             let steps = DungeonTier.allCases.map { tier in
                 "\(DungeonMedals.dungeons(tier).map(\.rawValue)) \(DungeonMedals.goals(tier).map { $0.goal.species })"
             }
@@ -70,13 +66,21 @@ final class LegacyCatalogTests: XCTestCase {
             return (open + steps + door + [advice, "\(s.bossesLeft(DungeonCatalog.bossDungeons(before: .mtCoronet)))"])
                 .joined(separator: "\n")
         }
-        let prepare: (inout CompanionState) -> Void = {
-            for id in DungeonMedals.dungeons(.t1) { $0.dungeons.wins[id.rawValue] = 1 }
+        let legacyWins: (inout CompanionState) -> Void = { $0.dungeons.wins["diglettsCave"] = 1 }
+        let before = snapshot(try store(prepare: legacyWins))
+        let placeWins: (inout CompanionState) -> Void = { state in
+            legacyWins(&state)
+            for place in DungeonCatalog.places {
+                state.dungeons.wins[place.id.rawValue] = 1
+                for boss in place.bosses {
+                    state.dungeons.bossesBeaten.insert(DungeonProgress.bossKey(place.id, boss))
+                    state.dungeons.bossesCaught = (state.dungeons.bossesCaught ?? []).union([DungeonProgress.bossKey(place.id, boss)])
+                }
+            }
         }
-        let before = snapshot(try store(prepare: prepare))
-        DungeonCatalog.added = [stranger(.t1, like: .viridianForest), stranger(.t2, like: .mtMoon), stranger(.t3, like: .powerPlant),
-                                stranger(.t4, like: .ceruleanCave), stranger(.t5, like: .hallOfOrigin)]
-        defer { DungeonCatalog.added = [] }
-        XCTAssertEqual(snapshot(try store(prepare: prepare)), before)
+        XCTAssertFalse(DungeonCatalog.places.isEmpty)
+        XCTAssertFalse(DungeonCatalog.places.allSatisfy { place in place.bosses.allSatisfy { DungeonCatalog.bosses(of: DungeonID.legacyIDs).contains($0) } })
+        XCTAssertEqual(snapshot(try store(prepare: placeWins)), before)
+        XCTAssertFalse(try store(prepare: placeWins).isDungeonOpen(.mtMoon), "a place won is no Legacy Dungeon of the tier won")
     }
 }

@@ -76,6 +76,9 @@ struct DungeonsView: View {
         }
         ForEach(DungeonRegion.allCases, id: \.self) { region in
             SectionTitle(text: l.regionName(region), systemImage: "map").padding(.top, 6)
+            ForEach(DungeonCatalog.places.filter { $0.region == region && store.isListed($0.id) }.map(\.id), id: \.self) { id in
+                DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+            }
         }
     }
 

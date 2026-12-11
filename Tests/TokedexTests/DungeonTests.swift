@@ -73,7 +73,7 @@ final class DungeonTests: XCTestCase {
     // MARK: Catalog
 
     func testThirteenDungeonsOverFiveTiers() {
-        XCTAssertEqual(DungeonCatalog.all.filter { !$0.id.isChallenge && !$0.id.isHideout }.count, 14,
+        XCTAssertEqual((DungeonCatalog.legacy + DungeonCatalog.shared).filter { !$0.id.isChallenge && !$0.id.isHideout }.count, 14,
                        "the villains' hideout comes and goes; the Cinnabar Lab (fusions, 2026-12-09) counts for no tier")
         XCTAssertEqual(DungeonTier.allCases.map(\.floors), [5, 8, 10, 12, 15])
         let difficulty = 0.1

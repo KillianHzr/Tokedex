@@ -128,20 +128,71 @@ enum DungeonUnlock: Codable, Sendable, Hashable {
     case fusionGraduated
 }
 
-/// The thirteen dungeons (Q25, Q26: places of the series, their official names).
-enum DungeonID: String, Codable, Sendable, CaseIterable {
-    case viridianForest, diglettsCave, mtMoon, mtEmber, victoryRoad, pokemonTower, dragonsDen, powerPlant
-    case seafoamIslands, ceruleanCave, mtCoronet, ruinsOfAlph, hallOfOrigin
+/// A dungeon's identifier, its `rawValue` what a save stores. The Legacy Dungeons and the shared ones keep their names; a
+/// place of the new dungeons is `place.` and its id in `scripts/dungeon-places/places.tsv`, so no two ever meet and
+/// the « dungeon:species » keys of one catalog never read as the other's. A value no catalog knows fails to decode, as
+/// the enum it replaces did.
+struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
+    let rawValue: String
+
+    private init(unchecked rawValue: String) { self.rawValue = rawValue }
+
+    init?(rawValue: String) {
+        guard Self.known.contains(rawValue) else { return nil }
+        self.rawValue = rawValue
+    }
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        guard let id = DungeonID(rawValue: raw) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Unknown dungeon \(raw)"))
+        }
+        self = id
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+
+    /// The new dungeons' place with this `places.tsv` id.
+    init(place id: String) { self.init(unchecked: Self.placePrefix + id) }
+
+    static let placePrefix = "place."
+
+    private static func legacyCase(_ name: String) -> DungeonID { DungeonID(unchecked: name) }
+
+    /// The thirteen Legacy Dungeons (Q25, Q26: places of the series, their official names).
+    static let viridianForest = legacyCase("viridianForest"), diglettsCave = legacyCase("diglettsCave"),
+               mtMoon = legacyCase("mtMoon"), mtEmber = legacyCase("mtEmber"), victoryRoad = legacyCase("victoryRoad"),
+               pokemonTower = legacyCase("pokemonTower"), dragonsDen = legacyCase("dragonsDen"),
+               powerPlant = legacyCase("powerPlant"), seafoamIslands = legacyCase("seafoamIslands"),
+               ceruleanCave = legacyCase("ceruleanCave"), mtCoronet = legacyCase("mtCoronet"),
+               ruinsOfAlph = legacyCase("ruinsOfAlph"), hallOfOrigin = legacyCase("hallOfOrigin")
     /// The daily and weekly dungeons (2026-11-02): their boss is a battle form the player lacks, won if it falls, one
     /// try a day and one a week.
-    case daily, weekly
+    static let daily = legacyCase("daily"), weekly = legacyCase("weekly")
     /// The villains' teams' hideouts (issue #180), one a team, of its tier (`VillainRules.hideout`): open while it
     /// keeps what it stole; they count for no tier, medal nor list.
-    case skullHideout, magmaHideout, aquaHideout, galacticHideout, rocketHideout
+    static let skullHideout = legacyCase("skullHideout"), magmaHideout = legacyCase("magmaHideout"),
+               aquaHideout = legacyCase("aquaHideout"), galacticHideout = legacyCase("galacticHideout"),
+               rocketHideout = legacyCase("rocketHideout")
     /// The fusion dungeon (Killian, 2026-12-09): the Cinnabar Lab, where Mewtwo was made. Its wild Pokémon and bosses
     /// are fusions; it counts for no tier, medal nor list, as the Ruins of Alph.
-    case cinnabarLab
+    static let cinnabarLab = legacyCase("cinnabarLab")
 
+    static let legacyIDs: [DungeonID] = [.viridianForest, .diglettsCave, .mtMoon, .mtEmber, .victoryRoad, .pokemonTower,
+                                         .dragonsDen, .powerPlant, .seafoamIslands, .ceruleanCave, .mtCoronet,
+                                         .ruinsOfAlph, .hallOfOrigin]
+    static let sharedIDs: [DungeonID] = [.daily, .weekly, .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout,
+                                         .rocketHideout, .cinnabarLab]
+
+    /// Every dungeon of every catalog: the Legacy Dungeons, the shared ones, then the new places.
+    static let allCases: [DungeonID] = legacyIDs + sharedIDs + DungeonPlace.all.map { DungeonID(place: $0.id) }
+    private static let known = Set(allCases.map(\.rawValue))
+
+    /// A place of the new dungeons.
+    var isPlace: Bool { rawValue.hasPrefix(Self.placePrefix) }
     var isChallenge: Bool { self == .daily || self == .weekly }
     var isHideout: Bool { villain != nil }
     /// Its wild Pokémon and bosses are fusions of two of its species (`cinnabarLab`).
@@ -183,6 +234,8 @@ struct Dungeon: Sendable {
     var bosses: [Int]
     let unlocks: [DungeonUnlock]
     var secrets: [ExpeditionBoss] = []
+    /// The group a new dungeon's place is listed in; nil for the Legacy and the shared dungeons.
+    var region: DungeonRegion? = nil
     let name: @Sendable (L) -> String
     let scene: DungeonScene
 
@@ -212,20 +265,15 @@ struct Dungeon: Sendable {
 
 enum DungeonCatalog {
     /// The Legacy Dungeons, in the order the medals' steps, Mt. Coronet's door and the tiers' openings count them.
-    static let legacy: [Dungeon] = legacyIDs.map(make)
-
-    private static let legacyIDs: [DungeonID] = [.viridianForest, .diglettsCave, .mtMoon, .mtEmber, .victoryRoad, .pokemonTower,
-                                                 .dragonsDen, .powerPlant, .seafoamIslands, .ceruleanCave, .mtCoronet,
-                                                 .ruinsOfAlph, .hallOfOrigin]
+    static let legacy: [Dungeon] = DungeonID.legacyIDs.map(make)
 
     /// What both catalogs share, with the same identifiers: the challenges, the hideouts and the Cinnabar Lab.
-    static let shared: [Dungeon] = [.daily, .weekly, .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout,
-                                    .cinnabarLab].map(make)
+    static let shared: [Dungeon] = DungeonID.sharedIDs.map(make)
 
-    /// The dungeons declared next to the Legacy Dungeons.
-    nonisolated(unsafe) static var added: [Dungeon] = []
+    /// The new dungeons' places.
+    static let places: [Dungeon] = DungeonPlace.all.map(make)
 
-    static var all: [Dungeon] { legacy + shared + added }
+    static let all: [Dungeon] = legacy + shared + places
 
     static func dungeon(_ id: DungeonID) -> Dungeon { all.first { $0.id == id }! }
 
@@ -379,9 +427,18 @@ enum DungeonCatalog {
                            name: named("이번 주 던전", "Weekly dungeon", "今週のダンジョン", "Mazmorra de la semana", "Donjon de la semaine",
                                  "Masmorra da semana", "Wochen-Dungeon", "Подземелье недели"),
                            scene: DungeonScene(draw: DungeonSprites.hallOfOrigin, still: 0))
-        case .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout:
+        default:
             return VillainRules.hideout(id.villain ?? .rocket)
         }
+    }
+
+    private static func make(_ place: DungeonPlace) -> Dungeon {
+        let id = DungeonID(place: place.id)
+        return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
+                       themeTypes: place.themeTypes,
+                       wild: PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses),
+                       bosses: place.bosses, unlocks: place.unlocks, secrets: place.secrets, region: place.region,
+                       name: place.name, scene: place.scene)
     }
 
     /// The Ruins of Alph's boss drawn from `pool`, the legendaries and mythicals the player has not: one time in
@@ -396,7 +453,7 @@ enum DungeonCatalog {
     /// The dungeons listed before this one whose bosses are set: the Ruins of Alph (any species), the challenges and
     /// the hideouts aside.
     static func bossDungeons(before id: DungeonID) -> [DungeonID] {
-        legacyIDs.prefix { $0 != id }.filter { !$0.isOffTheTiers }
+        DungeonID.legacyIDs.prefix { $0 != id }.filter { !$0.isOffTheTiers }
     }
 
     /// These dungeons' bosses, each species once, in their order.
