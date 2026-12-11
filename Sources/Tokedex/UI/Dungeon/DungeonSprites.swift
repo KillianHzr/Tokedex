@@ -360,7 +360,7 @@ enum DungeonSprites {
 
     // MARK: The villains' hideouts (issue #180, the owner, 2026-11-10: "design l'icône de donjon de chaque team")
 
-    static func hideout(_ team: VillainTeam) -> (Double, inout EggCanvas) -> Void {
+    static func hideout(_ team: VillainTeam) -> @Sendable (Double, inout EggCanvas) -> Void {
         switch team {
         case .skull: skullHideout
         case .magma: magmaHideout
@@ -647,39 +647,9 @@ enum DungeonSprites {
         }
     }
 
-    /// The moment each diorama is frozen at (they stay still, 2026-10-30): a Diglett out of its hole, the lava bright.
-    static func still(_ id: DungeonID) -> Double {
-        switch id {
-        case .diglettsCave: 0.42
-        case .mtEmber: 0.25
-        case .dragonsDen: 0.2
-        default: 0
-        }
-    }
+    static func still(_ id: DungeonID) -> Double { DungeonCatalog.dungeon(id).scene.still }
 
-    static func draw(_ id: DungeonID) -> (Double, inout EggCanvas) -> Void {
-        switch id {
-        case .viridianForest: viridianForest
-        case .diglettsCave: diglettsCave
-        case .mtMoon: mtMoon
-        case .mtEmber: mtEmber
-        case .victoryRoad: victoryRoad
-        case .pokemonTower: pokemonTower
-        case .dragonsDen: dragonsDen
-        case .powerPlant: powerPlant
-        case .seafoamIslands: seafoamIslands
-        case .ceruleanCave: ceruleanCave
-        case .cinnabarLab: cinnabarLab
-        case .mtCoronet: mtCoronet
-        case .ruinsOfAlph: ruinsOfAlph
-        case .hallOfOrigin: hallOfOrigin
-        // Never seen while their boss is known: it stands in for them (`DungeonIcon`, the menu bar).
-        case .daily: mtCoronet
-        case .weekly: hallOfOrigin
-        // The villains' hideouts, one a team (issue #180).
-        case .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout: hideout(id.villain ?? .rocket)
-        }
-    }
+    static func draw(_ id: DungeonID) -> @Sendable (Double, inout EggCanvas) -> Void { DungeonCatalog.dungeon(id).scene.draw }
 
     /// The dungeon's diorama on the eggs' 64-pixel canvas, drawn once.
     @MainActor

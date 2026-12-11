@@ -1296,45 +1296,8 @@ extension L {
                  "Tout T\(tier.rawValue)", "Todo T\(tier.rawValue)", "Ganz T\(tier.rawValue)", "Весь T\(tier.rawValue)")
     }
 
-    /// The places' official names (Q26).
-    func dungeonName(_ id: DungeonID) -> String {
-        switch id {
-        case .daily: t("오늘의 던전", "Daily dungeon", "今日のダンジョン", "Mazmorra del día", "Donjon du jour", "Masmorra do dia",
-                       "Tages-Dungeon", "Подземелье дня")
-        case .weekly: t("이번 주 던전", "Weekly dungeon", "今週のダンジョン", "Mazmorra de la semana", "Donjon de la semaine",
-                        "Masmorra da semana", "Wochen-Dungeon", "Подземелье недели")
-        case .viridianForest: t("상록숲", "Viridian Forest", "トキワのもり", "Bosque Verde", "Forêt de Jade",
-                                "Floresta de Viridian", "Vertania-Wald", "Виридиан-лес")
-        case .diglettsCave: t("디그다굴", "Diglett's Cave", "ディグダのあな", "Cueva Diglett", "Grotte Taupiqueur",
-                              "Caverna do Diglett", "Digda-Höhle", "Пещера Диглетта")
-        case .mtMoon: t("달맞이산", "Mt. Moon", "おつきみやま", "Mt. Moon", "Mont Sélénite", "Monte Lua", "Mondberg",
-                        "Гора Луны")
-        case .mtEmber: t("불꽃산", "Mt. Ember", "ともしびやま", "Monte Ascuas", "Mont Braise", "Monte Brasa", "Glutberg",
-                         "Гора Эмбер")
-        case .victoryRoad: t("챔피언로드", "Victory Road", "チャンピオンロード", "Calle Victoria", "Route Victoire",
-                             "Estrada Vitória", "Siegesstraße", "Дорога победы")
-        case .pokemonTower: t("포켓몬타워", "Pokémon Tower", "ポケモンタワー", "Torre Pokémon", "Tour Pokémon",
-                              "Torre Pokémon", "Pokémon-Turm", "Покемон-башня")
-        case .dragonsDen: t("용의굴", "Dragon's Den", "りゅうのあな", "Guarida Dragón", "Antre du Dragon",
-                            "Covil do Dragão", "Drachenhöhle", "Логово дракона")
-        case .powerPlant: t("무인발전소", "Power Plant", "むじんはつでんしょ", "Central Energía", "Centrale",
-                            "Usina de Energia", "Kraftwerk", "Электростанция")
-        case .seafoamIslands: t("쌍둥이섬", "Seafoam Islands", "ふたごじま", "Islas Espuma", "Îles Écume",
-                                "Ilhas Seafoam", "Seeschauminseln", "Острова Сифоум")
-        case .ceruleanCave: t("블루시티동굴", "Cerulean Cave", "ハナダのどうくつ", "Cueva Celeste", "Caverne Azurée",
-                              "Caverna Celeste", "Azuria-Höhle", "Церулинская пещера")
-        case .cinnabarLab: t("홍련섬 연구소", "Cinnabar Lab", "グレンじまのけんきゅうじょ", "Laboratorio de Isla Canela",
-                             "Labo de Cramois'Île", "Laboratório da Ilha Cinnabar", "Labor der Zinnoberinsel", "Лаборатория Синнабара")
-        case .mtCoronet: t("천관산", "Mt. Coronet", "テンガンざん", "Monte Corona", "Mont Couronné", "Monte Coronet",
-                           "Kraterberg", "Гора Коронет")
-        case .ruinsOfAlph: t("알프의 유적", "Ruins of Alph", "アルフのいせき", "Ruinas Alfa", "Ruines d'Alpha",
-                             "Ruínas de Alfa", "Alph-Ruinen", "Руины Альфа")
-        case .hallOfOrigin: t("시작의 방", "Hall of Origin", "はじまりのま", "Sala del Origen", "Salle Originelle",
-                              "Salão da Origem", "Saal des Ursprungs", "Зал Истоков")
-        case .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout:
-            villainHideoutName(id.villain ?? .rocket)
-        }
-    }
+    /// The places' official names (Q26), declared with the dungeon (`DungeonCatalog`).
+    func dungeonName(_ id: DungeonID) -> String { DungeonCatalog.dungeon(id).name(self) }
 }
 
 // MARK: Home during an expedition, the dungeon eggs' names (02/11 review)
