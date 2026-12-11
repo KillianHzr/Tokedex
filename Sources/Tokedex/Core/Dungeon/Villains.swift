@@ -329,7 +329,8 @@ enum VillainRules {
         let tier = team.tier
         let size = tier == .t1 ? 3 : tier == .t2 ? 4 : 6
         return Dungeon(id: team.hideoutID, tier: tier, teamSize: size, rules: [], themeTypes: team.themeTypes,
-                       wild: team.grunts, bosses: [team.leaderTeam[0]], unlocks: [])
+                       wild: team.grunts, bosses: [team.leaderTeam[0]], unlocks: [],
+                       name: { $0.villainHideoutName(team) }, scene: DungeonScene(draw: DungeonSprites.hideout(team), still: 0))
     }
 }
 

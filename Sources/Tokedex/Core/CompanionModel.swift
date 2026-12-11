@@ -2062,7 +2062,7 @@ struct CompanionState: Codable, Sendable, Equatable {
     /// dungeon's own bosses, never the Ruins of Alph's (any species) nor a secret boss's egg (Galarian Articuno's is
     /// no Articuno's).
     var bossesCaughtBefore: Set<String> {
-        let dungeons = DungeonCatalog.all.filter { !$0.id.isOffTheTiers }
+        let dungeons = DungeonCatalog.legacy.filter { !$0.id.isOffTheTiers }
         var caught = Set<String>()
         func mark(_ species: Int) {
             for dungeon in dungeons where dungeon.bosses.contains(species) {

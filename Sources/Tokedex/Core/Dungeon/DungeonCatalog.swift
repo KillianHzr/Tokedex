@@ -162,9 +162,15 @@ enum DungeonID: String, Codable, Sendable, CaseIterable {
     }
 }
 
-/// One dungeon: its tier, team, rules, theme (always shown, R7), wild Pokémon, bosses (never shown, Q17) and what
-/// opens it.
-struct Dungeon: Sendable, Equatable {
+/// A dungeon's diorama: how it is drawn on the eggs' 64-pixel canvas and the moment it is frozen at.
+struct DungeonScene: Sendable {
+    let draw: @Sendable (Double, inout EggCanvas) -> Void
+    let still: Double
+}
+
+/// One dungeon: its tier, team, rules, theme (always shown, R7), wild Pokémon, bosses (never shown, Q17), what opens
+/// it, its secret bosses, its name and its scene. A place is declared here and nowhere else.
+struct Dungeon: Sendable {
     let id: DungeonID
     let tier: DungeonTier
     let teamSize: Int
@@ -176,6 +182,9 @@ struct Dungeon: Sendable, Equatable {
     /// The bosses one is drawn from at the entry.
     var bosses: [Int]
     let unlocks: [DungeonUnlock]
+    var secrets: [ExpeditionBoss] = []
+    let name: @Sendable (L) -> String
+    let scene: DungeonScene
 
     /// The daily dungeon's eight floors and the weekly one's twelve, a hideout half its tier's (the owner, 2026-11-17:
     /// a quick strike to take back what was stolen, not a whole dungeon's price), else the tier's.
@@ -202,50 +211,118 @@ struct Dungeon: Sendable, Equatable {
 }
 
 enum DungeonCatalog {
-    static let all: [Dungeon] = DungeonID.allCases.map(make)
+    /// The Legacy Dungeons, in the order the medals' steps, Mt. Coronet's door and the tiers' openings count them.
+    static let legacy: [Dungeon] = legacyIDs.map(make)
+
+    private static let legacyIDs: [DungeonID] = [.viridianForest, .diglettsCave, .mtMoon, .mtEmber, .victoryRoad, .pokemonTower,
+                                                 .dragonsDen, .powerPlant, .seafoamIslands, .ceruleanCave, .mtCoronet,
+                                                 .ruinsOfAlph, .hallOfOrigin]
+
+    /// What both catalogs share, with the same identifiers: the challenges, the hideouts and the Cinnabar Lab.
+    static let shared: [Dungeon] = [.daily, .weekly, .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout,
+                                    .cinnabarLab].map(make)
+
+    /// The dungeons declared next to the Legacy Dungeons.
+    nonisolated(unsafe) static var added: [Dungeon] = []
+
+    static var all: [Dungeon] { legacy + shared + added }
 
     static func dungeon(_ id: DungeonID) -> Dungeon { all.first { $0.id == id }! }
+
+    private static func secret(_ species: Int, _ form: String? = nil) -> ExpeditionBoss {
+        ExpeditionBoss(speciesID: species, form: form.map { PokemonForm($0) }, isShiny: false)
+    }
+
+    /// A name in the app's eight languages.
+    static func named(_ ko: String, _ en: String, _ ja: String, _ es: String, _ fr: String, _ pt: String, _ de: String,
+                      _ ru: String) -> @Sendable (L) -> String {
+        { $0.t(ko, en, ja, es, fr, pt, de, ru) }
+    }
 
     private static func make(_ id: DungeonID) -> Dungeon {
         switch id {
         case .viridianForest:
             return Dungeon(id: id, tier: .t1, teamSize: 3, rules: [.maxRarity(.common)], themeTypes: [.bug, .grass],
-                           wild: themed([.bug, .grass], tier: .t1), bosses: [15, 12, 45], unlocks: [.graduated(6)])
+                           wild: themed([.bug, .grass], tier: .t1), bosses: [15, 12, 45], unlocks: [.graduated(6)],
+                           secrets: [secret(251)],          // Celebi, the forests' guardian
+                           name: named("상록숲", "Viridian Forest", "トキワのもり", "Bosque Verde", "Forêt de Jade",
+                                 "Floresta de Viridian", "Vertania-Wald", "Виридиан-лес"),
+                           scene: DungeonScene(draw: DungeonSprites.viridianForest, still: 0))
         case .diglettsCave:
             return Dungeon(id: id, tier: .t1, teamSize: 3, rules: [.noLegendary], themeTypes: [.ground, .rock],
-                           wild: themed([.ground, .rock], tier: .t1), bosses: [51, 76, 208], unlocks: [.graduated(6)])
+                           wild: themed([.ground, .rock], tier: .t1), bosses: [51, 76, 208], unlocks: [.graduated(6)],
+                           secrets: [secret(383)],            // Groudon, under the ground
+                           name: named("디그다굴", "Diglett's Cave", "ディグダのあな", "Cueva Diglett", "Grotte Taupiqueur",
+                                 "Caverna do Diglett", "Digda-Höhle", "Пещера Диглетта"),
+                           scene: DungeonScene(draw: DungeonSprites.diglettsCave, still: 0.42))
         case .mtMoon:
             return Dungeon(id: id, tier: .t2, teamSize: 4, rules: [.oneRegion], themeTypes: [.fairy, .rock],
                            wild: themed([.fairy, .rock], tier: .t2) + FossilDig.lines.filter { SpeciesBattleTable.all[$0] != nil },
-                           bosses: [36, 169, 139], unlocks: [.wonEvery(.t1)])
+                           bosses: [36, 169, 139], unlocks: [.wonEvery(.t1)],
+                           secrets: [secret(488)],                  // Cresselia, the moon's
+                           name: named("달맞이산", "Mt. Moon", "おつきみやま", "Mt. Moon", "Mont Sélénite", "Monte Lua", "Mondberg",
+                                 "Гора Луны"),
+                           scene: DungeonScene(draw: DungeonSprites.mtMoon, still: 0))
         case .mtEmber:
             return Dungeon(id: id, tier: .t2, teamSize: 4, rules: [.bannedType(.water)], themeTypes: [.fire],
-                           wild: themed([.fire], tier: .t2), bosses: [59, 467, 324], unlocks: [.wonEvery(.t1)])
+                           wild: themed([.fire], tier: .t2), bosses: [59, 467, 324], unlocks: [.wonEvery(.t1)],
+                           secrets: [secret(146)],                 // Moltres, Mt. Ember (FireRed, LeafGreen)
+                           name: named("불꽃산", "Mt. Ember", "ともしびやま", "Monte Ascuas", "Mont Braise", "Monte Brasa", "Glutberg",
+                                 "Гора Эмбер"),
+                           scene: DungeonScene(draw: DungeonSprites.mtEmber, still: 0.25))
         case .victoryRoad:
             return Dungeon(id: id, tier: .t3, teamSize: 6, rules: [.onlyStarters], themeTypes: [.grass, .fire, .water],
-                           wild: finalStarters, bosses: [6, 3, 9], unlocks: [.wonEvery(.t2)])
+                           wild: finalStarters, bosses: [6, 3, 9], unlocks: [.wonEvery(.t2)],
+                           secrets: [secret(639)],             // Terrakion, Unova's Victory Road
+                           name: named("챔피언로드", "Victory Road", "チャンピオンロード", "Calle Victoria", "Route Victoire",
+                                 "Estrada Vitória", "Siegesstraße", "Дорога победы"),
+                           scene: DungeonScene(draw: DungeonSprites.victoryRoad, still: 0))
         case .pokemonTower:
             return Dungeon(id: id, tier: .t3, teamSize: 5, rules: [.maxRarity(.uncommon)], themeTypes: [.ghost],
-                           wild: themed([.ghost], tier: .t3), bosses: [94, 442, 609], unlocks: [.wonEvery(.t2)])
+                           wild: themed([.ghost], tier: .t3), bosses: [94, 442, 609], unlocks: [.wonEvery(.t2)],
+                           secrets: [secret(802)],            // Marshadow, in the shadows
+                           name: named("포켓몬타워", "Pokémon Tower", "ポケモンタワー", "Torre Pokémon", "Tour Pokémon",
+                                 "Torre Pokémon", "Pokémon-Turm", "Покемон-башня"),
+                           scene: DungeonScene(draw: DungeonSprites.pokemonTower, still: 0))
         case .dragonsDen:
             return Dungeon(id: id, tier: .t3, teamSize: 6, rules: [.atMostOneLegendary], themeTypes: [.dragon],
-                           wild: themed([.dragon], tier: .t3), bosses: [149, 445, 635], unlocks: [.wonEvery(.t2)])
+                           wild: themed([.dragon], tier: .t3), bosses: [149, 445, 635], unlocks: [.wonEvery(.t2)],
+                           secrets: [secret(384)],              // Rayquaza, the dragon of the legends
+                           name: named("용의굴", "Dragon's Den", "りゅうのあな", "Guarida Dragón", "Antre du Dragon",
+                                 "Covil do Dragão", "Drachenhöhle", "Логово дракона"),
+                           scene: DungeonScene(draw: DungeonSprites.dragonsDen, still: 0.2))
         case .powerPlant:
             return Dungeon(id: id, tier: .t3, teamSize: 5, rules: [.sharedType], themeTypes: [.electric, .steel],
-                           wild: themed([.electric, .steel], tier: .t3), bosses: [462, 466, 101], unlocks: [.wonEvery(.t2)])
+                           wild: themed([.electric, .steel], tier: .t3), bosses: [462, 466, 101], unlocks: [.wonEvery(.t2)],
+                           secrets: [secret(145)],              // Zapdos, the Power Plant
+                           name: named("무인발전소", "Power Plant", "むじんはつでんしょ", "Central Energía", "Centrale",
+                                 "Usina de Energia", "Kraftwerk", "Электростанция"),
+                           scene: DungeonScene(draw: DungeonSprites.powerPlant, still: 0))
         case .seafoamIslands:
             return Dungeon(id: id, tier: .t4, teamSize: 6, rules: [.noLegendary, .maxRarity(.rare)],
                            themeTypes: [.ice, .water], wild: themed([.ice, .water], tier: .t4), bosses: [144, 249, 245],
-                           unlocks: [.wonEvery(.t3)])
+                           unlocks: [.wonEvery(.t3)],
+                           secrets: [secret(144, "galar")], // Galarian Articuno: Articuno is a boss there already
+                           name: named("쌍둥이섬", "Seafoam Islands", "ふたごじま", "Islas Espuma", "Îles Écume",
+                                 "Ilhas Seafoam", "Seeschauminseln", "Острова Сифоум"),
+                           scene: DungeonScene(draw: DungeonSprites.seafoamIslands, still: 0))
         case .ceruleanCave:
             return Dungeon(id: id, tier: .t4, teamSize: 6, rules: [.noLegendary, .bannedType(.psychic)],
                            themeTypes: [.psychic], wild: themed([.psychic], tier: .t4), bosses: [150],
-                           unlocks: [.wonEvery(.t3), .linesGraduated(100)])
+                           unlocks: [.wonEvery(.t3), .linesGraduated(100)],
+                           secrets: [secret(151)],            // Mew, Mewtwo's origin
+                           name: named("블루시티동굴", "Cerulean Cave", "ハナダのどうくつ", "Cueva Celeste", "Caverne Azurée",
+                                 "Caverna Celeste", "Azuria-Höhle", "Церулинская пещера"),
+                           scene: DungeonScene(draw: DungeonSprites.ceruleanCave, still: 0))
         case .mtCoronet:
             return Dungeon(id: id, tier: .t4, teamSize: 6, rules: [.onlyLegendaries],
                            themeTypes: [.steel, .water, .ghost, .dragon],
                            wild: themed([.steel, .water, .ghost, .dragon], tier: .t4), bosses: [483, 484, 487],
-                           unlocks: [.wonEvery(.t3), .legendariesGraduated(10), .caughtBosses(bossDungeons(before: id))])
+                           unlocks: [.wonEvery(.t3), .legendariesGraduated(10), .caughtBosses(bossDungeons(before: id))],
+                           secrets: [secret(480), secret(481), secret(482)], // Uxie, Mesprit, Azelf, the lakes at its foot
+                           name: named("천관산", "Mt. Coronet", "テンガンざん", "Monte Corona", "Mont Couronné", "Monte Coronet",
+                                 "Kraterberg", "Гора Коронет"),
+                           scene: DungeonScene(draw: DungeonSprites.mtCoronet, still: 0))
         case .cinnabarLab:
             // Its wild Pokémon are fusions of two of these, its bosses fusions of two legendaries (`Expedition`).
             return Dungeon(id: id, tier: .t4, teamSize: 6, rules: [], themeTypes: [.psychic],
@@ -254,7 +331,10 @@ enum DungeonCatalog {
                            // Arceus stays the Hall of Origin's alone.
                            bosses: FusionCatalog.memberIDs.filter { SpeciesInfo.lineRarity(of: $0) == .legendary
                                && SpeciesInfo.isFinal($0) && SpeciesBattleTable.all[$0] != nil && $0 != arceusID }.sorted(),
-                           unlocks: [.fusionGraduated])
+                           unlocks: [.fusionGraduated],
+                           name: named("홍련섬 연구소", "Cinnabar Lab", "グレンじまのけんきゅうじょ", "Laboratorio de Isla Canela",
+                                 "Labo de Cramois'Île", "Laboratório da Ilha Cinnabar", "Labor der Zinnoberinsel", "Лаборатория Синнабара"),
+                           scene: DungeonScene(draw: DungeonSprites.cinnabarLab, still: 0))
         case .ruinsOfAlph:
             // Q25, Q13: secret, opened once by a Treasure Map; its rules are drawn at random (`alphRules`). Its boss
             // is a legendary or mythical final species but Arceus, one the player has not (the owner, 2026-11-25: any
@@ -265,7 +345,10 @@ enum DungeonCatalog {
                                id != arceusID && id <= 1025 && SpeciesInfo.isFinal(id) && SpeciesBattleTable.all[id] != nil
                                    && SpeciesInfo.lineRarity(of: id) == .legendary
                            }.sorted(),
-                           unlocks: [.treasureMap, .legendaryLeft])
+                           unlocks: [.treasureMap, .legendaryLeft],
+                           name: named("알프의 유적", "Ruins of Alph", "アルフのいせき", "Ruinas Alfa", "Ruines d'Alpha",
+                                 "Ruínas de Alfa", "Alph-Ruinen", "Руины Альфа"),
+                           scene: DungeonScene(draw: DungeonSprites.ruinsOfAlph, still: 0))
         case .hallOfOrigin:
             // A Mega or a Primal, a Gigantamax and four shinies (the owner, 2026-11-10; six shinies before). Its door is
             // Mt. Coronet's three bosses beaten, nothing more (the owner, 2026-11-10): that one waits for every boss before it.
@@ -278,14 +361,24 @@ enum DungeonCatalog {
                                      !info.isLegendary, SpeciesInfo.isFinal(id) else { return false }
                                return data.baseStats.reduce(0, +) >= 530
                            }.sorted(),
-                           bosses: [arceusID], unlocks: [.beatBosses([483, 484, 487])])
+                           bosses: [arceusID], unlocks: [.beatBosses([483, 484, 487])],
+                           secrets: SecretBosses.trinity,
+                           name: named("시작의 방", "Hall of Origin", "はじまりのま", "Sala del Origen", "Salle Originelle",
+                                 "Salão da Origem", "Saal des Ursprungs", "Зал Истоков"),
+                           scene: DungeonScene(draw: DungeonSprites.hallOfOrigin, still: 0))
         case .daily:
             // Hard on purpose (the owner): a T4's foes, the strongest finals, a Mega at the end (`challengeBoss`).
             return Dungeon(id: id, tier: .t4, teamSize: 6, rules: [], themeTypes: [], wild: strongFinals(530),
-                           bosses: [], unlocks: [.wonTier(.t3)])
+                           bosses: [], unlocks: [.wonTier(.t3)],
+                           name: named("오늘의 던전", "Daily dungeon", "今日のダンジョン", "Mazmorra del día", "Donjon du jour", "Masmorra do dia",
+                                 "Tages-Dungeon", "Подземелье дня"),
+                           scene: DungeonScene(draw: DungeonSprites.mtCoronet, still: 0))
         case .weekly:
             return Dungeon(id: id, tier: .t5, teamSize: 6, rules: [], themeTypes: [], wild: strongFinals(560),
-                           bosses: [], unlocks: [.wonTier(.t4)])
+                           bosses: [], unlocks: [.wonTier(.t4)],
+                           name: named("이번 주 던전", "Weekly dungeon", "今週のダンジョン", "Mazmorra de la semana", "Donjon de la semaine",
+                                 "Masmorra da semana", "Wochen-Dungeon", "Подземелье недели"),
+                           scene: DungeonScene(draw: DungeonSprites.hallOfOrigin, still: 0))
         case .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout:
             return VillainRules.hideout(id.villain ?? .rocket)
         }
@@ -303,7 +396,7 @@ enum DungeonCatalog {
     /// The dungeons listed before this one whose bosses are set: the Ruins of Alph (any species), the challenges and
     /// the hideouts aside.
     static func bossDungeons(before id: DungeonID) -> [DungeonID] {
-        DungeonID.allCases.prefix { $0 != id }.filter { !$0.isOffTheTiers }
+        legacyIDs.prefix { $0 != id }.filter { !$0.isOffTheTiers }
     }
 
     /// These dungeons' bosses, each species once, in their order.
