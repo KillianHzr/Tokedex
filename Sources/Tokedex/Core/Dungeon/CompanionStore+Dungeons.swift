@@ -33,6 +33,10 @@ extension CompanionStore {
         case .wonTier(let tier):
             return DungeonCatalog.all.contains { $0.tier == tier && !$0.id.isChallenge && !$0.id.isHideout && state.dungeons.wins($0.id) > 0 }
         case .wonEvery(let tier): return DungeonMedals.dungeons(tier).allSatisfy { state.dungeons.wins($0) > 0 }
+        case .wonRegionTier(let region, let tier):
+            return DungeonPlace.all.allSatisfy {
+                $0.region != region || $0.tier != tier || $0.isHidden || state.dungeons.wins(DungeonID(place: $0.id)) > 0
+            }
         case .linesGraduated(let count):
             // The lines alone: the whole collection count walked every form of every species for one number.
             let species = Set(graduated.map(\.finalID)).filter(PokemonAssets.animatedSpeciesIDs.contains)

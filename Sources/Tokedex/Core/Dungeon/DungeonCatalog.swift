@@ -112,6 +112,8 @@ enum DungeonUnlock: Codable, Sendable, Hashable {
     /// Every dungeon of this tier won once, the Ruins of Alph and the challenges aside: what opens the next tier (the
     /// owner, 2026-11-05; one dungeon of it did before).
     case wonEvery(DungeonTier)
+    /// Every place of this tier in this region won once, the hidden ones aside (Q48).
+    case wonRegionTier(DungeonRegion, DungeonTier)
     /// Evolution lines with a graduated Pokémon.
     case linesGraduated(Int)
     /// Legendary Pokémon graduated.
@@ -449,7 +451,15 @@ enum DungeonCatalog {
         let wild = PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses)
         return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
                        themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
-                       unlocks: [.graduated(6)], region: place.region, name: place.name, scene: place.scene)
+                       unlocks: [ladderUnlock(of: place)], region: place.region, name: place.name, scene: place.scene)
+    }
+
+    /// Q48: the first tier a region has opens with six graduates, each later one when every place of the previous tier the
+    /// region has is won. A hidden place is off the ladder.
+    private static func ladderUnlock(of place: DungeonPlace) -> DungeonUnlock {
+        guard !place.isHidden else { return .graduated(6) }
+        let below = DungeonPlace.all.filter { $0.region == place.region && !$0.isHidden && $0.tier < place.tier }.map(\.tier).max()
+        return below.map { .wonRegionTier(place.region, $0) } ?? .graduated(6)
     }
 
     /// The types a place's card shows, three at most: its bosses' (the mid-way ones included), then those most of its wild

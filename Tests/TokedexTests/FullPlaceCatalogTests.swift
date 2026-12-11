@@ -36,6 +36,13 @@ final class FullPlaceCatalogTests: XCTestCase {
                               clock: { self.now }, fileURL: url, rng: SeededRNG(seed: 3), difficulty: 0.1)
     }
 
+    private func ladderWon(before id: String) -> (inout CompanionState) -> Void {
+        let target = DungeonPlace.all.first { $0.id == id }!
+        return { st in
+            for p in DungeonPlace.all where p.region == target.region && p.tier < target.tier { st.dungeons.wins["place.\(p.id)"] = 1 }
+        }
+    }
+
     private var team: [String] { [6, 9, 3, 25, 143, 130].map { "e\($0)" } }
 
     // MARK: The table's counts
@@ -123,7 +130,7 @@ final class FullPlaceCatalogTests: XCTestCase {
     }
 
     func testTheGalarianBirdOfAnExpeditionFightsAsGalarian() throws {
-        let s = try store(keys: 1)
+        let s = try store(keys: 1, prepare: ladderWon(before: "dynaTreeHill"))
         XCTAssertTrue(s.startExpedition(DungeonID(place: "dynaTreeHill"), team: team))
         let boss = try XCTUnwrap(s.expedition?.boss)
         XCTAssertEqual(boss.form, PokemonForm("galar"))
@@ -180,7 +187,7 @@ final class FullPlaceCatalogTests: XCTestCase {
         let id = DungeonID(place: "hallOfOrigin")
         let none = try store()
         XCTAssertFalse(none.canEnter(id))
-        let s = try store(keys: 2)
+        let s = try store(keys: 2, prepare: ladderWon(before: "hallOfOrigin"))
         XCTAssertEqual(s.keysToEnter(id), 1)
         XCTAssertTrue(s.startExpedition(id, team: team))
         XCTAssertEqual(s.itemCount(.legendaryKey), 1)
@@ -189,7 +196,7 @@ final class FullPlaceCatalogTests: XCTestCase {
     }
 
     func testALegendaryWhoseEggWasWonInTheLegacyDungeonsGivesOnlyItsLootHere() throws {
-        let s = try store(keys: 1) { $0.dungeons.legendaryEggsWon = [145] }
+        let s = try store(keys: 1) { ladderWon(before: "powerPlant")(&$0); $0.dungeons.legendaryEggsWon = [145] }
         let id = DungeonID(place: "powerPlant")
         XCTAssertEqual(s.bossReward(145), .lootOnly)
         XCTAssertTrue(s.startExpedition(id, team: team))

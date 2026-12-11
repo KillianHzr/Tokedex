@@ -6,7 +6,7 @@ enum DungeonCatalogKind: String, Codable, Sendable {
 }
 
 /// The groups of the new dungeons' list, in the order the list shows them.
-enum DungeonRegion: String, CaseIterable, Sendable {
+enum DungeonRegion: String, CaseIterable, Codable, Sendable {
     case kanto, johto, hoenn, sinnoh, unova, kalos, alola, galar, hisui, paldea
 }
 

@@ -491,6 +491,13 @@ extension L {
         DungeonMedals.dungeons(tier).map(dungeonName).joined(separator: ", ")
     }
 
+    private func regionTierUnlock(_ r: String, _ n: Int) -> String {
+        t("\(r)의 T\(n) 던전 모두 클리어", "Finish every T\(n) dungeon in \(r)", "\(r)のT\(n)のダンジョンをすべてクリア",
+          "Superar todas las mazmorras T\(n) de \(r)", "Finir tous les donjons T\(n) de \(r)",
+          "Concluir todas as masmorras T\(n) de \(r)", "Alle T\(n)-Dungeons in \(r) abschließen",
+          "Пройти все подземелья T\(n): \(r)")
+    }
+
     func dungeonUnlock(_ unlock: DungeonUnlock) -> String {
         switch unlock {
         case .graduated(let n): t("졸업한 포켓몬 \(n)마리", "\(n) graduated Pokémon", "卒業したポケモン\(n)ひき",
@@ -508,6 +515,7 @@ extension L {
               "Concluir todas as masmorras T\(tier.rawValue): \(tierDungeonNames(tier))",
               "Alle T\(tier.rawValue)-Dungeons abschließen: \(tierDungeonNames(tier))",
               "Пройти все подземелья T\(tier.rawValue): \(tierDungeonNames(tier))")
+        case .wonRegionTier(let region, let tier): regionTierUnlock(regionName(region), tier.rawValue)
         case .won(let id): t("\(dungeonName(id)) 클리어", "Finish \(dungeonName(id))", "\(dungeonName(id))をクリア",
                              "Superar \(dungeonName(id))", "Finir \(dungeonName(id))", "Concluir \(dungeonName(id))",
                              "\(dungeonName(id)) abschließen", "Пройти: \(dungeonName(id))")
