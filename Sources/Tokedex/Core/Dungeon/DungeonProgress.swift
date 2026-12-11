@@ -208,11 +208,13 @@ struct DungeonProgress: Codable, Sendable, Equatable {
 
     static func bossKey(_ dungeon: DungeonID, _ species: Int) -> String { "\(dungeon.rawValue):\(species)" }
 
-    /// Whether this boss fell anywhere.
-    func beat(_ species: Int) -> Bool { bossesBeaten.contains { $0.hasSuffix(":\(species)") } }
+    /// Whether this boss fell in a Legacy Dungeon or a shared one: a place's boss counts only in its own place.
+    func beat(_ species: Int) -> Bool { bossesBeaten.contains { !$0.hasPrefix(DungeonID.placePrefix) && $0.hasSuffix(":\(species)") } }
 
-    /// Caught in its dungeon, in any of those it is a boss of.
-    func caughtInDungeon(_ species: Int) -> Bool { bossesCaught?.contains { $0.hasSuffix(":\(species)") } ?? false }
+    /// Caught in its dungeon, in any of those it is a boss of, a place excepted.
+    func caughtInDungeon(_ species: Int) -> Bool {
+        bossesCaught?.contains { !$0.hasPrefix(DungeonID.placePrefix) && $0.hasSuffix(":\(species)") } ?? false
+    }
 
     func caughtInDungeon(_ dungeon: DungeonID, _ species: Int) -> Bool {
         bossesCaught?.contains(Self.bossKey(dungeon, species)) ?? false

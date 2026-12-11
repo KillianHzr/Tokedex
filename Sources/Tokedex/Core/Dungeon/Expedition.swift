@@ -322,7 +322,7 @@ enum ExpeditionEngine {
                 return ExpeditionBoss(speciesID: dungeon.wild.first ?? 1, form: nil, isShiny: false)
             }
             let bossID = dungeon.bosses[random.below(dungeon.bosses.count)]
-            var boss = ExpeditionBoss(speciesID: bossID, form: nil, isShiny: random.below(max(1, context.shinyDenominator)) == 0)
+            var boss = ExpeditionBoss(speciesID: bossID, form: dungeon.bossForms[bossID], isShiny: random.below(max(1, context.shinyDenominator)) == 0)
             // The Cinnabar Lab's boss: two of its legendaries fused.
             if dungeon.id.fusesItsPokemon, dungeon.bosses.count > 1 {
                 var body = dungeon.bosses[random.below(dungeon.bosses.count)]
@@ -641,7 +641,7 @@ enum ExpeditionEngine {
     private static func fightBoss(_ e: inout Expedition, dungeon: Dungeon, random: inout BattleRandom,
                                   context: ExpeditionContext) {
         let secretHere = e.secret.map { !$0.after } ?? false
-        append(&e, .bossReached(speciesID: e.boss.speciesID, isShiny: e.boss.isShiny, form: secretHere ? e.boss.form : nil,
+        append(&e, .bossReached(speciesID: e.boss.speciesID, isShiny: e.boss.isShiny, form: e.boss.form,
                                 secret: secretHere ? true : nil), rare: true, context: context)
         let boss = bossSpec(e.boss, tier: dungeon.tier, challenge: dungeon.id.isChallenge ? dungeon.id : nil, random: &random)
         let alive = e.team.filter { !$0.isFainted }

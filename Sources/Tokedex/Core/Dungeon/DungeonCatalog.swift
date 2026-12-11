@@ -232,6 +232,8 @@ struct Dungeon: Sendable {
     let wild: [Int]
     /// The bosses one is drawn from at the entry.
     var bosses: [Int]
+    /// The form a boss is fought in, for a place whose boss is a regional form (Galarian Articuno).
+    var bossForms: [Int: PokemonForm] = [:]
     let unlocks: [DungeonUnlock]
     var secrets: [ExpeditionBoss] = []
     /// The group a new dungeon's place is listed in; nil for the Legacy and the shared dungeons.
@@ -275,7 +277,9 @@ enum DungeonCatalog {
 
     static let all: [Dungeon] = legacy + shared + places
 
-    static func dungeon(_ id: DungeonID) -> Dungeon { all.first { $0.id == id }! }
+    private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+
+    static func dungeon(_ id: DungeonID) -> Dungeon { byID[id]! }
 
     private static func secret(_ species: Int, _ form: String? = nil) -> ExpeditionBoss {
         ExpeditionBoss(speciesID: species, form: form.map { PokemonForm($0) }, isShiny: false)
@@ -434,12 +438,43 @@ enum DungeonCatalog {
 
     private static func make(_ place: DungeonPlace) -> Dungeon {
         let id = DungeonID(place: place.id)
+        var bosses: [Int] = [], forms: [Int: PokemonForm] = [:]
+        for key in place.bosses {
+            let species = SpeciesBattleTable.all[key]?.speciesID ?? key
+            bosses.append(species)
+            if species != key, let form = PokemonForm.entries(speciesID: species).first(where: { $0.pokemonID == key })?.form {
+                forms[species] = form
+            }
+        }
+        let wild = PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses)
         return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
-                       themeTypes: place.themeTypes,
-                       wild: PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses),
-                       bosses: place.bosses, unlocks: place.unlocks, secrets: place.secrets, region: place.region,
-                       name: place.name, scene: place.scene)
+                       themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
+                       unlocks: [.graduated(6)], region: place.region, name: place.name, scene: place.scene)
     }
+
+    /// The types a place's card shows, three at most: its bosses' (the mid-way ones included), then those most of its wild
+    /// Pokémon have.
+    private static func types(of place: DungeonPlace, wild: [Int]) -> [PokemonType] {
+        var types: [PokemonType] = []
+        for key in place.bosses + place.midBosses {
+            for type in SpeciesBattleTable.all[key]?.types ?? [] where !types.contains(type) { types.append(type) }
+        }
+        var counts: [PokemonType: Int] = [:]
+        for species in wild { for type in SpeciesBattleTable.all[species]?.types ?? [] { counts[type, default: 0] += 1 } }
+        let byCount = counts.keys.sorted { (counts[$0]!, $1.rawValue) > (counts[$1]!, $0.rawValue) }
+        return Array((types + byCount.filter { !types.contains($0) }).prefix(3))
+    }
+
+    /// What the new dungeons' list shows under a region: its hideouts, then its places by tier.
+    @MainActor
+    static func listed(in region: DungeonRegion, store: CompanionStore) -> [DungeonID] {
+        let hideouts = store.villainStashes.map(\.team).filter { $0.region == region }.map(\.hideoutID)
+        return hideouts + placesByRegion[region, default: []].filter(store.isListed)
+    }
+
+    private static let placesByRegion: [DungeonRegion: [DungeonID]] = Dictionary(
+        grouping: places.enumerated().sorted { ($0.element.tier, $0.offset) < ($1.element.tier, $1.offset) }.map(\.element),
+        by: { $0.region! }).mapValues { $0.map(\.id) }
 
     /// The Ruins of Alph's boss drawn from `pool`, the legendaries and mythicals the player has not: one time in
     /// `SecretBosses.odds` its shiny, the Ruins' secret (the owner, 2026-11-25). Nil once the pool is empty.

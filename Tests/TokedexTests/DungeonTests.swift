@@ -102,7 +102,7 @@ final class DungeonTests: XCTestCase {
             // A challenge's boss is drawn among the battle forms the player lacks (`challengeBoss`).
             XCTAssertEqual(dungeon.bosses.isEmpty, dungeon.id.isChallenge, dungeon.id.rawValue)
             XCTAssertTrue(dungeon.bosses.allSatisfy { SpeciesBattleTable.data(speciesID: $0) != nil }, dungeon.id.rawValue)
-            if dungeon.id != .hallOfOrigin { XCTAssertFalse(dungeon.bosses.contains(DungeonCatalog.arceusID), dungeon.id.rawValue) }
+            if dungeon.id != .hallOfOrigin, dungeon.id != DungeonID(place: "hallOfOrigin") { XCTAssertFalse(dungeon.bosses.contains(DungeonCatalog.arceusID), dungeon.id.rawValue) }
         }
         XCTAssertEqual(DungeonCatalog.dungeon(.hallOfOrigin).bosses, [DungeonCatalog.arceusID])
         XCTAssertEqual(DungeonCatalog.dungeon(.ceruleanCave).bosses, [150])

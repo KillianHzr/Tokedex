@@ -28,6 +28,16 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         }
     }
 
+    /// The group of the new dungeons' list its hideout stands in (Q45).
+    var region: DungeonRegion {
+        switch self {
+        case .rocket: .kanto
+        case .magma, .aqua: .hoenn
+        case .galactic: .sinnoh
+        case .skull: .alola
+        }
+    }
+
     var themeTypes: [PokemonType] {
         switch self {
         case .skull: [.poison, .bug]

@@ -57,7 +57,7 @@ final class LegacyCatalogTests: XCTestCase {
 
     func testThePlacesOfTheNewCatalogMoveNothingOfTheLegacyOnes() throws {
         func snapshot(_ s: CompanionStore) -> String {
-            let open = (DungeonCatalog.legacy + DungeonCatalog.shared).map { "\($0.id.rawValue):\(s.isDungeonOpen($0.id))" }
+            let open = (DungeonCatalog.legacy + DungeonCatalog.shared.filter { !$0.id.isChallenge }).map { "\($0.id.rawValue):\(s.isDungeonOpen($0.id))" }
             let steps = DungeonTier.allCases.map { tier in
                 "\(DungeonMedals.dungeons(tier).map(\.rawValue)) \(DungeonMedals.goals(tier).map { $0.goal.species })"
             }

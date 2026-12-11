@@ -647,6 +647,17 @@ enum DungeonSprites {
         }
     }
 
+    /// The provisional scene of a place without its own (`PlaceScenes`): a slab of grass, a rock and a small tree.
+    static func provisionalPlace(_ t: Double, _ canvas: inout EggCanvas) {
+        var s = Scene()
+        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0x7DB86A).mixed(with: rgb(0x5E9A52), h(x, z, 9)) }, side: rgb(0x8A6A48))
+        s.box(1...2, 1...2, 1...2, rgb(0x9A9A9A))
+        for y in 1...3 { s.add(5, y, 5, rgb(0x7A4A24)) }
+        s.box(4...6, 4...4, 4...6, rgb(0x3B9E44))
+        s.draw(&canvas)
+        canvas.outline(rgb(0x2A3A20))
+    }
+
     static func still(_ id: DungeonID) -> Double { DungeonCatalog.dungeon(id).scene.still }
 
     static func draw(_ id: DungeonID) -> @Sendable (Double, inout EggCanvas) -> Void { DungeonCatalog.dungeon(id).scene.draw }

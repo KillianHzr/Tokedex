@@ -11,7 +11,7 @@ struct DungeonsView: View {
     var body: some View {
         let l = store.l
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            LazyVStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
                     SectionTitle(text: l.dungeonsTab, systemImage: "map.fill")
                     Spacer(minLength: 4)
@@ -65,7 +65,7 @@ struct DungeonsView: View {
         }
     }
 
-    /// The challenges and the Lab first, then a group a region, empty until the places come (Q45).
+    /// The challenges and the Lab first, then a group a region with its hideouts and places (Q45).
     @ViewBuilder
     private func newDungeons(_ l: L) -> some View {
         SectionTitle(text: l.dungeonChallengesTitle, systemImage: "flag.fill")
@@ -76,8 +76,12 @@ struct DungeonsView: View {
         }
         ForEach(DungeonRegion.allCases, id: \.self) { region in
             SectionTitle(text: l.regionName(region), systemImage: "map").padding(.top, 6)
-            ForEach(DungeonCatalog.places.filter { $0.region == region && store.isListed($0.id) }.map(\.id), id: \.self) { id in
-                DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+            ForEach(DungeonCatalog.listed(in: region, store: store), id: \.self) { id in
+                if let team = id.villain {
+                    HideoutCard(store: store, team: team) { nav.dungeonTeam = id }
+                } else {
+                    DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+                }
             }
         }
     }
