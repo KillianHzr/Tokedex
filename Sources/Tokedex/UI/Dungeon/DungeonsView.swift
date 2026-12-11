@@ -25,33 +25,16 @@ struct DungeonsView: View {
                     Text("\(l.itemName(.legendaryKey)) ×\(store.itemCount(.legendaryKey))")
                         .font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                 }
+                if store.showsLegacyToggle { LegacyToggleCard(store: store) }
                 if let expedition = store.expedition {
                     underway(expedition, l)
                 } else {
                     Text(l.dungeonsIntro).font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                // The villains' hideouts first while they keep something (issue #180), the most precious first.
-                ForEach(store.villainStashes, id: \.team) { stash in
-                    HideoutCard(store: store, team: stash.team) { nav.dungeonTeam = stash.team.hideoutID }
-                }
-                // The daily and weekly dungeons first, side by side: what they give changes with the day and the week.
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach([DungeonID.daily, .weekly], id: \.self) { id in
-                        ChallengeCard(store: store, id: id) { nav.dungeonTeam = id }
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                ForEach(shown.filter { !$0.fusesItsPokemon }, id: \.self) { id in
-                    DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
-                }
-                // The fusion dungeons, a category of their own (Killian, 2026-12-09).
-                let fusionDungeons = shown.filter(\.fusesItsPokemon)
-                if !fusionDungeons.isEmpty {
-                    SectionTitle(text: l.hatchModeFusion, systemImage: "arrow.triangle.merge").padding(.top, 6)
-                    ForEach(fusionDungeons, id: \.self) { id in
-                        DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
-                    }
+                switch store.dungeonCatalog {
+                case .legacy: legacyDungeons(l)
+                case .new: newDungeons(l)
                 }
             }
             .reservesScrollerLane()
@@ -59,6 +42,50 @@ struct DungeonsView: View {
         .frame(height: 520)
         // The day's and the week's bosses stay as first shown.
         .task { store.settleChallengeBosses() }
+    }
+
+    @ViewBuilder
+    private func legacyDungeons(_ l: L) -> some View {
+        // The villains' hideouts first while they keep something (issue #180), the most precious first.
+        ForEach(store.villainStashes, id: \.team) { stash in
+            HideoutCard(store: store, team: stash.team) { nav.dungeonTeam = stash.team.hideoutID }
+        }
+        // The daily and weekly dungeons first, side by side: what they give changes with the day and the week.
+        challengeCards
+        ForEach(shown.filter { !$0.fusesItsPokemon }, id: \.self) { id in
+            DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+        }
+        // The fusion dungeons, a category of their own (Killian, 2026-12-09).
+        let fusionDungeons = shown.filter(\.fusesItsPokemon)
+        if !fusionDungeons.isEmpty {
+            SectionTitle(text: l.hatchModeFusion, systemImage: "arrow.triangle.merge").padding(.top, 6)
+            ForEach(fusionDungeons, id: \.self) { id in
+                DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+            }
+        }
+    }
+
+    /// The challenges and the Lab first, then a group a region, empty until the places come (Q45).
+    @ViewBuilder
+    private func newDungeons(_ l: L) -> some View {
+        SectionTitle(text: l.dungeonChallengesTitle, systemImage: "flag.fill")
+        challengeCards
+        if store.isListed(.cinnabarLab) {
+            DungeonCard(store: store, id: .cinnabarLab, onPrepare: { nav.dungeonTeam = .cinnabarLab },
+                        onDetails: { nav.dungeonDetail = .cinnabarLab })
+        }
+        ForEach(DungeonRegion.allCases, id: \.self) { region in
+            SectionTitle(text: l.regionName(region), systemImage: "map").padding(.top, 6)
+        }
+    }
+
+    private var challengeCards: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ForEach([DungeonID.daily, .weekly], id: \.self) { id in
+                ChallengeCard(store: store, id: id) { nav.dungeonTeam = id }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var shown: [DungeonID] { DungeonID.allCases.filter(store.isListed) }
@@ -515,5 +542,41 @@ extension CompanionStore {
         guard case .caughtBosses(let ids) = unlock else { return l.dungeonUnlock(unlock) }
         let total = DungeonCatalog.bosses(of: ids).count
         return l.dungeonUnlock(unlock) + " · \(total - bossesLeft(ids).count)/\(total)"
+    }
+}
+
+/// The toggle of the Legacy Dungeons (Q4): on while the player is on them, turned off after a confirmation that has no way
+/// back (Q6, Q14); held while an expedition runs in one (Q7).
+@MainActor
+struct LegacyToggleCard: View {
+    let store: CompanionStore
+    @State var confirming = false
+
+    var body: some View {
+        let l = store.l
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(l.legacyDungeonsName, isOn: Binding(get: { true }, set: { _ in confirming = true }))
+                .toggleStyle(.switch).font(.callout.weight(.semibold))
+                .disabled(!store.canLeaveLegacy)
+            Text(store.canLeaveLegacy ? l.legacyClosesOn : l.finishYourExpeditionFirst)
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if confirming && store.canLeaveLegacy {
+                // Inline, as the Bag's confirmations: an alert left behind by the closing popover would swallow clicks.
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(l.leaveLegacyTitle).font(.callout.weight(.bold))
+                    Text(l.leaveLegacyBody).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        Button(l.cancel) { confirming = false }.buttonStyle(.borderless).controlSize(.small)
+                        Button(l.leaveLegacyConfirm) {
+                            confirming = false
+                            store.leaveLegacyDungeons()
+                        }
+                        .buttonStyle(.pill(prominent: true))
+                    }
+                }
+            }
+        }
     }
 }

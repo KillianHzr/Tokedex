@@ -197,6 +197,76 @@ extension L {
         t("던전", "Dungeons", "ダンジョン", "Mazmorras", "Donjons", "Masmorras", "Dungeons", "Подземелья")
     }
 
+    /// The name of the catalog the new dungeons replace (Q12); the new one is `dungeonsTab`.
+    var legacyDungeonsName: String {
+        t("이전 던전", "Legacy Dungeons", "旧ダンジョン", "Mazmorras antiguas", "Anciens donjons", "Masmorras antigas",
+          "Alte Dungeons", "Старые подземелья")
+    }
+
+    /// The closing date in the language's own format.
+    private var legacyClosingDate: String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        guard let date = calendar.date(from: DungeonCatalog.legacyClosing) else { return "" }
+        return date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: lang.displayLocale, calendar: calendar,
+                                               timeZone: .current))
+    }
+
+    var legacyClosesOn: String {
+        let d = legacyClosingDate
+        return t("이전 던전은 \(d)에 닫혀요.", "The Legacy Dungeons close on \(d).", "旧ダンジョンは\(d)に閉鎖されます。",
+                 "Las mazmorras antiguas cierran el \(d).", "Les anciens donjons ferment le \(d).",
+                 "As masmorras antigas fecham em \(d).", "Die alten Dungeons schließen am \(d).",
+                 "Старые подземелья закроются \(d).")
+    }
+
+    var leaveLegacyTitle: String {
+        t("새 던전으로 넘어갈까요?", "Move to the new dungeons?", "新しいダンジョンに移りますか？",
+          "¿Pasar a las nuevas mazmorras?", "Passer aux nouveaux donjons ?", "Passar para as novas masmorras?",
+          "Zu den neuen Dungeons wechseln?", "Перейти к новым подземельям?")
+    }
+
+    var leaveLegacyBody: String {
+        let d = legacyClosingDate
+        return t("다시 이전 던전으로 돌아올 수 없어요. 거기서 얻은 것은 모두 그대로 남아요: 포켓몬, 전투 형태, 알, 도구, 열쇠. 어차피 이전 던전은 \(d)에 닫혀요.",
+                 "You will not be able to go back to the Legacy Dungeons. Everything you won there stays yours: Pokémon, Battle Forms, eggs, items and Keys. They close on \(d) anyway.",
+                 "旧ダンジョンには戻れなくなります。そこで手に入れたものはそのまま残ります: ポケモン、バトルのすがた、タマゴ、道具、カギ。旧ダンジョンはどのみち\(d)に閉鎖されます。",
+                 "No podrás volver a las mazmorras antiguas. Todo lo que ganaste en ellas sigue siendo tuyo: Pokémon, formas de combate, huevos, objetos y Llaves. De todos modos cierran el \(d).",
+                 "Tu ne pourras plus revenir aux anciens donjons. Tout ce que tu y as gagné reste à toi : Pokémon, formes de combat, œufs, objets et Clés. Ils ferment de toute façon le \(d).",
+                 "Você não poderá voltar às masmorras antigas. Tudo o que ganhou nelas continua seu: Pokémon, formas de batalha, ovos, itens e Chaves. Elas fecham em \(d) de qualquer maneira.",
+                 "Du kannst nicht mehr zu den alten Dungeons zurück. Alles, was du dort gewonnen hast, bleibt dir: Pokémon, Kampfformen, Eier, Items und Schlüssel. Sie schließen am \(d) sowieso.",
+                 "Вернуться в старые подземелья будет нельзя. Всё, что ты там выиграл, остаётся у тебя: покемоны, боевые формы, яйца, предметы и ключи. Они всё равно закроются \(d).")
+    }
+
+    var leaveLegacyConfirm: String {
+        t("넘어가기", "Move", "移る", "Pasar", "Passer", "Passar", "Wechseln", "Перейти")
+    }
+
+    var finishYourExpeditionFirst: String {
+        t("먼저 탐험을 끝내세요", "Finish your expedition first", "先に探検を終えてください", "Termina primero tu expedición",
+          "Termine d'abord ton expédition", "Termine sua expedição primeiro", "Beende zuerst deine Expedition",
+          "Сначала закончи экспедицию")
+    }
+
+    var dungeonChallengesTitle: String {
+        t("도전", "Challenges", "チャレンジ", "Desafíos", "Défis", "Desafios", "Herausforderungen", "Испытания")
+    }
+
+    func regionName(_ region: DungeonRegion) -> String {
+        switch region {
+        case .kanto: t("관동", "Kanto", "カントー", "Kanto", "Kanto", "Kanto", "Kanto", "Канто")
+        case .johto: t("성도", "Johto", "ジョウト", "Johto", "Johto", "Johto", "Johto", "Джото")
+        case .hoenn: t("호연", "Hoenn", "ホウエン", "Hoenn", "Hoenn", "Hoenn", "Hoenn", "Хоэнн")
+        case .sinnoh: t("신오", "Sinnoh", "シンオウ", "Sinnoh", "Sinnoh", "Sinnoh", "Sinnoh", "Синно")
+        case .unova: t("하나", "Unova", "イッシュ", "Teselia", "Unys", "Unova", "Einall", "Юнова")
+        case .kalos: t("칼로스", "Kalos", "カロス", "Kalos", "Kalos", "Kalos", "Kalos", "Калос")
+        case .alola: t("알로라", "Alola", "アローラ", "Alola", "Alola", "Alola", "Alola", "Алола")
+        case .galar: t("가라르", "Galar", "ガラル", "Galar", "Galar", "Galar", "Galar", "Галар")
+        case .hisui: t("히스이", "Hisui", "ヒスイ", "Hisui", "Hisui", "Hisui", "Hisui", "Гисуи")
+        case .paldea: t("팔데아", "Paldea", "パルデア", "Paldea", "Paldea", "Paldea", "Paldea", "Пальдея")
+        }
+    }
+
     /// The tiers' names (Découverte to Origine).
     func dungeonTierName(_ tier: DungeonTier) -> String {
         switch tier {
