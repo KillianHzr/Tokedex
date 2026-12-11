@@ -24,6 +24,10 @@ _Avoid_: Hatchable form
 A player's first victory in a dungeon.
 _Avoid_: Clear
 
+**Legacy Dungeon**:
+A dungeon of the catalog the rework replaced, open to a player who has not moved to the new dungeons, until its closing date.
+_Avoid_: v1, old dungeon
+
 **Dungeon Budget**:
 The share of a player's tokens that Prof. Oak's advice lets dungeons take while an Egg Form Key is still missing, counted from the moment the rule applies to them. While it is spent, he advises no dungeon, whatever the Pokémon being raised. Once every Egg Form Key is held, there is no Dungeon Budget.
 _Avoid_: Dungeon cap, dungeon quota
