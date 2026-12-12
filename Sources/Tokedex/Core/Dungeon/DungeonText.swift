@@ -130,6 +130,17 @@ extension L {
           "Босса ещё нет в коллекции: с шансом победы от \(least) стоит попробовать.")
     }
 
+    func oakDungeonCondition(_ dungeon: String) -> String {
+        t("닫힌 곳을 열려면 이곳의 보스를 쓰러뜨려야 해요: \(dungeon)",
+          "One of its bosses must be beaten to open a closed place: \(dungeon).",
+          "閉じた場所を開くには、ここのボスを倒す必要があります：\(dungeon)",
+          "Hay que vencer a uno de sus jefes para abrir un lugar cerrado: \(dungeon).",
+          "Un de ses boss est à battre pour ouvrir un lieu fermé : \(dungeon).",
+          "É preciso vencer um dos chefes daqui para abrir um lugar fechado: \(dungeon).",
+          "Einer seiner Bosse muss besiegt werden, um einen geschlossenen Ort zu öffnen: \(dungeon).",
+          "Чтобы открыть закрытое место, нужно победить одного из здешних боссов: \(dungeon).")
+    }
+
     func oakDungeonKey(_ dungeon: String, key: String) -> String {
         t("\(dungeon)에 들어가려면 \(KoreanParticle.subject.attach(to: key)) 필요해요. 이 던전에서 얻을 수 있어요.",
           "You need a \(key) for \(dungeon), and this dungeon drops them.",
