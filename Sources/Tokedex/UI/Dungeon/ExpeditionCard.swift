@@ -605,7 +605,7 @@ struct ExpeditionResultCard: View {
 
     /// The boss: whole once beaten, a check once caught, a cross when it got away; a silhouette when not reached.
     private func bossFace(_ r: ExpeditionResult, fell: Bool) -> some View {
-        let reached = r.log.contains { if case .bossReached = $0.kind { true } else { false } }
+        let reached = r.log.contains { if case .bossReached(let species, _, _, _) = $0.kind { species == r.boss.speciesID } else { false } }
         let missed = ExpeditionResultGuide.missedCapture(r)
         // A hideout's leader in its own look (Giovanni's armored Mewtwo), as the prize above shows it.
         let leaderForm = r.villain.flatMap { team in team.leaderTeam.first == r.boss.speciesID ? team.leaderForms[0] : nil }

@@ -183,7 +183,11 @@ struct ExpeditionResultGuide: View {
     /// The boss fell, its throws all missed: it got away (the owner, 2026-11-12: shown large in color, it looked caught).
     static func missedCapture(_ r: ExpeditionResult) -> Bool {
         guard r.won, !r.caught, !r.dungeon.isChallenge, !r.dungeon.isHideout else { return false }
-        return r.log.contains { if case .capture = $0.kind { return true }; return false }
+        let atTheBoss = r.log.lastIndex { if case .bossReached(let species, _, _, _) = $0.kind { species == r.boss.speciesID } else { false } }
+        return r.log.indices.contains { index in
+            if case .capture = r.log[index].kind { return index > (atTheBoss ?? Int.max) }
+            return false
+        }
     }
 
     private var prize: some View {

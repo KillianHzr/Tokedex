@@ -236,6 +236,8 @@ struct Dungeon: Sendable {
     var bosses: [Int]
     /// The form a boss is fought in, for a place whose boss is a regional form (Galarian Articuno).
     var bossForms: [Int: PokemonForm] = [:]
+    /// A mixed place's Mid-Bosses, one of which waits halfway (Q60); empty elsewhere.
+    var midBosses: [Int] = []
     let unlocks: [DungeonUnlock]
     var secrets: [ExpeditionBoss] = []
     /// The group a new dungeon's place is listed in; nil for the Legacy and the shared dungeons.
@@ -448,6 +450,12 @@ enum DungeonCatalog {
             bosses.append(species)
             if let form { forms[species] = form }
         }
+        var midBosses: [Int] = []
+        for key in place.midBosses {
+            let (species, form) = speciesAndForm(of: key)
+            midBosses.append(species)
+            if let form { forms[species] = form }
+        }
         let secrets = place.secretBosses.map { key -> ExpeditionBoss in
             let (species, form) = speciesAndForm(of: key)
             return ExpeditionBoss(speciesID: species, form: form, isShiny: false)
@@ -455,7 +463,7 @@ enum DungeonCatalog {
         let wild = PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses)
         return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
                        themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
-                       unlocks: [ladderUnlock(of: place)], secrets: secrets, region: place.region,
+                       midBosses: midBosses, unlocks: [ladderUnlock(of: place)], secrets: secrets, region: place.region,
                        conditions: Dictionary(uniqueKeysWithValues: place.conditions.map { (species(of: $0.key), $0.value.map(species)) }),
                        name: place.name, scene: place.scene)
     }

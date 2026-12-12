@@ -559,6 +559,7 @@ extension CompanionStore {
             if id != .ruinsOfAlph, !forcedShiny, secret.map({ $0.after }) ?? true {
                 expedition.note(.bossShiny, odds: 1 / Double(max(1, context.shinyDenominator)), hit: expedition.boss.isShiny)
             }
+            settleMidBoss(&expedition, shinyDenominator: context.shinyDenominator)
             if let secret {
                 expedition.secret = secret
                 if !secret.after {
@@ -783,7 +784,7 @@ extension CompanionStore {
     /// The ball a throw takes (`ExpeditionEngine.automaticBall`, issue #197): from the balls held now, at the boss
     /// being caught (the Origin trio's one after Arceus).
     func automaticBall(for e: Expedition) -> ItemKind? {
-        let boss = e.secret?.capturing == true ? (e.secret?.boss ?? e.boss) : e.boss
+        let boss = e.captureTarget
         let left = if case .capture(let left) = e.phase { left } else { 0 }
         return ExpeditionEngine.automaticBall(at: boss, throwsLeft: left, keepsMasterBall: e.keepsMasterBall == true) {
             ballsHeld($0, in: e)
@@ -822,7 +823,9 @@ extension CompanionStore {
     func endCapture() {
         guard var e = expedition, let context = expeditionContext, case .capture = e.phase else { return }
         // Arceus let go, the Origin trio may still wait; the trio's one let go, it ends.
-        if e.secret?.capturing == true {
+        if e.midBoss?.capturing == true {
+            ExpeditionEngine.endMidBossCapture(&e)
+        } else if e.secret?.capturing == true {
             e.secret?.capturing = false
             e.phase = .finished(won: true)
         } else {
@@ -1040,10 +1043,13 @@ extension CompanionStore {
         // The boss's own capture: the Origin trio's after Arceus is the secret's (`SecretEncounter.caught`).
         let captures = e.log.filter { if case .capture(_, _, true) = $0.kind { return true }; return false }.count
         let secretAfterCaught = e.secret.map { $0.after && $0.caught == true } ?? false
-        let caught = captures - (secretAfterCaught ? 1 : 0) > 0
+        let midCaught = e.midBoss?.caught == true
+        let caught = captures - (secretAfterCaught ? 1 : 0) - (midCaught ? 1 : 0) > 0
         let secretInPlace = e.secret.map { !$0.after } ?? false
         // The egg given in place of the boss's own is the boss's, never doubled: one Legendary Egg for one legendary.
-        let inPlace = caught ? ExpeditionEngine.eggInPlace(e.bossReward, tier: dungeon.tier)?.rawValue : nil
+        var inPlace: [String: Int] = [:]
+        if caught, let egg = ExpeditionEngine.eggInPlace(e.bossReward, tier: dungeon.tier) { inPlace[egg.rawValue, default: 0] += 1 }
+        if midCaught, let egg = ExpeditionEngine.eggInPlace(e.midBoss?.reward, tier: dungeon.tier) { inPlace[egg.rawValue, default: 0] += 1 }
         var unlockedMove: String?
         // Its draws for the luck journal: noted as it went, or read back from its log for one set off before.
         var draws = e.draws?.dated(currentDate)
@@ -1065,7 +1071,7 @@ extension CompanionStore {
                 // Q22: a first victory doubles the loot and adds a dungeon item.
                 loot.candies *= 2
                 for (key, count) in loot.items {
-                    let boss = key == inPlace ? 1 : 0
+                    let boss = min(count, inPlace[key] ?? 0)
                     loot.items[key] = (count - boss) * 2 + boss
                 }
                 let table = ExpeditionEngine.itemTable(dungeon.tier)
@@ -1168,6 +1174,15 @@ extension CompanionStore {
             if won, !e.dungeon.isHideout {
                 progress.wins[e.dungeon.rawValue, default: 0] += 1
                 if !secretInPlace || e.dungeon.isPlace { progress.bossesBeaten.insert(DungeonProgress.bossKey(e.dungeon, e.boss.speciesID)) }
+            }
+            if let mid = e.midBoss, mid.beaten {
+                let key = DungeonProgress.bossKey(e.dungeon, mid.boss.speciesID)
+                progress.bossesBeaten.insert(key)
+                progress.bossesReached.insert(key)
+                if mid.caught {
+                    progress.bossesCaught = (progress.bossesCaught ?? []).union([key])
+                    if SpeciesInfo.lineRarity(of: mid.boss.speciesID) == .legendary { progress.legendaryEggsWon.insert(mid.boss.speciesID) }
+                }
             }
             if e.bossReached, !e.dungeon.isHideout, !secretInPlace {
                 progress.bossesReached.insert(DungeonProgress.bossKey(e.dungeon, e.boss.speciesID))
