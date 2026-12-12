@@ -440,16 +440,24 @@ enum DungeonCatalog {
         let id = DungeonID(place: place.id)
         var bosses: [Int] = [], forms: [Int: PokemonForm] = [:]
         for key in place.bosses {
-            let species = SpeciesBattleTable.all[key]?.speciesID ?? key
+            let (species, form) = speciesAndForm(of: key)
             bosses.append(species)
-            if species != key, let form = PokemonForm.entries(speciesID: species).first(where: { $0.pokemonID == key })?.form {
-                forms[species] = form
-            }
+            if let form { forms[species] = form }
+        }
+        let secrets = place.secretBosses.map { key -> ExpeditionBoss in
+            let (species, form) = speciesAndForm(of: key)
+            return ExpeditionBoss(speciesID: species, form: form, isShiny: false)
         }
         let wild = PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses)
         return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
                        themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
-                       unlocks: [.graduated(6)], region: place.region, name: place.name, scene: place.scene)
+                       unlocks: [.graduated(6)], secrets: secrets, region: place.region, name: place.name, scene: place.scene)
+    }
+
+    private static func speciesAndForm(of key: Int) -> (Int, PokemonForm?) {
+        let species = SpeciesBattleTable.all[key]?.speciesID ?? key
+        guard species != key else { return (species, nil) }
+        return (species, PokemonForm.entries(speciesID: species).first { $0.pokemonID == key }?.form)
     }
 
     /// The types a place's card shows, three at most: its bosses' (the mid-way ones included), then those most of its wild
