@@ -164,18 +164,20 @@ struct DungeonCard: View {
         let (size, rules) = store.teamRules(id)
         // A dungeon won before a rule changed stays open (`isDungeonOpen`).
         let unmet = store.isDungeonOpen(id) ? [] : store.unmetUnlocks(id)
+        let waiting = store.missingSpecies(id)
+        let locked = !unmet.isEmpty || !waiting.isEmpty
         let wins = store.dungeonProgress.wins(id)
         // A hero card like Home's (the owner, 2026-11-10: "là on dirait un terminal"), washed with the dungeon's types,
         // its diorama large; grey while it is locked.
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
                 DungeonIcon(id: id, size: 96)
-                    .shadow(color: Self.colors(id)[0].opacity(unmet.isEmpty ? 0.6 : 0), radius: 10)
-                    .grayscale(unmet.isEmpty ? 0 : 1).opacity(unmet.isEmpty ? 1 : 0.5)
+                    .shadow(color: Self.colors(id)[0].opacity(locked ? 0 : 0.6), radius: 10)
+                    .grayscale(locked ? 1 : 0).opacity(locked ? 0.5 : 1)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 5) {
                         Badge("T\(dungeon.tier.rawValue)", tint: .secondary, style: .tinted, size: 10)
-                        status(unmet: unmet, wins: wins, l)
+                        status(locked: locked, wins: wins, l)
                         Spacer(minLength: 4)
                         if let onDetails {
                             Button(action: onDetails) { Image(systemName: "info.circle") }
@@ -198,7 +200,7 @@ struct DungeonCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if unmet.isEmpty {
+            if !locked {
                 // The entry goes under the bosses when both do not fit on one line (a long entry text, a German button).
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
@@ -218,10 +220,11 @@ struct DungeonCard: View {
                         Label(store.unlockLine(unlock), systemImage: met ? "checkmark.circle.fill" : "circle")
                             .font(.caption).foregroundStyle(met ? .primary : .secondary)
                     }
+                    if !waiting.isEmpty { PlaceConditionLine(store: store, species: waiting) }
                 }
             }
         }
-        .heroCard(colors: unmet.isEmpty ? Self.colors(id) : [.gray])
+        .heroCard(colors: locked ? [.gray] : Self.colors(id))
     }
 
     /// The card's colors: its first two types', gray for none; a challenge's own color (`challengeColor`).
@@ -237,8 +240,8 @@ struct DungeonCard: View {
     }
 
     @ViewBuilder
-    private func status(unmet: [DungeonUnlock], wins: Int, _ l: L) -> some View {
-        if !unmet.isEmpty {
+    private func status(locked: Bool, wins: Int, _ l: L) -> some View {
+        if locked {
             Label(l.dungeonLocked, systemImage: "lock.fill").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
         } else if wins > 0 {
             Text(l.dungeonWins(wins)).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)

@@ -180,7 +180,7 @@ final class FullPlaceCatalogTests: XCTestCase {
         let id = DungeonID(place: "hallOfOrigin")
         let none = try store()
         XCTAssertFalse(none.canEnter(id))
-        let s = try store(keys: 2)
+        let s = try store(keys: 2) { $0.dungeons.bossesBeaten = ([483, 484, 487] as [Int]).reduce(into: Set<String>()) { $0.insert("place.viridianForest:\($1)") } }
         XCTAssertEqual(s.keysToEnter(id), 1)
         XCTAssertTrue(s.startExpedition(id, team: team))
         XCTAssertEqual(s.itemCount(.legendaryKey), 1)
