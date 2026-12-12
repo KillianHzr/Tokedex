@@ -21,7 +21,15 @@ extension CompanionStore {
     var dungeonCatalog: DungeonCatalogKind { state.dungeons.catalog }
 
     /// The toggle is there only for a player still on the Legacy Dungeons (Q8).
-    var showsLegacyToggle: Bool { dungeonCatalog == .legacy }
+    var showsLegacyToggle: Bool { dungeonCatalog == .legacy && !legacyIsClosed }
+
+    /// Whether the closing day has come (Q9), by the store's clock.
+    var legacyIsClosed: Bool {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        guard let closing = calendar.date(from: DungeonCatalog.legacyClosing) else { return false }
+        return currentDate >= closing
+    }
 
     /// An expedition in a Legacy Dungeon holds the player on them; a challenge's, a hideout's or the Lab's does not (Q7).
     var canLeaveLegacy: Bool {
@@ -34,5 +42,12 @@ extension CompanionStore {
         payOutLegacyMedals()
         changeDungeons { $0.catalog = .new }
         persist()
+    }
+
+    /// From the closing day on, moves the player as the toggle does, once no expedition holds them on the Legacy
+    /// Dungeons (Q9): read at launch and at each update, so a save opened after the date moves at once.
+    func settleLegacyClosing() {
+        guard legacyIsClosed else { return }
+        leaveLegacyDungeons()
     }
 }
