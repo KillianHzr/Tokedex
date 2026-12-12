@@ -3241,9 +3241,16 @@ final class CompanionStore {
 
     /// The regional tiers of an achievement, in generation order. Empty for an item claimed once.
     func regionTiers(_ kind: ItemKind, registered: Set<Int>? = nil) -> [RegionTier] {
-        guard let goals = kind.regionGoals else { return [] }
+        guard let goals = kind.regionGoals, showsMedal(kind) else { return [] }
         if kind == .excavation { return excavationTiers(goals) }
         if let tier = kind.dungeonTier { return medalTiers(tier, goals) }
+        if let region = kind.dungeonRegion {
+            let beaten = DungeonMedals.beatenSteps(region, in: state.dungeons)
+            return goals.map { generation, goal in
+                RegionTier(generation: generation, progress: GoalProgress(goal: goal, registered: goal.species.filter(beaten.contains)),
+                           isClaimed: isRegionTierClaimed(kind, generation: generation))
+            }
+        }
         if kind.isCostumeMedal {
             // Its goal's ids stand for the costumes (`CostumeMedals.id`), or the months: those collected count.
             let owned = ownedCostumeKeys().all
@@ -3274,7 +3281,7 @@ final class CompanionStore {
 
     /// A Dungeons medal's steps: a dungeon counts once it was won, the whole tier once each was. Its goal's species
     /// are the bosses; a dungeon won counts its first one, as the goal reads it.
-    private func medalTiers(_ tier: DungeonTier, _ goals: [(generation: Int, goal: SpeciesGoal)]) -> [RegionTier] {
+    func medalTiers(_ tier: DungeonTier, _ goals: [(generation: Int, goal: SpeciesGoal)]) -> [RegionTier] {
         let won = DungeonMedals.dungeons(tier).filter { state.dungeons.wins($0) > 0 }
             .compactMap { DungeonCatalog.dungeon($0).bosses.first }
         return goals.map { generation, goal in
@@ -3561,6 +3568,7 @@ final class CompanionStore {
         let regions = ready.map { tier in
             if kind == .excavation { return "#\(tier.generation)" }
             if let dungeonTier = kind.dungeonTier { return l.medalStepName(dungeonTier, step: tier.generation) }
+            if let region = kind.dungeonRegion { return l.medalStepName(region, step: tier.generation) }
             if kind == .battleFormsMedal { return l.battleFormsMedalStep(tier.generation) }
             if kind == .costumeMedal { return l.costumeMedalStep(tier.generation) }
             if kind == .costumeLotsMedal { return l.costumeLotsMedalStep(tier.generation) }
@@ -3611,7 +3619,7 @@ final class CompanionStore {
 
     /// Records one regional tier: a badge stays one in the Bag, where its effect line lives; each tier of the
     /// Legendary Egg adds an egg.
-    private func grantRegionTier(_ kind: ItemKind, generation: Int) {
+    func grantRegionTier(_ kind: ItemKind, generation: Int) {
         let key = CompanionState.regionTierKey(kind, generation: generation)
         state.claimedAchievements.insert(key)
         if kind.isPassive {
@@ -3621,7 +3629,8 @@ final class CompanionStore {
             let rewards = kind == .battleFormsMedal ? BattleFormsMedal.rewards(step: generation)
                 : kind == .costumeMedal ? CostumeMedals.rewards(step: generation)
                 : kind == .costumeLotsMedal ? CostumeMedals.lotRewards(step: generation)
-                : kind.dungeonTier.map { DungeonMedals.rewards($0, step: generation) } ?? kind.achievementRewards
+                : kind.dungeonTier.map { DungeonMedals.rewards($0, step: generation) }
+                ?? kind.dungeonRegion.map { DungeonMedals.rewards($0, step: generation) } ?? kind.achievementRewards
             for reward in rewards { state.inventory[reward.kind.rawValue, default: 0] += reward.count }
         }
         AppLog.write("achievement claimed: \(key)")
@@ -3654,7 +3663,7 @@ final class CompanionStore {
         }
         // The fusion achievements show once fusions are open, or one was claimed.
         let items = ItemKind.allCases.filter { kind in
-            guard kind.collectorGroup == group else { return false }
+            guard kind.collectorGroup == group, showsMedal(kind) else { return false }
             if case .fusions? = kind.unlock { return fusionsOpen || isClaimed(kind) }
             return true
         }

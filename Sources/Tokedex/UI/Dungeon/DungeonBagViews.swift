@@ -462,6 +462,35 @@ struct DungeonMedalPanel: View {
     }
 }
 
+/// A region medal's steps on its Achievements card: each place of the region, then the whole region.
+@MainActor
+struct DungeonRegionMedalPanel: View {
+    let store: CompanionStore
+    let region: DungeonRegion
+
+    var body: some View {
+        let l = store.l
+        let places = DungeonMedals.places(region)
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(store.regionTiers(DungeonMedals.medal(region)), id: \.generation) { step in
+                HStack(spacing: 6) {
+                    if step.generation <= places.count {
+                        DungeonIcon(id: DungeonID(place: places[step.generation - 1].id), size: 20)
+                    } else {
+                        Image(systemName: "crown.fill").font(.caption).frame(width: 20)
+                    }
+                    Text(l.medalStepName(region, step: step.generation)).font(.caption).lineLimit(1)
+                    Spacer(minLength: 4)
+                    MedalRewards(rewards: DungeonMedals.rewards(region, step: step.generation), l: l)
+                    Image(systemName: step.isDone ? "checkmark.circle.fill" : step.isReady ? "gift.fill" : "circle")
+                        .font(.caption)
+                        .foregroundStyle(step.isDone ? Design.actionColor : step.isReady ? Color.readableOrange : .secondary)
+                }
+            }
+        }
+    }
+}
+
 /// A medal step's rewards (#183): each icon at 24 pt with its name and count, or the icons alone, named on hover,
 /// where the names leave no room (two rewards in a long language).
 @MainActor

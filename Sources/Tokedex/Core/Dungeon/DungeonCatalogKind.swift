@@ -31,6 +31,7 @@ extension CompanionStore {
 
     func leaveLegacyDungeons() {
         guard canLeaveLegacy else { return }
+        payOutLegacyMedals()
         changeDungeons { $0.catalog = .new }
         persist()
     }

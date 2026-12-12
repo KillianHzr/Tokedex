@@ -1374,6 +1374,14 @@ extension L {
                  "Tout T\(tier.rawValue)", "Todo T\(tier.rawValue)", "Ganz T\(tier.rawValue)", "Весь T\(tier.rawValue)")
     }
 
+    /// A region medal's step: its place, or the whole region.
+    func medalStepName(_ region: DungeonRegion, step: Int) -> String {
+        let places = DungeonMedals.places(region)
+        if step <= places.count { return places[step - 1].name(self) }
+        let name = regionName(region)
+        return t("\(name) 전부", "All of \(name)", "\(name)すべて", "Todo \(name)", "Tout \(name)", "Todo \(name)", "Ganz \(name)", "Весь \(name)")
+    }
+
     /// The places' official names (Q26), declared with the dungeon (`DungeonCatalog`).
     func dungeonName(_ id: DungeonID) -> String { DungeonCatalog.dungeon(id).name(self) }
 }

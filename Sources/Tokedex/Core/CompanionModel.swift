@@ -293,6 +293,8 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     case wishingPiece
     /// The Dungeons achievements (Q32), one per tier: a dungeon won once, then the whole tier (`DungeonMedals`).
     case discoveryMedal, adventureMedal, expertMedal, legendsMedal, originMedal
+    /// The new dungeons' achievements (Q44), one per region: a place beaten, then the whole region (`DungeonMedals`).
+    case kantoMedal, johtoMedal, hoennMedal, sinnohMedal, unovaMedal, kalosMedal, alolaMedal, galarMedal, hisuiMedal, paldeaMedal
     /// The battle forms won, in steps (`BattleFormsMedal`, 2026-11-02).
     case battleFormsMedal
     /// The costumed Pokémon collected, in steps, and the monthly lots completed (`CostumeMedals`, 2026-11-13).
@@ -530,6 +532,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .legendaryKey: return "🗝️"
         case .wishingPiece: return "🔮"
         case .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal: return "🏅"
+        case .kantoMedal, .johtoMedal, .hoennMedal, .sinnohMedal, .unovaMedal, .kalosMedal, .alolaMedal, .galarMedal, .hisuiMedal, .paldeaMedal: return "🏅"
         case .costumeMedal, .costumeLotsMedal: return "🎭"
         case .ovalCharm: return "🔶"
         case .taurosBreeds: return "🐂"
@@ -609,6 +612,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
              .greatBall, .ultraBall, .masterBall, .oranBerry, .sitrusBerry, .revive, .maxRevive,
              .silverCapsule, .goldCapsule, .treasureMap, .explorerChest, .legendaryKey, .wishingPiece,
              .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal,
+             .kantoMedal, .johtoMedal, .hoennMedal, .sinnohMedal, .unovaMedal, .kalosMedal, .alolaMedal, .galarMedal, .hisuiMedal, .paldeaMedal,
              .costumeMedal, .costumeLotsMedal,
              // Used up, as the eggs and the candies are: their Bag rows have a Use button, the Shop sells them again.
              .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy,
@@ -642,6 +646,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         // A dungeon won; the whole tier's step gives its own (`DungeonMedals.rewards`).
         case .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal:
             return DungeonMedals.rewards(dungeonTier ?? .t1, step: 1)
+        case .kantoMedal, .johtoMedal, .hoennMedal, .sinnohMedal, .unovaMedal, .kalosMedal, .alolaMedal, .galarMedal, .hisuiMedal, .paldeaMedal: return DungeonMedals.rewards(.t1, step: 1)
         case .battleFormsMedal: return BattleFormsMedal.rewards(step: 1)
         case .costumeMedal: return CostumeMedals.rewards(step: 1)
         case .costumeLotsMedal: return CostumeMedals.lotRewards(step: 1)
@@ -722,6 +727,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy: return nil
         case .newYearEgg, .valentineEgg, .pokemonDayEgg, .easterEgg, .halloweenEgg, .christmasEgg, .companionEgg, .springEgg, .summerEgg, .autumnEgg, .winterEgg: return nil
         case .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal,
+             .kantoMedal, .johtoMedal, .hoennMedal, .sinnohMedal, .unovaMedal, .kalosMedal, .alolaMedal, .galarMedal, .hisuiMedal, .paldeaMedal,
              .costumeMedal, .costumeLotsMedal:
             return regionGoals.map { .species($0.map(\.goal)) }
         case .greatBall, .ultraBall, .masterBall, .oranBerry, .sitrusBerry, .revive, .maxRevive,
@@ -814,7 +820,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     var isRegional: Bool { badgeType != nil || self == .legendaryEgg || self == .excavation || isPlayMedal }
 
     /// A medal of the dungeons' play: its steps count dungeons won or battle forms won, not the Pokémon raised.
-    var isPlayMedal: Bool { dungeonTier != nil || self == .battleFormsMedal || isCostumeMedal }
+    var isPlayMedal: Bool { dungeonTier != nil || dungeonRegion != nil || self == .battleFormsMedal || isCostumeMedal }
 
     /// The costumed collection's medals: their steps count costumes and lots, not species (`CostumeMedals`).
     var isCostumeMedal: Bool { self == .costumeMedal || self == .costumeLotsMedal }
@@ -829,6 +835,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
             }
         }
         if let tier = dungeonTier { return DungeonMedals.goals(tier) }
+        if let region = dungeonRegion { return DungeonMedals.goals(region) }
         if self == .battleFormsMedal { return BattleFormsMedal.goals }
         if self == .costumeMedal { return CostumeMedals.goals }
         if self == .costumeLotsMedal { return CostumeMedals.lotGoals }

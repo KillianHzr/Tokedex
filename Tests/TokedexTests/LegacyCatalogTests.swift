@@ -45,7 +45,11 @@ final class LegacyCatalogTests: XCTestCase {
     func testASaveKeepsItsMedalClaimsOnTheSameSteps() throws {
         let json = #"{"installBaselineSet":true,"claimedAchievements":["discoveryMedal@2","adventureMedal@1","expertMedal@5","legendsMedal@3"],"dungeons":{"wins":{"diglettsCave":1,"mtMoon":1}}}"#
         let state = try JSONDecoder().decode(CompanionState.self, from: Data(json.utf8))
-        let s = try store { $0.claimedAchievements = state.claimedAchievements; $0.dungeons.wins = state.dungeons.wins }
+        let s = try store {
+            $0.claimedAchievements = state.claimedAchievements
+            $0.dungeons.wins = state.dungeons.wins
+            $0.dungeons.catalog = .legacy
+        }
         func claimed(_ medal: ItemKind) -> [Int] { s.regionTiers(medal).filter(\.isClaimed).map(\.generation) }
         XCTAssertEqual(claimed(.discoveryMedal), [2])
         XCTAssertEqual(claimed(.adventureMedal), [1])

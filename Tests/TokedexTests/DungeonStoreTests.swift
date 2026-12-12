@@ -1284,17 +1284,21 @@ final class DungeonStoreTests: XCTestCase {
             }
         }
 
-        let none = try store(dex: strong)
+        let none = try store(dex: strong) { $0.dungeons.catalog = .legacy }
         XCTAssertEqual(none.regionTiers(.discoveryMedal).filter(\.isReady).count, 0)
         XCTAssertFalse(none.claimAchievement(.discoveryMedal))
 
-        let one = try store(dex: strong) { $0.dungeons.wins[DungeonID.viridianForest.rawValue] = 1 }
+        let one = try store(dex: strong) {
+            $0.dungeons.catalog = .legacy
+            $0.dungeons.wins[DungeonID.viridianForest.rawValue] = 1
+        }
         XCTAssertEqual(one.regionTiers(.discoveryMedal).map(\.isReady), [true, false, false], "a dungeon, not the tier")
         XCTAssertTrue(one.claimAchievement(.discoveryMedal))
         XCTAssertEqual(one.itemCount(.greatBall), 1)
         XCTAssertEqual(one.itemCount(.discoveryMedal), 0, "the medal gives, it is not kept")
 
         let both = try store(dex: strong) {
+            $0.dungeons.catalog = .legacy
             $0.dungeons.wins[DungeonID.viridianForest.rawValue] = 3
             $0.dungeons.wins[DungeonID.diglettsCave.rawValue] = 1
         }
@@ -1304,7 +1308,10 @@ final class DungeonStoreTests: XCTestCase {
         XCTAssertTrue(both.isClaimed(.discoveryMedal))
         XCTAssertFalse(both.claimAchievement(.discoveryMedal), "claimed once")
 
-        let origin = try store(dex: strong) { $0.dungeons.wins[DungeonID.hallOfOrigin.rawValue] = 1 }
+        let origin = try store(dex: strong) {
+            $0.dungeons.catalog = .legacy
+            $0.dungeons.wins[DungeonID.hallOfOrigin.rawValue] = 1
+        }
         XCTAssertEqual(origin.regionTiers(.originMedal).count, 1, "a single dungeon has no whole-tier step")
         XCTAssertTrue(origin.claimAchievement(.originMedal))
         XCTAssertEqual(origin.itemCount(.goldCapsule), 1)

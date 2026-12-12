@@ -65,15 +65,15 @@ final class CollectorItemsTests: XCTestCase {
     func testCollectorItemsAndAchievements() {
         let s = store()
         XCTAssertEqual(s.collectorItems(in: .evolutionStones).count, 11, "10 stones and the excavation")
-        XCTAssertEqual(s.collectorItems(in: .legendaryArtifacts).count, 48,
-                       "the Old Amber, the five Dungeons medals, the Battle Forms Medal and the two costume medals with the other artifacts")
+        XCTAssertEqual(s.collectorItems(in: .legendaryArtifacts).count, 53,
+                       "the Old Amber, the ten region medals (a new-dungeons player's), the Battle Forms Medal and the two costume medals with the other artifacts")
         XCTAssertEqual(s.collectorItems(in: .gymBadges).count, 18)
         XCTAssertEqual(s.collectorItems(in: .forms).count, 26, "with Tauros's and Necrozma's, and #135's fourteen")
         XCTAssertEqual(Set(CompanionStore.achievementItems), Set(ItemKind.allCases.filter { $0.collectorGroup != nil }))
         // The fusion achievements are hidden and not counted until fusions open (half the Pokédex graduated).
-        XCTAssertEqual(s.totalAchievementsCount, 298,
+        XCTAssertEqual(s.totalAchievementsCount, 402,
                        "10 stones, 39 artifacts and the Legendary Egg's 9 regions, 161 badge regions, 26 forms, 15 digs, "
-                       + "16 Dungeons medal steps, 6 Battle Forms Medal steps, 4 Costume Medal steps, 12 Seasons Medal steps")
+                       + "120 region medal steps, 6 Battle Forms Medal steps, 4 Costume Medal steps, 12 Seasons Medal steps")
         XCTAssertEqual(s.purchasableItems, [.mint, .rareCandy, .greatBall, .ultraBall, .shinyCharm],
                        "the Shop sells what main sells, the Mint (back on 2026-11-09) and the dungeons' two balls")
 
@@ -354,7 +354,7 @@ final class CollectorItemsTests: XCTestCase {
         let artifacts = s.collectorItems(in: .legendaryArtifacts)
         XCTAssertEqual(artifacts.first, .clearBell, "unlocked and not owned comes first")
         XCTAssertEqual(artifacts.last, .soulDew, "owned passives sink to the very bottom, below the four still to earn")
-        XCTAssertEqual(artifacts.count, 48)
+        XCTAssertEqual(artifacts.count, 53)
     }
 
     /// Badges too go from the closest to done to the farthest, over all their regions, claimable or not: seven Kanto
