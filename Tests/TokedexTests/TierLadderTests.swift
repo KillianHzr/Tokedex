@@ -76,8 +76,10 @@ final class TierLadderTests: XCTestCase {
         XCTAssertEqual(unlocks(.kalos, .t3), [.wonRegionTier(.kalos, .t2)])
         XCTAssertEqual(unlocks(.alola, .t4), [.wonRegionTier(.alola, .t3)])
         let s = try store(prepare: won(ladder(.galar, .t1)))
-        for id in ladder(.galar, .t4) { XCTAssertTrue(s.isDungeonOpen(id), id.rawValue) }
-        for id in ladder(.galar, .t4) { XCTAssertFalse(try store().isDungeonOpen(id), id.rawValue) }
+        let unconditioned = ladder(.galar, .t4).filter { DungeonCatalog.dungeon($0).conditions.isEmpty }
+        XCTAssertFalse(unconditioned.isEmpty)
+        for id in unconditioned { XCTAssertTrue(s.isDungeonOpen(id), id.rawValue) }
+        for id in unconditioned { XCTAssertFalse(try store().isDungeonOpen(id), id.rawValue) }
     }
 
     func testAHiddenPlaceDoesNotCountToCompleteATier() throws {

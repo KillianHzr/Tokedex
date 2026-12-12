@@ -35,6 +35,9 @@ final class PlaceConditionTests: XCTestCase {
         st.inventory = Dictionary(uniqueKeysWithValues: inventory.map { ($0.key.rawValue, $0.value) })
         st.dungeons.villainDay = DungeonProgress.challengePeriod(.daily, at: now)
         st.dungeons.bossesBeaten = Set(beaten.map { DungeonProgress.bossKey($0.0, $0.1) })
+        for target in [snowpoint, shrine, ruins, hall, coast].map({ id in DungeonPlace.all.first { DungeonID(place: $0.id) == id }! }) {
+            for p in DungeonPlace.all where p.region == target.region && p.tier < target.tier { st.dungeons.wins["place.\(p.id)"] = 1 }
+        }
         prepare(&st)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("condition-\(UUID().uuidString).json")
         try JSONEncoder().encode(st).write(to: url)
