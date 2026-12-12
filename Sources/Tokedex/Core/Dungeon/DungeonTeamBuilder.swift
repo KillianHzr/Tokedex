@@ -344,6 +344,7 @@ enum DungeonTeamBuilder {
                                                 context: context, boss: boss)
         // Bounded: every feed walks a floor or ends the run.
         for _ in 0...(dungeon.floors * 4) {
+            ExpeditionEngine.endMidBossCapture(&expedition)
             if case .capture = expedition.phase { break }
             if expedition.isOver { break }
             ExpeditionEngine.feed(&expedition, tokens: expedition.floorCost, context: context)
@@ -372,6 +373,7 @@ enum DungeonTeamBuilder {
                                                     context: context, boss: boss)
             // Bounded: every feed walks a floor or ends the run.
             for _ in 0...(dungeon.floors * 4) {
+                ExpeditionEngine.endMidBossCapture(&expedition)
                 if case .capture = expedition.phase { break }
                 if expedition.isOver { break }
                 ExpeditionEngine.feed(&expedition, tokens: expedition.floorCost, context: context)
@@ -431,6 +433,7 @@ enum DungeonTeamBuilder {
             var atBoss = false
             // Bounded: every feed walks a floor or ends the run.
             for _ in 0...(dungeon.floors * 4) {
+                ExpeditionEngine.endMidBossCapture(&expedition)
                 if case .capture = expedition.phase { break }
                 if expedition.isOver { break }
                 if !atBoss, expedition.floor >= expedition.floors, !expedition.team.allSatisfy(\.isFainted) { atBoss = true }
@@ -465,6 +468,7 @@ enum DungeonTeamBuilder {
                                                     context: context, boss: boss)
             // Walk every floor but the boss's; an emergency heal is taken, as the estimate assumes the player answers.
             while expedition.floor < expedition.floors, !expedition.isOver {
+                ExpeditionEngine.endMidBossCapture(&expedition)
                 ExpeditionEngine.feed(&expedition, tokens: expedition.floorCost, context: context)
                 if case .awaitingHeal = expedition.phase {
                     ExpeditionEngine.answerHeal(&expedition, paid: false, context: context)

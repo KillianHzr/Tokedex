@@ -173,6 +173,8 @@ struct Expedition: Codable, Sendable, Equatable {
     var bossReward: BossReward?
     /// A secret boss met this time (`SecretBosses`): in the boss's place, or after it in the Hall of Origin.
     var secret: SecretEncounter?
+    /// A mixed place's Mid-Boss (`MidBossEncounter`); nil elsewhere and for an expedition saved before it.
+    var midBoss: MidBossEncounter?
     /// Its draws for the luck journal (`LuckDraw`), noted as they come and added to the journal at its end. Nil for an
     /// expedition saved before the journal: its draws are read back from its log then (`DungeonLuck.draws`).
     var draws: [LuckDraw]?
@@ -193,7 +195,9 @@ struct Expedition: Codable, Sendable, Equatable {
         return total > 0 ? Double(team.reduce(0) { $0 + max(0, $1.spec.hp) }) / Double(total) : 0
     }
     var isOver: Bool { if case .finished = phase { return true }; return false }
-    var bossReached: Bool { log.contains { if case .bossReached = $0.kind { return true }; return false } }
+    var bossReached: Bool {
+        log.contains { if case .bossReached(let species, _, _, _) = $0.kind { return species == boss.speciesID }; return false }
+    }
 }
 
 /// What the floors gave is used on the way when needed (the owner, 2026-12-01: "les loots trouvés pendant le donjon
@@ -337,6 +341,7 @@ enum ExpeditionEngine {
                            candiesLeft: random.between(range.lowerBound, range.upperBound), berries: berries,
                            revives: revives)
         e.draws = []
+        e.midBoss = drawMidBoss(dungeon: dungeon, seed: seed, shinyDenominator: context.shinyDenominator)
         return e
     }
 
@@ -380,17 +385,22 @@ enum ExpeditionEngine {
             fightBoss(&e, dungeon: dungeon, random: &random, context: context)
             return
         }
+        let atMidBoss = isAtMidBoss(e)
         // A Pokémon Center halfway through the long dungeons heals everything (Q16).
         if context.tier >= .t3, e.floor == e.floors / 2 {
             for i in e.team.indices { e.team[i].spec.hp = e.team[i].spec.stats.hp }
             append(&e, .center, context: context)
-        } else {
+        } else if !atMidBoss {
             let kind = drawEvent(e, tier: context.tier, shinyDenominator: context.shinyDenominator, random: &random)
             if context.tier >= .t3 {
                 e.note(.shinyMeeting, odds: Double(shinyEncounterPerTenThousand(shinyDenominator: context.shinyDenominator)) / 10_000,
                        hit: kind == .shiny)
             }
             playEvent(&e, kind: kind, dungeon: dungeon, random: &random, context: context)
+        }
+        if atMidBoss {
+            fightMidBoss(&e, dungeon: dungeon, random: &random, context: context)
+            return
         }
         guard !e.isOver else { return }
         if e.team.allSatisfy(\.isFainted) {
@@ -420,8 +430,9 @@ enum ExpeditionEngine {
         let found = random.below(100) < secretPassagePercent
         e.note(.secretPassage, odds: Double(secretPassagePercent) / 100, hit: found)
         guard found else { return }
-        // Never the boss's floor, nor the Pokémon Center's (Q16): a passage never costs the team its heal.
+        // Never the boss's floor, nor the Mid-Boss's, nor the Pokémon Center's (Q16): a passage never costs the team its heal.
         let canSkip = e.floor + 1 < e.floors && !(context.tier >= .t3 && e.floor + 1 == e.floors / 2)
+            && !(e.midBossAhead && e.floor + 1 == midBossFloor(floors: e.floors))
         if canSkip, random.below(2) == 0 {
             append(&e, .secretPassage(skipped: true, loot: nil), rare: true, context: context)
             e.floor += 1
@@ -833,7 +844,7 @@ enum ExpeditionEngine {
 
     // MARK: The emergency heal
 
-    private static func offerHealIfCritical(_ e: inout Expedition) {
+    static func offerHealIfCritical(_ e: inout Expedition) {
         guard !e.healOffered, !e.isOver, case .exploring = e.phase, e.hpShare < healThreshold,
               !e.team.allSatisfy(\.isFainted) else { return }
         e.healOffered = true
@@ -946,6 +957,7 @@ enum ExpeditionEngine {
             e.secret = secret
             return caught
         }
+        if e.midBoss?.capturing == true { return throwAtMidBoss(&e, ball: ball, context: context) }
         var random = BattleRandom(seed: e.seed &+ 0xC0FFEE &+ UInt64(left))
         let odds = throwOdds(e.boss, ball: ball)
         let caught = Double(random.below(1000)) / 1000 < odds
