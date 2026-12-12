@@ -463,17 +463,17 @@ enum DungeonCatalog {
         let wild = PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses)
         return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
                        themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
-                       midBosses: midBosses, unlocks: [ladderUnlock(of: place)], secrets: secrets, region: place.region,
+                       midBosses: midBosses, unlocks: ladderUnlock(of: place), secrets: secrets, region: place.region,
                        conditions: Dictionary(uniqueKeysWithValues: place.conditions.map { (species(of: $0.key), $0.value.map(species)) }),
                        name: place.name, scene: place.scene)
     }
 
     /// Q48: the first tier a region has opens with six graduates, each later one when every place of the previous tier the
-    /// region has is won. A hidden place is off the ladder.
-    private static func ladderUnlock(of place: DungeonPlace) -> DungeonUnlock {
-        guard !place.isHidden else { return .graduated(6) }
+    /// region has is won. A hidden place is off the ladder and opens with a Treasure Map (Q52).
+    private static func ladderUnlock(of place: DungeonPlace) -> [DungeonUnlock] {
+        guard !place.isHidden else { return [.graduated(6), .treasureMap] }
         let below = DungeonPlace.all.filter { $0.region == place.region && !$0.isHidden && $0.tier < place.tier }.map(\.tier).max()
-        return below.map { .wonRegionTier(place.region, $0) } ?? .graduated(6)
+        return [below.map { .wonRegionTier(place.region, $0) } ?? .graduated(6)]
     }
 
     private static func speciesAndForm(of key: Int) -> (Int, PokemonForm?) {

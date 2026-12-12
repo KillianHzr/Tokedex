@@ -87,7 +87,7 @@ final class TierLadderTests: XCTestCase {
         XCTAssertFalse(hidden.isEmpty)
         for place in hidden {
             let id = DungeonID(place: place.id)
-            XCTAssertEqual(DungeonCatalog.dungeon(id).unlocks, [.graduated(6)], place.id)
+            XCTAssertEqual(DungeonCatalog.dungeon(id).unlocks, [.graduated(6), .treasureMap], place.id)
             let others = ladder(place.region, place.tier)
             let s = try store(prepare: won(others))
             XCTAssertTrue(s.isMet(.wonRegionTier(place.region, place.tier)), place.id)

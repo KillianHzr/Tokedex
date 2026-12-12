@@ -338,7 +338,9 @@ struct DungeonTeamScreen: View {
                 }
                 Spacer(minLength: 4)
                 let keys = store.keysToEnter(dungeon)
-                Button(keys > 0 ? "\(l.dungeonSetOff) · 🗝️ \(keys)" : l.dungeonSetOff) {
+                let maps = store.mapsToEnter(dungeon)
+                let price = (keys > 0 ? " · 🗝️ \(keys)" : "") + (maps > 0 ? " · 🗺️ \(maps)" : "")
+                Button(l.dungeonSetOff + price) {
                     if store.startExpedition(dungeon, team: self.team, expectedBoss: shownBoss, keepsMasterBall: !useMasterBall) {
                         onDepart()
                     } else if dungeon.isChallenge {
