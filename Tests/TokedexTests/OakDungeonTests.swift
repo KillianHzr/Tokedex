@@ -47,6 +47,7 @@ final class OakDungeonTests: XCTestCase {
         st.lastDate = "d"
         st.claimedTodayTokensByProvider = ["test": 0]
         st.usedSinceInstall = used
+        st.dungeons.catalog = .legacy
         st.dex = dex ?? strong
         st.active = MonState(baseID: 16, pathIDs: [16, 17, 18], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
         st.inventory = Dictionary(uniqueKeysWithValues: inventory.map { ($0.key.rawValue, $0.value) })
