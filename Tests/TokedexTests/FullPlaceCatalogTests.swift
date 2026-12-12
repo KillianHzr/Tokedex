@@ -226,7 +226,7 @@ final class FullPlaceCatalogTests: XCTestCase {
     func testTheElevenLegacyScenesServeTheirPlacesAndTheOthersTakeTheProvisionalOne() throws {
         let legacy = ["viridianForest", "diglettsCave", "mtMoon", "pokemonTower", "dragonsDen", "powerPlant", "seafoamIslands",
                       "ceruleanCave", "victoryRoadKanto", "ruinsOfAlph", "hallOfOrigin"]
-        XCTAssertEqual(Set(PlaceScenes.own.keys), Set(legacy))
+        XCTAssertEqual(Set(PlaceScenes.own.keys), Set(legacy).union(PlaceScenes.kantoJohto.keys))
         for place in DungeonPlace.all {
             XCTAssertNotNil(DungeonSprites.trimmedImage(DungeonID(place: place.id)), place.id)
         }
