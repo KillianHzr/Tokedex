@@ -55,7 +55,7 @@ extension CompanionStore {
     /// only while a Treasure Map can open them, won before or not (the owner, 2026-11-25). The Cinnabar Lab once fusions
     /// are open.
     func isListed(_ id: DungeonID) -> Bool {
-        if id.isPlace { return dungeonCatalog == .new }
+        if id.isPlace { return dungeonCatalog == .new && (!id.isHiddenPlace || itemCount(.treasureMap) > 0) }
         return !id.isChallenge && !id.isHideout && (id != .ruinsOfAlph || itemCount(.treasureMap) > 0)
             && (!id.fusesItsPokemon || fusionsOpen)
     }
@@ -77,7 +77,7 @@ extension CompanionStore {
         if state.dungeons.wins(id) == 0, isClosedByConditions(id) { return false }
         // The Ruins of Alph's doors hold at every visit, won or not: a map to spend, a legendary still to find (the
         // owner, 2026-11-25; once won, they opened without a map before).
-        if id == .ruinsOfAlph { return unmetUnlocks(id).isEmpty }
+        if id == .ruinsOfAlph || id.isHiddenPlace { return unmetUnlocks(id).isEmpty }
         return unmetUnlocks(id).isEmpty || state.dungeons.wins(id) > 0
     }
 
@@ -517,7 +517,7 @@ extension CompanionStore {
         let dungeon = dungeonInfo(id)
         let members = entries.compactMap { entry in dungeonSpec(entry, for: id).map { ExpeditionMember(entryID: entry.id, spec: $0) } }
         guard members.count == size else { return false }
-        if id == .ruinsOfAlph { changeBag(.treasureMap, by: -1) }
+        changeBag(.treasureMap, by: -mapsToEnter(id))
         changeBag(.legendaryKey, by: -keysToEnter(id))
         let context = ExpeditionContext(tier: dungeon.tier, shinyDenominator: Int(shinyDenominator), now: currentDate)
         let seed = drawSeed() ^ UInt64(state.dungeons.departures + 1)
@@ -1189,7 +1189,7 @@ extension CompanionStore {
             }
             progress.expedition = nil
         }
-        let unlocked = DungeonID.allCases.filter { isDungeonOpen($0) && !openBefore.contains($0) && $0 != .ruinsOfAlph }
+        let unlocked = DungeonID.allCases.filter { isDungeonOpen($0) && !openBefore.contains($0) && $0 != .ruinsOfAlph && !$0.isHiddenPlace }
         changeDungeons {
             $0.lastResult = ExpeditionResult(dungeon: e.dungeon, won: won, roped: leftEarly, startedAt: e.startedAt,
                                              endedAt: currentDate, tokens: e.tokensIn, battles: e.battles, boss: e.boss,

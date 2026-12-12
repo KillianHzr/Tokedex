@@ -266,12 +266,15 @@ struct DungeonCard: View {
     private func entry(_ l: L) -> some View {
         let keys = store.keysToEnter(id)
         HStack(spacing: 6) {
-            if keys > 0 {
-                // Never broken in two: the row puts the entry under the bosses instead.
-                Text(l.dungeonEntryKeys(keys, key: l.itemName(.legendaryKey))).font(.caption2).foregroundStyle(.secondary)
-                    .fixedSize()
-            } else if id == .ruinsOfAlph {
-                Text(l.dungeonEntryMap(l.itemName(.treasureMap))).font(.caption2).foregroundStyle(.secondary).fixedSize()
+            VStack(alignment: .trailing, spacing: 0) {
+                if keys > 0 {
+                    // Never broken in two: the row puts the entry under the bosses instead.
+                    Text(l.dungeonEntryKeys(keys, key: l.itemName(.legendaryKey))).font(.caption2).foregroundStyle(.secondary)
+                        .fixedSize()
+                }
+                if store.mapsToEnter(id) > 0 {
+                    Text(l.dungeonEntryMap(l.itemName(.treasureMap))).font(.caption2).foregroundStyle(.secondary).fixedSize()
+                }
             }
             Text(TokenFormatter.compact(store.dungeonCost(id))).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 .fixedSize().hoverTip(l.dungeonCost(TokenFormatter.compact(store.dungeonCost(id))))

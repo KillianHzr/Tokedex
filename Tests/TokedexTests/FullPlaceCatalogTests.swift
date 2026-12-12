@@ -246,7 +246,7 @@ final class FullPlaceCatalogTests: XCTestCase {
     // MARK: The list
 
     func testTheListShowsEveryPlaceUnderItsRegionByTierAndTheHideoutsUnderTheirs() throws {
-        let s = try store()
+        let s = try store { $0.inventory[ItemKind.treasureMap.rawValue] = 1 }
         let ids = DungeonRegion.allCases.flatMap { DungeonCatalog.listed(in: $0, store: s) }
         XCTAssertEqual(ids.filter { $0.isPlace }.count, 116)
         let kanto = DungeonCatalog.listed(in: .kanto, store: s).compactMap { id in id.isPlace ? DungeonCatalog.dungeon(id).tier : nil }
