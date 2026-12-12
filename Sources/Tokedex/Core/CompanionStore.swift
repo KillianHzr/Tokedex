@@ -175,6 +175,7 @@ final class CompanionStore {
         // Before the first update moves the save's last day to today: a previous version that ran before Christmas counts.
         noteAdventVisit()
         recoverFromACrashedDungeonStep()
+        settleLegacyClosing()
         // A save left waiting at the boss's throws, from before they were automatic, throws them now.
         throwAutomatically()
         refreshRepresentativeSubject()
@@ -2056,6 +2057,7 @@ final class CompanionStore {
 
     func update(todayTokensByProvider: [String: Int], todayDate: String, monthTotal: Int,
                 burnTier: BurnTier, limitWarning: Bool, hasUsageData: Bool) {
+        settleLegacyClosing()
         let todayTokens = todayTokensByProvider.values.reduce(0, +)
         // `hasUsageData`는 표시용 snapshot 존재 여부이고, 이 map은 오늘 날짜가 확인된
         // provider 데이터만 담는다. stale snapshot이나 today == nil carrier만 있는 refresh는

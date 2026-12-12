@@ -127,6 +127,7 @@ extension CompanionStore {
     /// Whether a team may set off for it now: open, its keys in the Bag, no other expedition under way.
     func canEnter(_ id: DungeonID) -> Bool {
         guard expedition == nil, isDungeonOpen(id), itemCount(.legendaryKey) >= keysToEnter(id) else { return false }
+        if legacyIsClosed, DungeonCatalog.legacy.contains(where: { $0.id == id }) { return false }
         // The week's dungeon, once won, waits for Monday (the owner, 2026-11-10: one of its forms a week at most).
         return !id.isChallenge || (challengeBoss(id) != nil && !challengeTried(id) && challengeBeaten(id) == nil)
     }
@@ -1203,5 +1204,6 @@ extension CompanionStore {
         // The day's thieves due strike at the team's return, at what it brought (the owner, 2026-11-16): a player back
         // from a dungeon who used its loot and set off again was never robbed.
         if !e.dungeon.isHideout { settleVillainAmbush(runLoot: loot) }
+        settleLegacyClosing()
     }
 }
