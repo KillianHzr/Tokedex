@@ -211,6 +211,11 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     /// Whether this boss fell in a Legacy Dungeon or a shared one: a place's boss counts only in its own place.
     func beat(_ species: Int) -> Bool { bossesBeaten.contains { !$0.hasPrefix(DungeonID.placePrefix) && $0.hasSuffix(":\(species)") } }
 
+    /// Whether this species fell as a boss in any place of the new dungeons: the Legacy Dungeons' bosses do not count (Q5).
+    func beatInPlace(_ species: Int) -> Bool {
+        bossesBeaten.contains { $0.hasPrefix(DungeonID.placePrefix) && $0.hasSuffix(":\(species)") }
+    }
+
     /// Caught in its dungeon, in any of those it is a boss of, a place excepted.
     func caughtInDungeon(_ species: Int) -> Bool {
         bossesCaught?.contains { !$0.hasPrefix(DungeonID.placePrefix) && $0.hasSuffix(":\(species)") } ?? false

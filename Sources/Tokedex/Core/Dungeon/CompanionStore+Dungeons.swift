@@ -74,6 +74,7 @@ extension CompanionStore {
     func isDungeonOpen(_ id: DungeonID) -> Bool {
         // A hideout is there while its team keeps what it stole (issue #180).
         if let team = id.villain { return villainStash(team) != nil }
+        if state.dungeons.wins(id) == 0, isClosedByConditions(id) { return false }
         // The Ruins of Alph's doors hold at every visit, won or not: a map to spend, a legendary still to find (the
         // owner, 2026-11-25; once won, they opened without a map before).
         if id == .ruinsOfAlph { return unmetUnlocks(id).isEmpty }
@@ -1166,7 +1167,7 @@ extension CompanionStore {
             // A hideout's leader is no dungeon's boss: Giovanni's Mewtwo opens nothing.
             if won, !e.dungeon.isHideout {
                 progress.wins[e.dungeon.rawValue, default: 0] += 1
-                if !secretInPlace { progress.bossesBeaten.insert(DungeonProgress.bossKey(e.dungeon, e.boss.speciesID)) }
+                if !secretInPlace || e.dungeon.isPlace { progress.bossesBeaten.insert(DungeonProgress.bossKey(e.dungeon, e.boss.speciesID)) }
             }
             if e.bossReached, !e.dungeon.isHideout, !secretInPlace {
                 progress.bossesReached.insert(DungeonProgress.bossKey(e.dungeon, e.boss.speciesID))

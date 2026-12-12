@@ -240,6 +240,8 @@ struct Dungeon: Sendable {
     var secrets: [ExpeditionBoss] = []
     /// The group a new dungeon's place is listed in; nil for the Legacy and the shared dungeons.
     var region: DungeonRegion? = nil
+    /// A boss that comes out only once these species were beaten in the new dungeons (Q46).
+    var conditions: [Int: [Int]] = [:]
     let name: @Sendable (L) -> String
     let scene: DungeonScene
 
@@ -453,7 +455,9 @@ enum DungeonCatalog {
         let wild = PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses)
         return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
                        themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
-                       unlocks: [ladderUnlock(of: place)], secrets: secrets, region: place.region, name: place.name, scene: place.scene)
+                       unlocks: [ladderUnlock(of: place)], secrets: secrets, region: place.region,
+                       conditions: Dictionary(uniqueKeysWithValues: place.conditions.map { (species(of: $0.key), $0.value.map(species)) }),
+                       name: place.name, scene: place.scene)
     }
 
     /// Q48: the first tier a region has opens with six graduates, each later one when every place of the previous tier the
@@ -469,6 +473,8 @@ enum DungeonCatalog {
         guard species != key else { return (species, nil) }
         return (species, PokemonForm.entries(speciesID: species).first { $0.pokemonID == key }?.form)
     }
+
+    private static func species(of key: Int) -> Int { SpeciesBattleTable.all[key]?.speciesID ?? key }
 
     /// The types a place's card shows, three at most: its bosses' (the mid-way ones included), then those most of its wild
     /// Pokémon have.

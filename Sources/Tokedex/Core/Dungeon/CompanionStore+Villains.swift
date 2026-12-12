@@ -9,6 +9,8 @@ extension CompanionStore {
     func dungeonInfo(_ id: DungeonID) -> Dungeon {
         var dungeon = DungeonCatalog.dungeon(id)
         guard !id.isChallenge, !id.isHideout else { return dungeon }
+        let drawable = availableBosses(id)
+        if !drawable.isEmpty { dungeon.bosses = drawable }
         let left = dungeon.bosses.filter { !state.dungeons.caughtInDungeon(id, $0) }
         if !left.isEmpty { dungeon.bosses = left }
         return dungeon
