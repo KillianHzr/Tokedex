@@ -47,6 +47,6 @@ final class PlaceScenesKantoJohtoTests: XCTestCase {
     }
 
     func testAPlaceOfAnotherRegionStillTakesTheProvisionalScene() {
-        XCTAssertTrue(pixels(PlaceScenes.scene("graniteCave")) == pixels(PlaceScenes.provisional))
+        XCTAssertTrue(pixels(PlaceScenes.scene("relicCastle")) == pixels(PlaceScenes.provisional))
     }
 }
