@@ -442,16 +442,18 @@ enum DungeonCatalog {
         let id = DungeonID(place: place.id)
         var bosses: [Int] = [], forms: [Int: PokemonForm] = [:]
         for key in place.bosses {
-            let species = SpeciesBattleTable.all[key]?.speciesID ?? key
+            let (species, form) = speciesAndForm(of: key)
             bosses.append(species)
-            if species != key, let form = PokemonForm.entries(speciesID: species).first(where: { $0.pokemonID == key })?.form {
-                forms[species] = form
-            }
+            if let form { forms[species] = form }
+        }
+        let secrets = place.secretBosses.map { key -> ExpeditionBoss in
+            let (species, form) = speciesAndForm(of: key)
+            return ExpeditionBoss(speciesID: species, form: form, isShiny: false)
         }
         let wild = PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses)
         return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
                        themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
-                       unlocks: [ladderUnlock(of: place)], region: place.region, name: place.name, scene: place.scene)
+                       unlocks: [ladderUnlock(of: place)], secrets: secrets, region: place.region, name: place.name, scene: place.scene)
     }
 
     /// Q48: the first tier a region has opens with six graduates, each later one when every place of the previous tier the
@@ -460,6 +462,12 @@ enum DungeonCatalog {
         guard !place.isHidden else { return .graduated(6) }
         let below = DungeonPlace.all.filter { $0.region == place.region && !$0.isHidden && $0.tier < place.tier }.map(\.tier).max()
         return below.map { .wonRegionTier(place.region, $0) } ?? .graduated(6)
+    }
+
+    private static func speciesAndForm(of key: Int) -> (Int, PokemonForm?) {
+        let species = SpeciesBattleTable.all[key]?.speciesID ?? key
+        guard species != key else { return (species, nil) }
+        return (species, PokemonForm.entries(speciesID: species).first { $0.pokemonID == key }?.form)
     }
 
     /// The types a place's card shows, three at most: its bosses' (the mid-way ones included), then those most of its wild
