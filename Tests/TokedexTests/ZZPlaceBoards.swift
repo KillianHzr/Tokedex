@@ -25,6 +25,13 @@ final class ZZPlaceBoards: XCTestCase {
         try board(.alola, to: out + "/19-unova-kalos-alola-alola.png")
     }
 
+    func testGalarHisuiPaldeaBoards() throws {
+        guard let out = ProcessInfo.processInfo.environment["PTB_BOARD_DIR"] else { throw XCTSkip("no dir") }
+        try board(.galar, to: out + "/20-galar-hisui-paldea-galar.png")
+        try board(.hisui, to: out + "/20-galar-hisui-paldea-hisui.png")
+        try board(.paldea, to: out + "/20-galar-hisui-paldea-paldea.png")
+    }
+
     private func board(_ region: DungeonRegion, to path: String) throws {
         let places = DungeonPlace.all.filter { $0.region == region }
         let columns = 3, scale = 4, cell = 64 * scale, barScale = 3

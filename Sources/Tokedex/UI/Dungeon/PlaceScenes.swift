@@ -18,6 +18,7 @@ enum PlaceScenes {
     ].merging(kantoJohto) { own, _ in own }
     .merging(hoennSinnoh) { own, _ in own }
     .merging(unovaKalosAlola) { own, _ in own }
+    .merging(galarHisuiPaldea) { own, _ in own }
 
     static let provisional = DungeonScene(draw: DungeonSprites.provisionalPlace, still: 0)
 

@@ -237,11 +237,10 @@ final class FullPlaceCatalogTests: XCTestCase {
         let legacy = ["viridianForest", "diglettsCave", "mtMoon", "pokemonTower", "dragonsDen", "powerPlant", "seafoamIslands",
                       "ceruleanCave", "victoryRoadKanto", "ruinsOfAlph", "hallOfOrigin"]
         XCTAssertEqual(Set(PlaceScenes.own.keys), Set(legacy).union(PlaceScenes.kantoJohto.keys).union(PlaceScenes.hoennSinnoh.keys)
-            .union(PlaceScenes.unovaKalosAlola.keys))
+            .union(PlaceScenes.unovaKalosAlola.keys).union(PlaceScenes.galarHisuiPaldea.keys))
         for place in DungeonPlace.all {
             XCTAssertNotNil(DungeonSprites.trimmedImage(DungeonID(place: place.id)), place.id)
         }
-        XCTAssertNil(PlaceScenes.own["okoyaForest"])
     }
 
     // MARK: The list
