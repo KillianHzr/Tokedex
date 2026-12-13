@@ -2367,7 +2367,7 @@ struct FullDexView: View {
 
     /// The tip of a species not caught (`L.dexHowToGet`): a species owned is named, one not caught keeps its number.
     private func howToGet(_ id: Int) -> String {
-        let source = CompanionStore.source(of: id)
+        let source = CompanionStore.source(of: id, in: store.dungeonCatalog)
         let nextDig = source == .fossil ? store.excavationProgress.towardNext.map { ($0, FossilDig.rockPerDig) } : nil
         return store.l.dexHowToGet(id, source: source, name: { other in
             store.dexSpecies.first { $0.id == other }.map { "\($0.name) (#\(other))" } ?? "#\(other)"

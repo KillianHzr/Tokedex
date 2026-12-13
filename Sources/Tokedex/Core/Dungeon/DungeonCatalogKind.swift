@@ -15,7 +15,20 @@ extension DungeonCatalog {
     static let legacyClosing = DateComponents(year: 2027, month: 1, day: 15)
 }
 
+extension DungeonID {
+    func isIn(_ catalog: DungeonCatalogKind) -> Bool {
+        switch catalog {
+        case .legacy: !isPlace
+        case .new: !DungeonID.legacyIDs.contains(self)
+        }
+    }
+}
+
 extension CompanionStore {
+    /// Whether a dungeon belongs to what the player sees: the Legacy Dungeons on the toggle's one side, the places on the
+    /// other, the challenges, the hideouts and the Lab on both. Saved lines of the other side stay in the save.
+    func showsInCatalog(_ id: DungeonID) -> Bool { id.isIn(dungeonCatalog) }
+
     /// The catalog the Dungeons tab shows (Q4, Q6): fixed when a save first lacks it, then only `leaveLegacyDungeons`
     /// changes it.
     var dungeonCatalog: DungeonCatalogKind { state.dungeons.catalog }
@@ -40,7 +53,10 @@ extension CompanionStore {
     func leaveLegacyDungeons() {
         guard canLeaveLegacy else { return }
         payOutLegacyMedals()
-        changeDungeons { $0.catalog = .new }
+        changeDungeons {
+            $0.catalog = .new
+            if let result = $0.lastResult, DungeonID.legacyIDs.contains(result.dungeon) { $0.lastResult = nil }
+        }
         persist()
     }
 
