@@ -499,7 +499,7 @@ enum ExpeditionEngine {
             switch kind {
             case .horde: count = 3 + random.below(3)
             case .trainer: count = 3
-            default: count = tier.wildCounts[random.below(tier.wildCounts.count)]
+            default: count = dungeon.foeCount(tier.wildCounts[random.below(tier.wildCounts.count)])
             }
             let foes = drawFoes(count: count, kind: kind, dungeon: dungeon, tier: tier, random: &random)
             fight(&e, kind: kind, foes: foes, random: &random,
@@ -565,7 +565,7 @@ enum ExpeditionEngine {
                                  random: inout BattleRandom) -> [BattlerSpec] {
         var picked: [Int] = []
         var foes: [BattlerSpec] = []
-        let levels = tier.wildLevels
+        let levels = dungeon.foeLevels(tier.wildLevels)
         for i in 0..<count where !dungeon.wild.isEmpty {
             var species = dungeon.wild[random.below(dungeon.wild.count)]
             for _ in 0..<4 where picked.contains(species) { species = dungeon.wild[random.below(dungeon.wild.count)] }
@@ -573,7 +573,7 @@ enum ExpeditionEngine {
             var level = random.between(levels.lowerBound, levels.upperBound)
             if kind == .horde { level = max(1, level - 8) }
             if kind == .trainer { level = levels.upperBound }
-            let floorIV = min(31, tier.foeIVFloor + (kind == .trainer ? 10 : 0))
+            let floorIV = min(31, dungeon.foeIVFloor(tier.foeIVFloor) + (kind == .trainer ? 10 : 0))
             let ivs = (0..<6).map { _ in floorIV + random.below(32 - floorIV) }
             let nature = PokemonNature.allCases[random.below(PokemonNature.allCases.count)]
             let abilities = SpeciesBattleTable.data(speciesID: species)?.abilities.filter { !$0.hidden } ?? []
@@ -654,7 +654,8 @@ enum ExpeditionEngine {
         let secretHere = e.secret.map { !$0.after } ?? false
         append(&e, .bossReached(speciesID: e.boss.speciesID, isShiny: e.boss.isShiny, form: e.boss.form,
                                 secret: secretHere ? true : nil), rare: true, context: context)
-        let boss = bossSpec(e.boss, tier: dungeon.tier, challenge: dungeon.id.isChallenge ? dungeon.id : nil, random: &random)
+        let boss = bossSpec(e.boss, tier: dungeon.tier, challenge: dungeon.id.isChallenge ? dungeon.id : nil,
+                            step: dungeon.foeStep, random: &random)
         let alive = e.team.filter { !$0.isFainted }
         guard let boss, !alive.isEmpty else {
             finish(&e, won: false, context: context)
@@ -696,9 +697,11 @@ enum ExpeditionEngine {
     /// R13: level 100, IVs of 20 to 31, its HP and stats raised: deeper, the more (balanced 2026-11-02 so a full
     /// Pokédex still has a fight), a legendary four times the HP and ×1.18, Arceus ×4.5 and ×1.2, a challenge's boss
     /// the most (`challengeFactors`).
-    static func bossSpec(_ boss: ExpeditionBoss, tier: DungeonTier, challenge: DungeonID? = nil,
+    static func bossSpec(_ boss: ExpeditionBoss, tier: DungeonTier, challenge: DungeonID? = nil, step: Int = 0,
                          random: inout BattleRandom) -> BattlerSpec? {
-        let ivs = (0..<6).map { _ in 20 + random.below(12) }
+        let ivFloor = min(31, max(0, 20 + 4 * step)), ivCeiling = min(31, max(0, 31 + 4 * step))
+        let ivs = (0..<6).map { _ in ivFloor + random.below(ivCeiling - ivFloor + 1) }
+        let level = min(100, max(1, 100 + 3 * step))
         let legendary = SpeciesInfo.all[boss.speciesID]?.isLegendary ?? false
         let (hp, stats): (Double, Double)
         if let challenge, let data = SpeciesBattleTable.data(speciesID: boss.speciesID, form: boss.form),
@@ -720,10 +723,10 @@ enum ExpeditionEngine {
             : boss.speciesID == DungeonCatalog.arceusID ? oneOnOneArceus
             : legendary ? oneOnOneLegendary : tier <= .t2 ? oneOnOneBossEarly : oneOnOneBoss
         if let fusion = boss.fusion {
-            return BattlerSpec.make(id: "boss-\(fusion.head)-\(fusion.body)", fusion: fusion, level: 100, ivs: ivs,
+            return BattlerSpec.make(id: "boss-\(fusion.head)-\(fusion.body)", fusion: fusion, level: level, ivs: ivs,
                                     isShiny: boss.isShiny, isBoss: true, hpFactor: hp * oneOnOne, statFactor: stats * oneOnOne)
         }
-        return BattlerSpec.make(id: "boss-\(boss.speciesID)", speciesID: boss.speciesID, form: boss.form, level: 100,
+        return BattlerSpec.make(id: "boss-\(boss.speciesID)", speciesID: boss.speciesID, form: boss.form, level: level,
                                 ivs: ivs, isShiny: boss.isShiny, isBoss: true, hpFactor: hp * oneOnOne,
                                 statFactor: stats * oneOnOne)
     }

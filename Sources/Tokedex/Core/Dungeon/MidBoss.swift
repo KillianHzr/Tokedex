@@ -43,7 +43,7 @@ extension ExpeditionEngine {
         append(&e, .bossReached(speciesID: mid.boss.speciesID, isShiny: mid.boss.isShiny, form: mid.boss.form, secret: nil),
                rare: true, context: context)
         let alive = e.team.filter { !$0.isFainted }
-        guard let spec = bossSpec(mid.boss, tier: dungeon.tier, random: &random), !alive.isEmpty else {
+        guard let spec = bossSpec(mid.boss, tier: dungeon.tier, step: dungeon.foeStep, random: &random), !alive.isEmpty else {
             finish(&e, won: false, context: context)
             return
         }

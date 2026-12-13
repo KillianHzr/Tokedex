@@ -110,10 +110,11 @@ enum DungeonTeamBuilder {
         let foes = sampleFoes(dungeon)
         var random = BattleRandom(seed: 1)
         let bosses = boss.map { known in
-            [ExpeditionEngine.bossSpec(known, tier: dungeon.tier, challenge: dungeon.id.isChallenge ? dungeon.id : nil,
+            [ExpeditionEngine.bossSpec(known, tier: dungeon.tier, challenge: dungeon.id.isChallenge ? dungeon.id : nil, step: dungeon.foeStep,
                                        random: &random)].compactMap { $0 }
         } ?? dungeon.bosses.prefix(8).compactMap {
-            ExpeditionEngine.bossSpec(ExpeditionBoss(speciesID: $0, form: nil, isShiny: false), tier: dungeon.tier, random: &random)
+            ExpeditionEngine.bossSpec(ExpeditionBoss(speciesID: $0, form: nil, isShiny: false), tier: dungeon.tier,
+                                         step: dungeon.foeStep, random: &random)
         }
         let admitted = pool.filter { DungeonTeamRules.admits($0.candidate, rules: rules) }
         let theme = admitted.map { themeScore($0.spec, foes: foes) }
