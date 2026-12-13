@@ -257,6 +257,8 @@ struct ExpeditionContext: Sendable {
     /// The shiny odds' denominator (1 in 64, 48 with the Shiny Charm).
     var shinyDenominator: Int
     var now: Date
+    /// The Unown forms the player owns, read where a v2 place can draw an Unown (`CompanionStore.ownedUnownForms`).
+    var ownedUnownForms: Set<PokemonForm> = []
 }
 
 /// The expedition's rules, pure and deterministic: each floor draws from the expedition's seed and its number, so the
@@ -332,6 +334,9 @@ enum ExpeditionEngine {
                 var body = dungeon.bosses[random.below(dungeon.bosses.count)]
                 for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
                 boss.fusionBody = body
+            }
+            if dungeon.id.isPlace, bossID == PokemonForm.unownSpeciesID {
+                boss.form = unownForm(owned: context.ownedUnownForms, random: &random)
             }
             return boss
         }()
@@ -501,7 +506,7 @@ enum ExpeditionEngine {
             case .trainer: count = 3
             default: count = tier.wildCounts[random.below(tier.wildCounts.count)]
             }
-            let foes = drawFoes(count: count, kind: kind, dungeon: dungeon, tier: tier, random: &random)
+            let foes = drawFoes(count: count, kind: kind, dungeon: dungeon, tier: tier, context: context, random: &random)
             fight(&e, kind: kind, foes: foes, random: &random,
                   context: context)
             if kind == .trainer, !e.team.allSatisfy(\.isFainted), !e.isOver {
@@ -561,8 +566,8 @@ enum ExpeditionEngine {
 
     // MARK: Battles
 
-    private static func drawFoes(count: Int, kind: ExpeditionEventKind, dungeon: Dungeon, tier: DungeonTier,
-                                 random: inout BattleRandom) -> [BattlerSpec] {
+    static func drawFoes(count: Int, kind: ExpeditionEventKind, dungeon: Dungeon, tier: DungeonTier,
+                         context: ExpeditionContext, random: inout BattleRandom) -> [BattlerSpec] {
         var picked: [Int] = []
         var foes: [BattlerSpec] = []
         let levels = tier.wildLevels
@@ -592,6 +597,7 @@ enum ExpeditionEngine {
                 foes.append(spec)
             }
         }
+        assignUnownForms(&foes, dungeon: dungeon, owned: context.ownedUnownForms, random: &random)
         return foes
     }
 
