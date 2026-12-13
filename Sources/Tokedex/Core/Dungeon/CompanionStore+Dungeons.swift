@@ -15,7 +15,8 @@ extension CompanionStore {
 
     private var expeditionContext: ExpeditionContext? {
         expedition.map { ExpeditionContext(tier: $0.info.tier,
-                                           shinyDenominator: Int(shinyDenominator), now: currentDate) }
+                                           shinyDenominator: Int(shinyDenominator), now: currentDate,
+                                           ownedUnownForms: ownedUnownForms(for: $0.info)) }
     }
 
     // MARK: Opening (Q27, R10, R11)
@@ -520,7 +521,8 @@ extension CompanionStore {
         guard members.count == size else { return false }
         changeBag(.treasureMap, by: -mapsToEnter(id))
         changeBag(.legendaryKey, by: -keysToEnter(id))
-        let context = ExpeditionContext(tier: dungeon.tier, shinyDenominator: Int(shinyDenominator), now: currentDate)
+        let context = ExpeditionContext(tier: dungeon.tier, shinyDenominator: Int(shinyDenominator), now: currentDate,
+                                        ownedUnownForms: ownedUnownForms(for: dungeon))
         let seed = drawSeed() ^ UInt64(state.dungeons.departures + 1)
         settleChallengeBosses()
         // A hideout's boss is its leader's ace (`VillainTeam.leaderTeam`), with two more at the end.
@@ -542,7 +544,7 @@ extension CompanionStore {
         // hideout's leader is no capture.
         if !id.isChallenge, !id.isHideout {
             let species = expedition.boss.speciesID
-            let reward = bossReward(species)
+            let reward = bossReward(for: expedition.boss, in: id)
             if reward != .ownEgg { expedition.bossReward = reward }
             // A legendary the player has, never shiny, its egg not won yet: it comes shiny, for its shiny egg.
             let forcedShiny = reward == .ownEgg && SpeciesInfo.lineRarity(of: species) == .legendary && hasCaughtBoss(species)
