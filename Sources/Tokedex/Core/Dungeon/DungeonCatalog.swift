@@ -244,6 +244,8 @@ struct Dungeon: Sendable {
     var region: DungeonRegion? = nil
     /// A boss that comes out only once these species were beaten in the new dungeons (Q46).
     var conditions: [Int: [Int]] = [:]
+    /// Q67: how much harder (or easier) a place's foes are than its tier's, `PlaceDifficulty`; 0 outside the new places.
+    var foeStep = 0
     let name: @Sendable (L) -> String
     let scene: DungeonScene
 
@@ -465,6 +467,7 @@ enum DungeonCatalog {
                        themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
                        midBosses: midBosses, unlocks: ladderUnlock(of: place), secrets: secrets, region: place.region,
                        conditions: Dictionary(uniqueKeysWithValues: place.conditions.map { (species(of: $0.key), $0.value.map(species)) }),
+                       foeStep: PlaceDifficulty.step(of: place.id),
                        name: place.name, scene: place.scene)
     }
 
