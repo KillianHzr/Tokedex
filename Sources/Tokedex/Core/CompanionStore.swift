@@ -1164,7 +1164,7 @@ final class CompanionStore {
         case fossil, dungeon(DungeonID), legendary, mythical, egg
     }
 
-    nonisolated static func source(of speciesID: Int) -> SpeciesSource {
+    nonisolated static func source(of speciesID: Int, in catalog: DungeonCatalogKind = .legacy) -> SpeciesSource {
         if let parent = PokemonEvolutionData.parents[speciesID] {
             var base = parent
             while let up = PokemonEvolutionData.parents[base] { base = up }
@@ -1172,7 +1172,9 @@ final class CompanionStore {
         }
         if FossilDig.isFossilLine(speciesID) { return .fossil }
         if PokemonOdds.dungeonOnly.contains(speciesID),
-           let dungeon = DungeonCatalog.all.first(where: { $0.bosses.contains(speciesID) }) {
+           let dungeon = DungeonCatalog.all.first(where: {
+               $0.id.isIn(catalog) && ($0.bosses + $0.midBosses + $0.secrets.map(\.speciesID)).contains(speciesID)
+           }) {
             return .dungeon(dungeon.id)
         }
         if SpeciesGoal.mythicals.contains(speciesID) { return .mythical }

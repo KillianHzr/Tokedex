@@ -319,6 +319,7 @@ final class DungeonStoreTests: XCTestCase {
     func testAVictoryFillsTheBag() throws {
         let s = try store(dex: strong, inventory: [.oranBerry: 3, .masterBall: 1, .ultraBall: 3]) {
             $0.dungeons.wins["diglettsCave"] = 1
+            $0.dungeons.catalog = .legacy
         }
         XCTAssertTrue(s.startExpedition(.viridianForest, team: Array(strong.prefix(3)).map(\.id)))
         let cost = DungeonTier.t1.cost(difficulty: 0.1)
@@ -612,7 +613,7 @@ final class DungeonStoreTests: XCTestCase {
     func testAnEndedExpeditionIsKeptForItsPage() throws {
         let old = DungeonRunRecord(dungeon: .diglettsCave, endedAt: now, won: true, left: false, floor: 5, floors: 5,
                                    tokens: 1, candies: 2, eggs: 1, items: 3, bossSpeciesID: 51, caught: true)
-        let s = try store(dex: strong) { $0.dungeons.history = Array(repeating: old, count: 100) }
+        let s = try store(dex: strong) { $0.dungeons.history = Array(repeating: old, count: 100); $0.dungeons.catalog = .legacy }
         XCTAssertTrue(s.runs(of: .viridianForest).isEmpty)
         XCTAssertTrue(s.startExpedition(.viridianForest, team: Array(strong.prefix(3)).map(\.id)))
         s.abandonExpedition()

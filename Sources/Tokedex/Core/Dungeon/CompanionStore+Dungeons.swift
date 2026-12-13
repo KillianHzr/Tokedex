@@ -731,7 +731,7 @@ extension CompanionStore {
     func runs(of id: DungeonID) -> [DungeonRunRecord] { state.dungeons.history.filter { $0.dungeon == id }.reversed() }
 
     /// Every expedition that ended, the latest first (#133).
-    var allRuns: [DungeonRunRecord] { state.dungeons.history.reversed() }
+    var allRuns: [DungeonRunRecord] { state.dungeons.history.filter { dungeonCatalog == .legacy || showsInCatalog($0.dungeon) }.reversed() }
 
     /// Whether a boss's species is already the player's: in the Pokédex (graduated, raised or sent off), or its egg
     /// waiting in the Bag. A Secret Egg is not its boss's: Galarian Articuno's waiting is no Articuno caught.
@@ -1190,7 +1190,7 @@ extension CompanionStore {
             }
             progress.expedition = nil
         }
-        let unlocked = DungeonID.allCases.filter { isDungeonOpen($0) && !openBefore.contains($0) && $0 != .ruinsOfAlph && !$0.isHiddenPlace }
+        let unlocked = DungeonID.allCases.filter { showsInCatalog($0) && isDungeonOpen($0) && !openBefore.contains($0) && $0 != .ruinsOfAlph && !$0.isHiddenPlace }
         changeDungeons {
             $0.lastResult = ExpeditionResult(dungeon: e.dungeon, won: won, roped: leftEarly, startedAt: e.startedAt,
                                              endedAt: currentDate, tokens: e.tokensIn, battles: e.battles, boss: e.boss,
