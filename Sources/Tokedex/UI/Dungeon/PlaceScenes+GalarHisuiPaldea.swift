@@ -171,20 +171,33 @@ extension DungeonSprites {
         }
     }
 
-    /// Split-Decision Ruins: two stone slabs, one cold and one warm, with a pulsing seam of light between them.
+    /// Split-Decision Ruins: ruined stone gateways in the snow, one filled with electric yellow, the other with dragon green.
     static func splitDecisionRuins(_ t: Double, _ canvas: inout EggCanvas) {
         let phase = 2 * Double.pi * t
+        let yellow = rgb(0xFFE63A), green = rgb(0x3AD27A)
         var s = Scene()
         s.base = 40
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0xA8A090).mixed(with: rgb(0x908878), h(x, z, 309)) }, side: rgb(0x6A6458))
-        s.box(1...2, 1...6, 1...6, rgb(0x7E92B4))
-        s.box(5...6, 1...5, 1...6, rgb(0xB89472))
-        for y in 1...5 { s.add(3, y, 3 + y % 2, rgb(0xFFF0A0).mixed(with: .white, 0.3 * sin(phase * 2 + Double(y))), glow: true) }
-        s.add(1, 7, 1, rgb(0x7E92B4))
+        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0xF0F6FC).mixed(with: rgb(0xD4E2EE), h(x, z, 309)) }, side: rgb(0x6A6458))
+        let stone = rgb(0x9A9AA6)
+        for (x0, color, k) in [(0, yellow, 0.0), (4, green, 2.0)] {
+            for x in [x0, x0 + 3] { for y in 1...(x == 7 ? 3 : 5) { s.add(x, y, 3, stone.mixed(with: rgb(0x767684), h(x, y, 313))) } }
+            for x in (x0 + 1)...(x0 + 2) where x0 == 0 || x != 6 { s.add(x, 5, 3, stone) }
+            for x in (x0 + 1)...(x0 + 2) { for y in 1...4 where y < 4 || x0 == 0 || x != 6 {
+                s.add(x, y, 3, color.mixed(with: .white, 0.25 * max(0, sin(phase * 2 + k + Double(y)))), glow: true)
+            } }
+        }
+        for x in [0, 3, 4] { s.add(x, 6, 3, rgb(0xF4F8FF)) }
+        s.add(5, 1, 5, stone); s.add(2, 1, 5, stone); s.add(6, 1, 6, rgb(0xB8C0CC)); s.add(1, 1, 6, rgb(0xB8C0CC))
         s.draw(&canvas)
-        canvas.outline(rgb(0x2A2418))
-        let (gx, gy) = s.point(3.5, 3.5, 6)
-        canvas.sparkle(gx, gy - 2, 1 + 2 * max(0, sin(phase * 2)), rgb(0xFFFFFF))
+        canvas.outline(rgb(0x2A3040))
+        for (i, (x, color)) in [(2.0, yellow), (6.0, green)].enumerated() {
+            let (gx, gy) = s.point(x, 3.5, 5)
+            canvas.sparkle(gx, gy, 1 + 2 * max(0, sin(phase * 2 + Double(i) * 2)), color.mixed(with: .white, 0.6))
+        }
+        for i in 0..<8 {
+            let age = (t * 2 + h(i, 0, 314)).truncatingRemainder(dividingBy: 1)
+            canvas.ball(h(i, 1, 314) * 62, age * 60, 0.9, rgb(0xFFFFFF), gloss: 0)
+        }
     }
 
     /// Okoya Forest: dark pines capped with snow on a white floor, snow still falling.
