@@ -92,7 +92,7 @@ extension CompanionStore {
         for id in [DungeonID.weekly, .daily] where canEnter(id) {
             if let advice = offer(id, .challenge) { return advice }
         }
-        for dungeon in open.reversed() where dungeon.id != .hallOfOrigin && dungeon.bosses.contains(where: oakWantsBoss) {
+        for dungeon in open.reversed() where dungeon.id != .hallOfOrigin && dungeon.bosses.contains { oakWantsBoss($0) } {
             if let advice = offer(dungeon.id, .boss) { return advice }
         }
         let door = isDungeonOpen(.mtCoronet) ? [] : bossesLeft(DungeonCatalog.bossDungeons(before: .mtCoronet))
@@ -103,7 +103,7 @@ extension CompanionStore {
            let advice = offer(.mtCoronet, .coronet) {
             return advice
         }
-        if isDungeonOpen(.hallOfOrigin), DungeonCatalog.dungeon(.hallOfOrigin).bosses.contains(where: oakWantsBoss),
+        if isDungeonOpen(.hallOfOrigin), DungeonCatalog.dungeon(.hallOfOrigin).bosses.contains { oakWantsBoss($0) },
            let forms = oakHallForms, let advice = offer(.hallOfOrigin, .hall, atLeast: Self.oakHallWin, forms: forms) {
             return advice
         }
@@ -170,9 +170,9 @@ extension CompanionStore {
         return Double(budget.dungeonTokens) >= Self.oakDungeonShare * Double(tokens) && !holdsEveryEggFormKey
     }
 
-    func oakWantsBoss(_ speciesID: Int) -> Bool {
-        !hasCaughtBoss(speciesID)
-            && state.eggFromDungeon.map { $0.sourceSpeciesID == speciesID && $0.isSecret != true } != true
+    func oakWantsBoss(_ speciesID: Int, form: PokemonForm? = nil) -> Bool {
+        !hasCaughtBoss(speciesID, form: form)
+            && state.eggFromDungeon.map { isEgg($0, of: speciesID, form: form) } != true
     }
 
     var oakHallForms: [OakBattleForm]? {

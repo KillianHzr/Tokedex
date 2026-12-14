@@ -547,7 +547,8 @@ extension CompanionStore {
             let reward = bossReward(for: expedition.boss, in: id)
             if reward != .ownEgg { expedition.bossReward = reward }
             // A legendary the player has, never shiny, its egg not won yet: it comes shiny, for its shiny egg.
-            let forcedShiny = reward == .ownEgg && SpeciesInfo.lineRarity(of: species) == .legendary && hasCaughtBoss(species)
+            let forcedShiny = reward == .ownEgg && SpeciesInfo.lineRarity(of: species) == .legendary
+                && hasCaughtBoss(species, form: expedition.boss.form)
             if forcedShiny { expedition.boss.isShiny = true }
             // A shiny boss is recovered shiny, even a basic one already caught (the owner, 2026-12-04): its own egg,
             // shiny, in place of the duplicate's tier egg (`recoversShiny`).
@@ -735,11 +736,16 @@ extension CompanionStore {
     /// Every expedition that ended, the latest first (#133).
     var allRuns: [DungeonRunRecord] { state.dungeons.history.filter { dungeonCatalog == .legacy || showsInCatalog($0.dungeon) }.reversed() }
 
-    /// Whether a boss's species is already the player's: in the Pokédex (graduated, raised or sent off), or its egg
-    /// waiting in the Bag. A Secret Egg is not its boss's: Galarian Articuno's waiting is no Articuno caught.
-    func hasCaughtBoss(_ speciesID: Int) -> Bool {
-        state.registeredSpeciesIDs.contains(speciesID)
-            || state.dungeons.eggs.contains { $0.sourceSpeciesID == speciesID && $0.isSecret != true }
+    /// Whether a boss is already the player's: in the Pokédex (graduated, raised or sent off), or its egg waiting in
+    /// the Bag. A Secret Egg is not its boss's: Galarian Articuno's waiting is no Articuno caught. A legendary is read
+    /// in its form (Q69), any other boss by its species.
+    func hasCaughtBoss(_ speciesID: Int, form: PokemonForm? = nil) -> Bool {
+        guard SpeciesInfo.lineRarity(of: speciesID) == .legendary else {
+            return state.registeredSpeciesIDs.contains(speciesID)
+                || state.dungeons.eggs.contains { $0.sourceSpeciesID == speciesID && $0.isSecret != true }
+        }
+        return state.ownsSpecies(speciesID, form: form)
+            || state.dungeons.eggs.contains { isEgg($0, of: speciesID, form: form) }
     }
 
     /// Whether the player has this species shiny: in the Pokédex, or the Pokémon raised once at it.
@@ -748,21 +754,37 @@ extension CompanionStore {
             || state.active.map { $0.fusion == nil && $0.isShiny && $0.pathIDs.prefix($0.stageIndex + 1).contains(speciesID) } == true
     }
 
-    /// Whether this legendary boss's egg was won (once per species, the owner 2026-11-04): recorded at the capture,
-    /// or still in the Bag or incubating from a save before the record.
-    func hasWonLegendaryEgg(_ speciesID: Int) -> Bool {
-        state.dungeons.legendaryEggsWon.contains(speciesID)
-            || state.dungeons.eggs.contains { $0.sourceSpeciesID == speciesID && $0.isSecret != true }
-            || state.eggFromDungeon.map { $0.sourceSpeciesID == speciesID && $0.isSecret != true } == true
+    /// Whether the player has this species shiny in this form (Q78).
+    func hasCaughtShiny(_ speciesID: Int, form: PokemonForm?) -> Bool {
+        let form = PokemonForm.resolved(speciesID: speciesID, form: form)
+        return state.dex.contains {
+            $0.isShiny && $0.chainOrder.contains(speciesID) && PokemonForm.resolved(speciesID: speciesID, form: $0.form) == form
+        } || state.active.map {
+            $0.fusion == nil && $0.isShiny && $0.pathIDs.prefix($0.stageIndex + 1).contains(speciesID)
+                && PokemonForm.resolved(speciesID: speciesID, form: $0.form) == form
+        } == true
     }
 
-    /// What catching this boss would give now (the owner, 2026-11-04): a legendary gives its egg once (shiny when the
-    /// player has it, a Legendary Egg when the player has it shiny), then the loot only; another, caught already, an
-    /// egg of the tier's rarity.
-    func bossReward(_ speciesID: Int) -> Expedition.BossReward {
+    func isEgg(_ egg: DungeonEgg, of speciesID: Int, form: PokemonForm?) -> Bool {
+        egg.sourceSpeciesID == speciesID && egg.isSecret != true
+            && PokemonForm.resolved(speciesID: speciesID, form: egg.form) == PokemonForm.resolved(speciesID: speciesID, form: form)
+    }
+
+    /// Whether this legendary boss's egg was won in its form (once per species and form, the owner 2026-11-04, Q69):
+    /// recorded at the capture, or still in the Bag or incubating from a save before the record. A nil form is the base one.
+    func hasWonLegendaryEgg(_ speciesID: Int, form: PokemonForm? = nil) -> Bool {
+        state.dungeons.wonLegendaryEgg(speciesID, form: form)
+            || state.dungeons.eggs.contains { isEgg($0, of: speciesID, form: form) }
+            || state.eggFromDungeon.map { isEgg($0, of: speciesID, form: form) } == true
+    }
+
+    /// What catching this boss would give now (the owner, 2026-11-04): a legendary gives its egg once in its form (shiny
+    /// when the player has it in that form, a Legendary Egg when the player has it shiny), then the loot only; another,
+    /// caught already, an egg of the tier's rarity.
+    func bossReward(_ speciesID: Int, form: PokemonForm? = nil) -> Expedition.BossReward {
         guard SpeciesInfo.lineRarity(of: speciesID) == .legendary else { return hasCaughtBoss(speciesID) ? .tierEgg : .ownEgg }
-        if hasWonLegendaryEgg(speciesID) { return .lootOnly }
-        return hasCaughtShiny(speciesID) ? .legendaryEgg : .ownEgg
+        if hasWonLegendaryEgg(speciesID, form: form) { return .lootOnly }
+        return hasCaughtShiny(speciesID, form: form) ? .legendaryEgg : .ownEgg
     }
 
     /// Whether a shiny boss is recovered shiny in place of the duplicate's tier egg (the owner, 2026-12-04: "si on
@@ -805,7 +827,7 @@ extension CompanionStore {
         guard !id.isChallenge, !id.isHideout, odds.runs > 0 else { return nil }
         let bag = Dictionary(uniqueKeysWithValues: DungeonTeamBuilder.Odds.balls.map { ($0, itemCount($0)) })
         let caught = odds.wonRuns.reduce(0.0) { sum, run in
-            guard bossReward(run.boss.speciesID) != .lootOnly else { return sum }
+            guard bossReward(run.boss.speciesID, form: run.boss.form) != .lootOnly else { return sum }
             let held = bag.merging(run.foundBalls, uniquingKeysWith: +)
             return sum + ExpeditionEngine.automaticCatchOdds(run.boss, keepsMasterBall: keepsMasterBall, held: held)
         }
@@ -818,7 +840,7 @@ extension CompanionStore {
         if id.isChallenge { return boss.map { SpeciesInfo.lineRarity(of: $0.speciesID) == .legendary } ?? false }
         // Not one whose egg was won: it gives the loot only, with no throw.
         return dungeonInfo(id).bosses.contains {
-            SpeciesInfo.lineRarity(of: $0) == .legendary && bossReward($0) != .lootOnly
+            SpeciesInfo.lineRarity(of: $0) == .legendary && bossReward($0, form: dungeonInfo(id).bossForms[$0]) != .lootOnly
         }
     }
 
@@ -1144,7 +1166,7 @@ extension CompanionStore {
             }
             // A legendary boss's egg, or the Legendary Egg in its place, is won once.
             if caught, !secretInPlace, SpeciesInfo.lineRarity(of: e.boss.speciesID) == .legendary {
-                progress.legendaryEggsWon.insert(e.boss.speciesID)
+                progress.markLegendaryEggWon(e.boss.speciesID, form: e.boss.form)
             }
             // Caught in its dungeon: its place shows it whole, and it counts for Mt. Coronet (the owner, 2026-11-12).
             if caught, !secretInPlace, !e.dungeon.isChallenge, !e.dungeon.isHideout {
@@ -1184,7 +1206,7 @@ extension CompanionStore {
                 progress.bossesReached.insert(key)
                 if mid.caught {
                     progress.bossesCaught = (progress.bossesCaught ?? []).union([key])
-                    if SpeciesInfo.lineRarity(of: mid.boss.speciesID) == .legendary { progress.legendaryEggsWon.insert(mid.boss.speciesID) }
+                    if SpeciesInfo.lineRarity(of: mid.boss.speciesID) == .legendary { progress.markLegendaryEggWon(mid.boss.speciesID, form: mid.boss.form) }
                 }
             }
             if e.bossReached, !e.dungeon.isHideout, !secretInPlace {

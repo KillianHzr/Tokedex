@@ -109,6 +109,8 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     /// The legendary bosses whose egg was won, or the Legendary Egg in its place: once per species (the owner,
     /// 2026-11-04). They give the loot only afterwards.
     var legendaryEggsWon: Set<Int> = []
+    /// The same for a form other than the species' first ("144:galar"): its egg is won apart from the base form's (Q69).
+    var legendaryFormsWon: Set<String> = []
     /// The player's general team (entry ids, six at most): a dungeon's team screen starts from it (a player, 2026-11-05).
     var savedTeam: [String] = []
     /// The expeditions that ended, the latest last, every one: each dungeon's page lists its own.
@@ -141,6 +143,24 @@ struct DungeonProgress: Codable, Sendable, Equatable {
 
     init() {}
 
+    func wonLegendaryEgg(_ speciesID: Int, form: PokemonForm?) -> Bool {
+        PokemonForm.isDefault(form, speciesID: speciesID)
+            ? legendaryEggsWon.contains(speciesID)
+            : legendaryFormsWon.contains(Self.formKey(speciesID, form))
+    }
+
+    mutating func markLegendaryEggWon(_ speciesID: Int, form: PokemonForm?) {
+        if PokemonForm.isDefault(form, speciesID: speciesID) {
+            legendaryEggsWon.insert(speciesID)
+        } else {
+            legendaryFormsWon.insert(Self.formKey(speciesID, form))
+        }
+    }
+
+    private static func formKey(_ speciesID: Int, _ form: PokemonForm?) -> String {
+        "\(speciesID):\(PokemonForm.resolved(speciesID: speciesID, form: form)?.rawValue ?? "")"
+    }
+
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         expedition = c.lenientOptional(Expedition.self, forKey: .expedition)
@@ -159,6 +179,7 @@ struct DungeonProgress: Codable, Sendable, Equatable {
         weeklyTried = c.lenientOptional(String.self, forKey: .weeklyTried)
         challengeDraws = c.lenient([String: String].self, forKey: .challengeDraws, default: [:])
         legendaryEggsWon = c.lenient(Set<Int>.self, forKey: .legendaryEggsWon, default: [])
+        legendaryFormsWon = c.lenient(Set<String>.self, forKey: .legendaryFormsWon, default: [])
         secretsMet = c.lenient(Set<String>.self, forKey: .secretsMet, default: [])
         secretsCaught = c.lenient(Set<String>.self, forKey: .secretsCaught, default: [])
         bossesCaught = c.lenientOptional(Set<String>.self, forKey: .bossesCaught)

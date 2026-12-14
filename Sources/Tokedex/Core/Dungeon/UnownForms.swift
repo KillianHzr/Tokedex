@@ -33,6 +33,6 @@ extension CompanionStore {
     func bossReward(for boss: ExpeditionBoss, in id: DungeonID) -> Expedition.BossReward {
         if id.isPlace, boss.speciesID == PokemonForm.unownSpeciesID, let form = boss.form,
            !state.collectedForms(speciesID: boss.speciesID).contains(form) { return .ownEgg }
-        return bossReward(boss.speciesID)
+        return bossReward(boss.speciesID, form: boss.form)
     }
 }

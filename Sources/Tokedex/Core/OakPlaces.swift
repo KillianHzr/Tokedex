@@ -19,7 +19,7 @@ extension CompanionStore {
         for id in [DungeonID.weekly, .daily] where canEnter(id) {
             if let advice = offer(id, .challenge) { return advice }
         }
-        for id in open.reversed() where id != Self.hallOfOriginID && availableBosses(id).contains(where: oakWantsBoss) {
+        for id in open.reversed() where id != Self.hallOfOriginID && availableBosses(id).contains { oakWantsBoss($0, form: dungeonInfo(id).bossForms[$0]) } {
             if let advice = offer(id, .boss) { return advice }
         }
         let closed = DungeonPlace.all.map { DungeonID(place: $0.id) }
@@ -30,7 +30,7 @@ extension CompanionStore {
                 if let advice = offer(id, .condition(opens: target)) { return advice }
             }
         }
-        if open.contains(Self.hallOfOriginID), availableBosses(Self.hallOfOriginID).contains(where: oakWantsBoss) {
+        if open.contains(Self.hallOfOriginID), availableBosses(Self.hallOfOriginID).contains { oakWantsBoss($0, form: dungeonInfo(Self.hallOfOriginID).bossForms[$0]) } {
             return offer(Self.hallOfOriginID, .hall, atLeast: Self.oakHallWin)
         }
         return nil
