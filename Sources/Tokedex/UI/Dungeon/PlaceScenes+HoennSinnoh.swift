@@ -289,46 +289,59 @@ extension DungeonSprites {
         canvas.outline(rgb(0x1E2434))
     }
 
-    /// Southern Island: a small green island, a quiet pond in a ring of flowers, a red and a blue light circling over it.
+    /// Southern Island: a wooded island closed in by trees around a clearing, one huge tree in the middle, a red and a blue light circling it.
     static func southernIsland(_ t: Double, _ canvas: inout EggCanvas) {
         let phase = 2 * Double.pi * t
-        let flowers = [rgb(0xFF8AB8), rgb(0xFFE070), rgb(0xFFFFFF)]
         var s = Scene()
         s.base = 38
         s.ground({ x, z in (1...6).contains(x) && (1...6).contains(z) ? 2 : 1 }, top: { x, z, y in
             if y == 0 { return water(x, z, phase, rgb(0x3EA0E0)) }
-            if (3...4).contains(x) && (3...4).contains(z) { return water(x, z, phase, rgb(0x6AC8F0)) }
-            let f = h(x, z, 187)
-            return f > 0.7 ? flowers[Int(f * 10) % 3] : rgb(0x7CC25A).mixed(with: rgb(0x5FA848), f)
+            if (2...5).contains(x) && (2...5).contains(z) { return rgb(0xCDEA8A).mixed(with: rgb(0xB4DC74), h(x, z, 187)) }
+            return rgb(0x5FA848).mixed(with: rgb(0x4A9040), h(x, z, 188))
         }, side: rgb(0x8A5A30))
+        for x in 1...6 { for z in 1...6 where x == 1 || z == 1 || x == 6 || z == 6 {
+            let back = x + z < 8
+            let top = back ? 4 : 3
+            if !back { s.add(x, 2, z, rgb(0x2F8A3A)) }
+            for y in (back ? 2 : 3)...top { s.add(x, y, z, y == top ? rgb(0x3B9E44).mixed(with: rgb(0x2F8A3A), h(x, z, 190)) : rgb(0x23703A)) }
+        } }
+        for y in 2...5 { s.add(3, y, 3, rgb(0x7A4A24)); s.add(4, y, 3, rgb(0x6A4020)) }
+        s.box(2...5, 6...6, 2...4, rgb(0x2F8A3A))
+        s.box(3...4, 7...7, 2...4, rgb(0x3B9E44))
+        s.box(3...3, 8...8, 3...3, rgb(0x5BC85A))
         s.draw(&canvas)
         canvas.outline(rgb(0x14304A))
         let (cx, cy) = s.point(4, 4, 4)
         for (k, color) in [rgb(0xFF4A5A), rgb(0x4A8AFF)].enumerated() {
             let a = phase * 1.5 + Double(k) * Double.pi
-            let x = cx + cos(a) * 12, y = cy + sin(a) * 4
+            let x = cx + cos(a) * 14, y = cy + sin(a) * 4
             canvas.ball(x, y, 2.2, color, gloss: 0.6)
             EggDesigns.light(&canvas, x - cos(a) * 3, y - sin(a), color.mixed(with: .white, 0.5), behind: true)
         }
     }
 
-    /// Birth Island: a bare rock islet in the sea, a huge triangle of stone on it whose runes light one after another.
+    /// Birth Island: a dark rock islet alone in the sea, a big upright triangle of pale stone on it, its three corners lighting in turn.
     static func birthIsland(_ t: Double, _ canvas: inout EggCanvas) {
         let phase = 2 * Double.pi * t
         var s = Scene()
         s.base = 38
-        s.ground({ x, z in (1...6).contains(x) && (1...6).contains(z) ? 2 : 1 }, top: { x, z, y in
-            y == 0 ? water(x, z, phase, rgb(0x3E8ED8)) : rgb(0x8A8A98).mixed(with: rgb(0x6E6E7C), h(x, z, 189))
-        }, side: rgb(0x5A5A68))
-        for row in 0..<3 { for x in (1 + row)...(6 - row) { for z in [3 + row / 2] {
-            let on = Int(t * 6) % 3 == row
-            s.add(x, 2, z, on ? rgb(0xFF9A4A) : rgb(0x2E2E3E), glow: on)
-        } } }
-        s.box(3...4, 3...3, 3...4, rgb(0x3A3A4C))
+        s.ground({ x, z in
+            if [(7, 7), (0, 7), (7, 0), (0, 0)].contains(where: { $0 == (x, z) }) { return 1 }
+            return (2...5).contains(x) && (2...5).contains(z) ? 4 : (1...6).contains(x) && (1...6).contains(z) ? 3 : 2
+        }, top: { x, z, y in
+            y == 0 ? water(x, z, phase, rgb(0x3E8ED8)) : rgb(0x4E4A52).mixed(with: rgb(0x34303A), h(x, z, 189))
+        }, side: rgb(0x2E2A34))
         s.draw(&canvas)
-        let (cx, cy) = s.point(4, 4, 5)
-        canvas.sparkle(cx, cy - 2, 1 + 2 * max(0, sin(phase * 2)), rgb(0xFFC27A))
+        let apex = (32.0, 6.0), left = (14.0, 40.0), right = (50.0, 40.0)
+        canvas.polygon([apex, right, left], rgb(0xDCE0EC), shade: false)
+        canvas.polygon([(32, 17), (42, 35), (22, 35)], rgb(0x2C2C40), shade: false)
+        let lit = Int(t * 3) % 3
+        for (k, p) in [apex, right, left].enumerated() {
+            canvas.ball(p.0, p.1 + (k == 0 ? 4 : -3), 2.6, k == lit ? rgb(0xFF9A4A) : rgb(0xA8AEC0), gloss: 0.4)
+        }
         canvas.outline(rgb(0x14142A))
+        let on = [apex, right, left][lit]
+        canvas.sparkle(on.0, on.1 + (lit == 0 ? 4 : -3), 1 + 2 * max(0, sin(phase * 2)), rgb(0xFFC27A))
     }
 
     /// Faraway Island: a thick green jungle islet, a small pink creature bobbing between the leaves.
