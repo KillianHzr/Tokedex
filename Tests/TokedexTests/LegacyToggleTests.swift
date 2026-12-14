@@ -6,7 +6,7 @@ import XCTest
 /// The player's catalog: the Legacy Dungeons or the new ones, set once, left for good by the toggle.
 @MainActor
 final class LegacyToggleTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private var strong: [DexEntry] {
         [6, 9, 3, 25, 143, 130].map { id in
@@ -64,7 +64,7 @@ final class LegacyToggleTests: XCTestCase {
         XCTAssertEqual(store().dungeonCatalog, .new)
         XCTAssertEqual(CompanionStore(provider: StubProvider(value: EvoLine(baseID: 16, tree: EvoNode(speciesID: 16, children: []),
                                                                             rarity: .common, names: [:])),
-                                      fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("none-\(UUID().uuidString).json"))
+                                      clock: { self.now }, fileURL: FileManager.default.temporaryDirectory.appendingPathComponent("none-\(UUID().uuidString).json"))
                         .dungeonCatalog, .new, "no save at all")
     }
 
@@ -156,7 +156,7 @@ final class LegacyToggleTests: XCTestCase {
     }
 
     func testTheClosingDateIsAConstantOfTheRelease() {
-        XCTAssertEqual(DungeonCatalog.legacyClosing, DateComponents(year: 2027, month: 1, day: 15))
+        XCTAssertEqual(DungeonCatalog.legacyClosing, DateComponents(year: 2027, month: 2, day: 1))
     }
 
     func testEveryNewTextIsInEveryLanguage() {
@@ -172,7 +172,7 @@ final class LegacyToggleTests: XCTestCase {
         XCTAssertEqual(fr.dungeonsTab, "Donjons")
         XCTAssertEqual(fr.leaveLegacyTitle, "Passer aux nouveaux donjons ?")
         XCTAssertTrue(fr.leaveLegacyBody.hasPrefix("Tu ne pourras plus revenir aux anciens donjons. Tout ce que tu y as gagné reste à toi : Pokémon, formes de combat, œufs, objets et Clés. Ils ferment de toute façon le "))
-        XCTAssertTrue(fr.leaveLegacyBody.contains("15 janvier 2027"))
+        XCTAssertTrue(fr.leaveLegacyBody.contains("1 février 2027"))
         XCTAssertEqual(fr.finishYourExpeditionFirst, "Termine d'abord ton expédition")
         XCTAssertEqual(fr.leaveLegacyConfirm, "Passer")
         XCTAssertEqual(fr.regionName(.unova), "Unys")

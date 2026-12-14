@@ -4,7 +4,7 @@ import XCTest
 /// The new dungeons' medals (Q44), one per region, and what the Legacy Dungeons' medals pay at the passage (Q17).
 @MainActor
 final class RegionMedalTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func store(_ dungeons: String = "{}", claimed: [String] = []) -> CompanionStore {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("region-medal-\(UUID().uuidString).json")

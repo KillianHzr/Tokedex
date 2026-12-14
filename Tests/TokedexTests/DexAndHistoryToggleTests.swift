@@ -5,7 +5,7 @@ import XCTest
 /// shows once they are on the new ones, and the saved lines stay.
 @MainActor
 final class DexAndHistoryToggleTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let hall = DungeonID(place: "hallOfOrigin")
     private let jade = DungeonID(place: "viridianForest")
 

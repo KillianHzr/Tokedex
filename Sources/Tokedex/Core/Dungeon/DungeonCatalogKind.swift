@@ -11,8 +11,17 @@ enum DungeonRegion: String, CaseIterable, Codable, Sendable {
 }
 
 extension DungeonCatalog {
-    /// The day the Legacy Dungeons close, written in the release (provisional until the release's date is set).
-    static let legacyClosing = DateComponents(year: 2027, month: 1, day: 15)
+    /// The day the new dungeons open (Q74) and the day the Legacy Dungeons close (Q9, Q79): midnight in Paris.
+    static let opening = DateComponents(year: 2027, month: 1, day: 1)
+    static let legacyClosing = DateComponents(year: 2027, month: 2, day: 1)
+
+    static let parisCalendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Europe/Paris")!
+        return calendar
+    }()
+
+    static func date(of day: DateComponents) -> Date { parisCalendar.date(from: day)! }
 }
 
 extension DungeonID {
@@ -29,24 +38,31 @@ extension CompanionStore {
     /// other, the challenges, the hideouts and the Lab on both. Saved lines of the other side stay in the save.
     func showsInCatalog(_ id: DungeonID) -> Bool { id.isIn(dungeonCatalog) }
 
-    /// The catalog the Dungeons tab shows (Q4, Q6): fixed when a save first lacks it, then only `leaveLegacyDungeons`
-    /// changes it.
-    var dungeonCatalog: DungeonCatalogKind { state.dungeons.catalog }
+    /// The catalog the Dungeons tab shows (Q4, Q6): the Legacy Dungeons for everyone until the opening day, then the one
+    /// fixed at the first read from that day (Q8, `settleDungeonDates`); only `leaveLegacyDungeons` changes it after.
+    var dungeonCatalog: DungeonCatalogKind {
+        guard newDungeonsAreOpen else { return .legacy }
+        return state.dungeons.catalog ?? firstCatalog
+    }
 
-    /// The toggle is there only for a player still on the Legacy Dungeons (Q8).
-    var showsLegacyToggle: Bool { dungeonCatalog == .legacy && !legacyIsClosed }
+    /// The toggle is there only for a player still on the Legacy Dungeons (Q8), once the new dungeons are open.
+    var showsLegacyToggle: Bool { newDungeonsAreOpen && dungeonCatalog == .legacy && !legacyIsClosed }
+
+    /// Whether the opening day has come (Q74), by the store's clock.
+    var newDungeonsAreOpen: Bool { currentDate >= DungeonCatalog.date(of: DungeonCatalog.opening) }
 
     /// Whether the closing day has come (Q9), by the store's clock.
-    var legacyIsClosed: Bool {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
-        guard let closing = calendar.date(from: DungeonCatalog.legacyClosing) else { return false }
-        return currentDate >= closing
+    var legacyIsClosed: Bool { currentDate >= DungeonCatalog.date(of: DungeonCatalog.legacyClosing) }
+
+    /// A player with a win in a Legacy Dungeon, or on an expedition in one, stays on them (Q8).
+    private var firstCatalog: DungeonCatalogKind {
+        let holdsOnLegacy = DungeonCatalog.legacy.contains { state.dungeons.wins($0.id) > 0 || expedition?.dungeon == $0.id }
+        return holdsOnLegacy ? .legacy : .new
     }
 
     /// An expedition in a Legacy Dungeon holds the player on them; a challenge's, a hideout's or the Lab's does not (Q7).
     var canLeaveLegacy: Bool {
-        guard dungeonCatalog == .legacy else { return false }
+        guard newDungeonsAreOpen, dungeonCatalog == .legacy else { return false }
         return !DungeonCatalog.legacy.contains { $0.id == expedition?.dungeon }
     }
 
@@ -60,9 +76,15 @@ extension CompanionStore {
         persist()
     }
 
-    /// From the closing day on, moves the player as the toggle does, once no expedition holds them on the Legacy
-    /// Dungeons (Q9): read at launch and at each update, so a save opened after the date moves at once.
-    func settleLegacyClosing() {
+    /// Acts on the two days by the clock, at launch, at each update and when the popover opens: from the opening day on,
+    /// fixes the catalog on its first read (Q8); from the closing day on, moves the player as the toggle does, once no
+    /// expedition holds them on the Legacy Dungeons (Q9).
+    func settleDungeonDates() {
+        if newDungeonsAreOpen, state.dungeons.catalog == nil {
+            let kind = firstCatalog
+            changeDungeons { $0.catalog = kind }
+            persist()
+        }
         guard legacyIsClosed else { return }
         leaveLegacyDungeons()
     }

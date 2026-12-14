@@ -137,9 +137,9 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     /// (`CompanionState.bossesCaughtBefore`).
     var bossesCaught: Set<String>? = []
     var budget: DungeonBudget?
-    /// The catalog the player explores (Q4): a save from before it takes the Legacy Dungeons when one is won (Q8), then
-    /// keeps it, whatever is won later.
-    var catalog: DungeonCatalogKind = .new
+    /// The catalog the player explores (Q4): nil until the first read from the opening day, which takes the Legacy
+    /// Dungeons when one is won (Q8), then keeps it, whatever is won later.
+    var catalog: DungeonCatalogKind?
 
     init() {}
 
@@ -188,7 +188,6 @@ struct DungeonProgress: Codable, Sendable, Equatable {
         luckDraws = c.lenientOptional([Lossy<LuckDraw>].self, forKey: .luckDraws)?.compactMap(\.value)
         budget = c.lenientOptional(DungeonBudget.self, forKey: .budget)
         catalog = c.lenientOptional(DungeonCatalogKind.self, forKey: .catalog)
-            ?? (DungeonCatalog.legacy.contains { wins($0.id) > 0 } ? .legacy : .new)
         battleFormsWonAt = c.lenient([String: Date].self, forKey: .battleFormsWonAt, default: [:])
             .filter { battleForms.contains($0.key) }
         for key in battleForms where battleFormsWonAt[key] == nil {

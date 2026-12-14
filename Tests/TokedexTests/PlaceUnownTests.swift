@@ -4,7 +4,7 @@ import XCTest
 /// Q28: an Unown drawn in a v2 place comes in a form the player lacks, then at random.
 @MainActor
 final class PlaceUnownTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let alph = DungeonID(place: "ruinsOfAlph")
     private var letters: [PokemonForm] { PokemonForm.forms(speciesID: 201) }
 

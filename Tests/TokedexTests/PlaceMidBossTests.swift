@@ -4,7 +4,7 @@ import XCTest
 /// The Mid-Boss of the five mixed places (Q60): one among their notables, halfway, fought like a boss.
 @MainActor
 final class PlaceMidBossTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let mixed = ["powerPlant", "dragonspiralTower", "ilexForest", "tenCaratHill", "crimsonMirelands"]
 
     private func graduated(_ id: Int) -> DexEntry {

@@ -28,7 +28,7 @@ private struct CollectorStubProvider: PokeProviding {
 
 @MainActor
 final class CollectorItemsTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_700_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let rich = 1_000_000_000_000
 
     private func store(used: Int = 0, dex: [DexEntry] = [], active: MonState? = nil,

@@ -7,7 +7,7 @@ import XCTest
 /// medals, the v1 sources of keys and maps fed by the new dungeons.
 @MainActor
 final class HiddenPlaceTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let hiddenIDs = ["southernIsland", "birthIsland", "farawayIsland", "newmoonIsland", "flowerParadise", "libertyGarden"]
     private let faraway = DungeonID(place: "farawayIsland")
 

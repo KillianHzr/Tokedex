@@ -6,7 +6,7 @@ import XCTest
 /// The new dungeons' places, the Viridian Forest first: their identifiers, their catalog and a run of the first one.
 @MainActor
 final class DungeonPlaceTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let forest = DungeonID(place: "viridianForest")
 
     private func graduated(_ id: Int) -> DexEntry {

@@ -29,11 +29,20 @@ enum Changelog {
     static var entries: [ChangelogEntry] { days.flatMap(\.entries) }
     static var ids: Set<String> { Set(entries.map(\.id)) }
 
+    /// The days dated no later than today in Paris: a day dated after it, a scheduled update, shows nowhere until its date.
+    static func published(_ days: [ChangelogDay] = Changelog.days, at now: Date) -> [ChangelogDay] {
+        let parts = DungeonCatalog.parisCalendar.dateComponents([.year, .month, .day], from: now)
+        let today = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+        return days.filter { $0.date <= today }
+    }
+
     /// The changes a player who has seen `seen` has not: what came with the updates since their last look.
-    static func unseen(_ seen: Set<String>) -> [ChangelogEntry] { entries.filter { !seen.contains($0.id) } }
+    static func unseen(_ seen: Set<String>, in days: [ChangelogDay]) -> [ChangelogEntry] {
+        days.flatMap(\.entries).filter { !seen.contains($0.id) }
+    }
 
     /// What a player who never opened the page has seen: everything but the latest day.
-    static var initialSeen: Set<String> { Set(days.dropFirst().flatMap(\.entries).map(\.id)) }
+    static func initialSeen(in days: [ChangelogDay]) -> Set<String> { Set(days.dropFirst().flatMap(\.entries).map(\.id)) }
 
     /// The changes of the page's first release, the only ones on its first day then.
     static let firstRelease: Set<String> = [
@@ -45,7 +54,7 @@ enum Changelog {
 
     /// What a player had seen when the page only kept the last day read (`date`): the days before it, and of that day
     /// what it held then. Days only had one release so far, the page's first.
-    static func seen(throughDay date: String) -> Set<String> {
+    static func seen(throughDay date: String, in days: [ChangelogDay]) -> Set<String> {
         var seen = Set(days.filter { $0.date < date }.flatMap(\.entries).map(\.id))
         if date >= "2026-10-26" { seen.formUnion(firstRelease) }
         return seen

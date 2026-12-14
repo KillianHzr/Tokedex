@@ -4,7 +4,7 @@ import XCTest
 /// Q69, Q78: a legendary boss's egg is won once per species in its form, and its shiny reads by form too.
 @MainActor
 final class EggPerFormTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let galar = PokemonForm("galar")
     private let origin = PokemonForm("origin")
     private let dynaTree = DungeonID(place: "dynaTreeHill")
