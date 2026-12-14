@@ -169,6 +169,7 @@ enum SaveTransfer {
         s.inventory = s.inventory.mapValues { min(max(0, $0), maxItemCount) }
         s.unseenTreasures = s.unseenTreasures.mapValues { min(max(0, $0), maxItemCount) }
         s.candyCrumbs = min(max(0, s.candyCrumbs), maxItemCount)
+        s.fusionCandyCrumbs = min(max(0, s.fusionCandyCrumbs), maxItemCount)
         s.claimedTodayTokensByProvider = s.claimedTodayTokensByProvider?.reduce(into: [:]) { result, entry in
             result[entry.key] = clampToken(entry.value)
         }

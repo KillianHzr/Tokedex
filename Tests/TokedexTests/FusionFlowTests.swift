@@ -212,7 +212,7 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertEqual(s.maxRareCandyUseCount, 0)
         XCTAssertFalse(s.canUseRareCandy)
         let before = s.state.active?.usedAtStage ?? 0
-        XCTAssertTrue(s.useFusionCandy())
+        XCTAssertNotEqual(s.useFusionCandy(), .unavailable)
         XCTAssertTrue((s.state.active?.usedAtStage ?? 0) > before || s.state.active?.stageIndex ?? 0 > 0)
         XCTAssertEqual(s.itemCount(.fusionCandy), 0)
         XCTAssertEqual(FusionCandy.xp, 25_000_000)

@@ -1042,6 +1042,9 @@ enum LegendCharm {
 enum FusionCandy {
     static let xp = PokemonBalance.scaled(PokemonBalance.graduationTotal(.common) / PokemonBalance.fusionSpeedup)
     static let price = RareCandy.price / PokemonBalance.fusionSpeedup
+    /// As the Rare Candy's: EXP thrown away at a graduation leaves a crumb per tenth of a candy, a hundred make one.
+    static let crumbXP = xp / 10
+    static let crumbsPerCandy = 100
 }
 
 enum RareCandy {
@@ -1941,6 +1944,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     var tokenCandiesEarned = 0
     /// The crumbs toward the next Rare Candy (`RareCandy.crumbXP`). Not an item: no theft, merchant or Shop reaches them.
     var candyCrumbs = 0
+    /// The crumbs toward the next Fusion Candy (`FusionCandy.crumbXP`), kept apart from the Rare Candy's.
+    var fusionCandyCrumbs = 0
     /// The starting Wishing Pieces were given (`WishingPiece.starting`): once, a save from before included.
     var wishingPiecesGiven = false
     // 사탕 지급 첫 실행 시드 완료 — 업데이트 직후 이미 100%였던 창의 소급 지급 차단.
@@ -2007,6 +2012,7 @@ struct CompanionState: Codable, Sendable, Equatable {
         tokenCandyTokens   = c.lenient(Int.self, forKey: .tokenCandyTokens, default: 0)
         tokenCandiesEarned = c.lenient(Int.self, forKey: .tokenCandiesEarned, default: 0)
         candyCrumbs        = c.lenient(Int.self, forKey: .candyCrumbs, default: 0)
+        fusionCandyCrumbs  = c.lenient(Int.self, forKey: .fusionCandyCrumbs, default: 0)
         wishingPiecesGiven = c.lenient(Bool.self, forKey: .wishingPiecesGiven, default: false)
         candyFeatureSeeded = c.lenient(Bool.self, forKey: .candyFeatureSeeded, default: false)
         candyGrantsAsYouGo = c.lenient(Bool.self, forKey: .candyGrantsAsYouGo, default: false)

@@ -66,6 +66,19 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-14", entries: [
+            .improved("2026-12-14-fusion-candies") { l in
+                let candy = l.itemName(.fusionCandy), tab = l.fusionsTab
+                return l.t("\(KoreanParticle.subject.attach(to: candy)) 이제 한 번에 여러 개 쓰여요. 퓨전이 졸업할 만큼만 쓰고, 졸업 때 버려지는 경험치는 사탕 부스러기가 돼요(100개면 \(candy) 1개). 가방과 상점에 \(tab) 탭이 따로 생겼어요.",
+                           "The \(candy) now works in batches: only as many as the fusion needs to graduate are spent, and the EXP thrown away at graduation leaves crumbs (100 make one \(candy)). The Bag and the Shop have a \(tab) tab of their own.",
+                           "\(candy)がまとめて使えるようになりました。フュージョンが卒業するのに必要な分だけ使い、卒業で捨てられる経験値はアメのかけらになります（100個で\(candy)1個）。バッグとショップに専用の\(tab)タブもできました。",
+                           "El \(candy) ahora se usa por lotes: solo se gastan los que la fusión necesita para graduarse, y la EXP que se pierde al graduarse deja migajas (100 hacen un \(candy)). La bolsa y la tienda tienen su propia pestaña \(tab).",
+                           "Le \(candy) s'utilise maintenant par lots : seuls ceux dont la fusion a besoin pour se diplômer sont dépensés, et l'XP perdue au diplôme laisse des miettes (100 miettes font un \(candy)). Le Sac et la Boutique ont leur propre onglet \(tab).",
+                           "O \(candy) agora é usado em lotes: só se gastam os que a fusão precisa para se formar, e a EXP descartada na formatura deixa migalhas (100 migalhas fazem um \(candy)). A bolsa e a loja têm uma aba \(tab) própria.",
+                           "Das \(candy) wirkt jetzt in Stapeln: Es werden nur so viele verbraucht, wie die Fusion zum Abschluss braucht, und die beim Abschluss verfallenden EP hinterlassen Krümel (100 Krümel ergeben ein \(candy)). Beutel und Shop haben einen eigenen Tab \(tab).",
+                           "\(candy) теперь действует пачками: тратится только столько, сколько нужно слиянию для выпуска, а сгоревший при выпуске опыт оставляет крошки (за 100 крошек выдаётся \(candy)). В сумке и магазине появилась отдельная вкладка \(tab).")
+            },
+        ]),
         ChangelogDay(date: "2026-12-10", entries: [
             .improved("2026-12-10-fusion-page-tabs", { $0.t(
                 "퓨전 페이지에도 포켓몬처럼 탭이 생겼어요. 개체별 IV·특성·육성 기록, 던전 기술, 가능한 특성, 두 포켓몬의 모든 기술을 볼 수 있고, 던전에서도 그 기술을 고를 수 있어요.",
