@@ -41,16 +41,50 @@ enum SecretBosses {
         candidates(id).filter { !caught.contains(key(id, $0)) }
     }
 
-    /// The expedition's secret, drawn from its seed: one in `odds`, among those not caught yet. A secret caught never
-    /// comes back (the owner, 2026-11-10: it would take a run from the bosses Mt. Coronet waits for); a dungeon whose
-    /// secrets are all caught has none left. `owned` makes its egg shiny ("si on les a déjà ça nous donne l'oeuf en
-    /// shiny").
-    static func draw(_ id: DungeonID, seed: UInt64, caught: Set<String>, owned: (ExpeditionBoss) -> Bool) -> SecretEncounter? {
-        let left = left(id, caught: caught)
+    /// The dungeon's secrets never met nor caught: those the one in `odds` roll draws from. A secret met and not caught
+    /// is in the pool (`inPool`) instead.
+    static func unmet(_ id: DungeonID, met: Set<String>, caught: Set<String>) -> [ExpeditionBoss] {
+        left(id, caught: caught).filter { !met.contains(key(id, $0)) }
+    }
+
+    /// The dungeon's secrets met and not caught: they joined its boss pool (the owner, 2026-12-14: "when we came across a
+    /// secret boss, if we don't catch it, it must enter the dungeon's official pool and have as much chance to appear
+    /// as the other bosses"). Caught, one leaves it for good.
+    static func inPool(_ id: DungeonID, met: Set<String>, caught: Set<String>) -> [ExpeditionBoss] {
+        left(id, caught: caught).filter { met.contains(key(id, $0)) }
+    }
+
+    /// The expedition's secret from the boss pool (the owner, 2026-12-14): `regularBosses` bosses of the dungeon and the
+    /// secrets in its pool are each drawn 1/(n+m), the Hall of Origin's trio being one entry (it follows Arceus, who
+    /// is never replaced). Nil when a regular boss is drawn, and always when the pool is empty. Its own salt keeps the
+    /// regular boss and the one in `odds` roll as they were.
+    static func poolDraw(_ id: DungeonID, seed: UInt64, regularBosses n: Int, met: Set<String>, caught: Set<String>,
+                         owned: (ExpeditionBoss) -> Bool) -> SecretEncounter? {
+        let pool = inPool(id, met: met, caught: caught)
+        guard !pool.isEmpty else { return nil }
+        var random = BattleRandom(seed: seed ^ 0x9001_5EC2_E7B0)
+        let entries = id == .hallOfOrigin ? 1 : pool.count
+        let drawn = random.below(max(0, n) + entries)
+        guard drawn >= max(0, n) else { return nil }
+        let boss = pool[id == .hallOfOrigin ? random.below(pool.count) : drawn - max(0, n)]
+        return encounter(id, boss, owned: owned)
+    }
+
+    /// The expedition's secret, drawn from its seed: one in `odds`, among those never met nor caught (`unmet`; a secret
+    /// in the pool comes by `poolDraw`). A secret caught never comes back (the owner, 2026-11-10: it would take a run
+    /// from the bosses Mt. Coronet waits for); a dungeon whose secrets are all caught has none left. `owned` makes its
+    /// egg shiny ("si on les a déjà ça nous donne l'oeuf en shiny").
+    static func draw(_ id: DungeonID, seed: UInt64, caught: Set<String>, met: Set<String> = [],
+                     owned: (ExpeditionBoss) -> Bool) -> SecretEncounter? {
+        let left = unmet(id, met: met, caught: caught)
         guard !left.isEmpty else { return nil }
         var random = BattleRandom(seed: seed ^ 0x5EC2_E7B0_0D05)
         guard random.below(odds) == 0 else { return nil }
-        var boss = left[random.below(left.count)]
+        return encounter(id, left[random.below(left.count)], owned: owned)
+    }
+
+    private static func encounter(_ id: DungeonID, _ chosen: ExpeditionBoss, owned: (ExpeditionBoss) -> Bool) -> SecretEncounter {
+        var boss = chosen
         boss.isShiny = owned(boss)
         return SecretEncounter(boss: boss, foes: id == .hallOfOrigin ? trinity : nil, after: id == .hallOfOrigin,
                                lootOnly: false)

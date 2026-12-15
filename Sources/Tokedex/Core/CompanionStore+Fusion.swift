@@ -89,8 +89,14 @@ extension CompanionStore {
     var activeFusionIsNew: Bool? {
         guard let a = state.active, let key = a.fusionKey, let hatchedAt = a.raising?.hatchedAt,
               let first = state.fusionDex.first(where: { $0.key == key && $0.isShiny == a.isShiny })?.firstAt else { return nil }
-        return first >= hatchedAt
+        // The hatch once wrote the entry a few milliseconds before the raise's hatch date: saves from then hold
+        // such entries, so a first date within `Self.newFusionGrace` before the hatch still counts as this raise's.
+        // A previous raise of the same fusion is days earlier.
+        return first >= hatchedAt.addingTimeInterval(-Self.newFusionGrace)
     }
+
+    /// How long before a raise's hatch date a fusion's first date still counts as made by that raise.
+    private static let newFusionGrace: TimeInterval = 5
 
     /// The names of the fusions the raised one's line can become, for its evolution track.
     func loadActiveFusionStageNames() async {

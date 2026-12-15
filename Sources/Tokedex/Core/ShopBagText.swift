@@ -15,12 +15,16 @@ extension L {
           "Pour les Pokémon diplômés", "Para os Pokémon formados", "Für verabschiedete Pokémon", "Для выпускников")
     }
 
+    /// The fusions' tab, in the Shop and the Bag: the fusion eggs, Splicers, Reverser and Candy.
+    var fusionsTab: String { hatchModeFusion }
+
     /// A Shop tab's title.
     func shopTab(_ tab: CompanionStore.ShopTab) -> String {
         switch tab {
         case .eggs: shopSection(.eggs)
         case .raising: raisingTab
         case .dungeons: dungeonsTab
+        case .fusions: fusionsTab
         }
     }
 }
