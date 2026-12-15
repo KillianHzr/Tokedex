@@ -121,6 +121,19 @@ struct EggCanvas {
         }
     }
 
+    /// Runs a drawing, then puts back what it painted outside these columns: the drawing counts only inside them (one
+    /// half of a fusion egg keeps its own decorations, up to the seam).
+    mutating func clipped(toColumns columns: Range<Int>, _ draw: (inout EggCanvas) -> Void) {
+        let before = pixels
+        draw(&self)
+        for y in 0..<size {
+            for x in 0..<size where !columns.contains(x) {
+                let i = (y * size + x) * 4
+                for k in 0..<4 { pixels[i + k] = before[i + k] }
+            }
+        }
+    }
+
     /// A four-point sparkle.
     mutating func sparkle(_ cx: Double, _ cy: Double, _ r: Double, _ color: EggColor) {
         fill(cx - r, cy - r, cx + r, cy + r) { x, y in

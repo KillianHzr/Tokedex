@@ -2598,24 +2598,44 @@ final class CompanionStore {
         availableTokens >= superSplicersPrice(head: head, body: body)
     }
 
-    /// The Super Splicers: the Pokémon raised is sent off for an egg of exactly this fusion, its head raised (it
-    /// evolves), its body the partner. The tokens are paid as a purchase pays them; refused, with the item kept, when
+    /// The Super Splicers: an egg of exactly this fusion goes to the Bag, its head to raise (it evolves) and its body the
+    /// partner (Killian, 2026-12-15). The Pokémon raised and the egg incubating stay as they are: the egg is used from
+    /// the Bag later (`useSplicedEgg`). The tokens are paid as a purchase pays them; refused, with the item kept, when
     /// the wallet is short.
     @discardableResult
     func useSuperSplicers(head: Int, body: Int) -> Bool {
         let choices = Set(superSplicersChoices)
         guard fusionsOpen, itemCount(.superSplicers) > 0, choices.contains(head), choices.contains(body),
-              canAffordSuperSplicers(head: head, body: body),
-              canSendOffActive(onReturn: false) || state.active == nil else { return false }
+              canAffordSuperSplicers(head: head, body: body) else { return false }
         state.spentTokens += superSplicersPrice(head: head, body: body)
         state.inventory[ItemKind.superSplicers.rawValue] = itemCount(.superSplicers) - 1
-        if state.active != nil { replaceActiveWithEgg(price: 0, tier: nil, type: nil) }
-        state.eggIsFusion = true
-        state.pendingHatchID = head
-        state.pendingForm = nil
-        state.pendingFusionPartner = FusionPartner(speciesID: body, form: nil, isHead: false)
+        state.splicedEggs.append(SplicedEgg(head: head, body: body))
         save()
-        AppLog.write("super splicers: head=\(head) body=\(body)")
+        AppLog.write("super splicers: a spliced egg in the Bag")
+        return true
+    }
+
+    /// Whether a spliced egg of the Bag can be used: as the other Bag eggs that hold a known Pokémon, the Pokémon
+    /// raised is sent off (not a legendary boss's, nor a Fossil Egg's own, nor while a team explores).
+    func canUseSplicedEgg(_ id: String, onReturn: Bool = false) -> Bool {
+        fusionsOpen && canSendOffActive(onReturn: onReturn) && !isRaisingFossilEggPokemon
+            && state.splicedEggs.contains { $0.id == id }
+    }
+
+    /// Uses a spliced egg: the Pokémon raised is sent off for it, and it hatches exactly its fusion, its head raised and
+    /// its body the partner. The fusion is not told before it hatches (`incubatingEggName`, `eggKind`).
+    @discardableResult
+    func useSplicedEgg(_ id: String) -> Bool {
+        guard canUseSplicedEgg(id), let egg = state.splicedEggs.first(where: { $0.id == id }) else { return false }
+        state.splicedEggs.removeAll { $0.id == id }
+        replaceActiveWithEgg(price: 0, tier: nil, type: nil)
+        state.eggIsFusion = true
+        state.eggSpliced = egg
+        state.pendingHatchID = egg.head
+        state.pendingForm = nil
+        state.pendingFusionPartner = FusionPartner(speciesID: egg.body, form: nil, isHead: false)
+        save()
+        AppLog.write("spliced egg used, discarded active")
         Task { await ensureEggPrefetch() }
         return true
     }
@@ -3125,7 +3145,8 @@ final class CompanionStore {
     /// A save that pre-rolled Arceus before it became the Hall of Origin's alone rolls again (R13), unless the egg is
     /// that boss's.
     private func dropDungeonOnlyPreRoll() {
-        guard let pending = state.pendingHatchID, hatchDraw.dungeonOnly.contains(pending), state.eggFromDungeon == nil
+        guard let pending = state.pendingHatchID, hatchDraw.dungeonOnly.contains(pending), state.eggFromDungeon == nil,
+              state.eggSpliced == nil
         else { return }
         state.pendingHatchID = nil
         state.pendingForm = nil
@@ -4398,6 +4419,7 @@ final class CompanionStore {
         state.eggFromDungeon = nil
         state.eggFromCostume = nil
         state.eggFromWearer = nil
+        state.eggSpliced = nil
         state.eggEvent = nil
         state.eggEventKey = nil
         state.pendingHatchID = nil    // 새 보증으로 처음부터 롤(활성 포켓몬이 있는 동안엔 원래 비어 있다)
@@ -4941,6 +4963,7 @@ final class CompanionStore {
         state.eggFromDungeon = nil
         state.eggFromCostume = nil
         state.eggFromWearer = nil
+        state.eggSpliced = nil
         if event != nil, let key = state.eggEventKey { state.eventEggHatches[key] = line.baseID }
         state.eggEvent = nil
         state.eggEventKey = nil

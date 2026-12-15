@@ -4111,6 +4111,20 @@ struct L {
         t("포켓몬 2마리를 골라요", "Pick 2 Pokémon", "ポケモンを2匹選んでください", "Elige 2 Pokémon",
           "Choisis 2 Pokémon", "Escolha 2 Pokémon", "Wähle 2 Pokémon", "Выбери 2 покемонов")
     }
+    /// Under a spliced egg of the Bag and in the Super Splicers' confirmation: the Pokémon inside is not told (Killian,
+    /// 2026-12-15).
+    var splicedEggHint: String {
+        t("안에 든 퓨전은 부화할 때까지 비밀이에요.", "The fusion inside stays a surprise until it hatches.",
+          "中のフュージョンは、孵るまでのお楽しみです。", "La fusión de dentro es una sorpresa hasta que eclosione.",
+          "La fusion à l'intérieur reste une surprise jusqu'à l'éclosion.", "A fusão lá dentro é uma surpresa até o ovo chocar.",
+          "Die Fusion darin bleibt bis zum Schlüpfen eine Überraschung.", "Слияние внутри останется сюрпризом, пока яйцо не вылупится.")
+    }
+    var superSplicersConfirm: String {
+        t("이 가격으로 가방에 퓨전 알을 받을까요?", "Pay this price for a fusion egg in your Bag?",
+          "この価格でフュージョンのタマゴをバッグに入れますか？", "¿Pagar este precio por un huevo de fusión en tu bolsa?",
+          "Payer ce prix pour un œuf de fusion dans ton Sac ?", "Pagar este preço por um ovo de fusão na sua bolsa?",
+          "Diesen Preis für ein Fusions-Ei im Beutel zahlen?", "Заплатить эту цену за яйцо слияния в сумке?")
+    }
     var fusionEggName: String {
         t("퓨전 알", "Fusion Egg", "フュージョンのタマゴ", "Huevo de fusión", "Œuf de fusion", "Ovo de fusão", "Fusions-Ei", "Яйцо слияния")
     }

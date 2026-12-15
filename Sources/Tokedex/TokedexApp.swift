@@ -424,7 +424,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
             menuSpriteKey = key
             menuLoadGen += 1
             let gen = menuLoadGen
-            setMenuFrames(Self.stillFrame(from: EggRenderer.still(.fusion)))
+            setMenuFrames(Self.stillFrame(from: EggRenderer.still(.fusion(.standard))))
             menuLoadTask = Task { @MainActor [weak self] in
                 let data = await FusionSpriteStore.shared.data(fusion, shiny: subject.isShiny)
                 guard let self, !Task.isCancelled, gen == self.menuLoadGen,

@@ -34,7 +34,7 @@ struct UpdateShowcaseBanner: View {
     var body: some View {
         let l = store.l
         HStack(spacing: 10) {
-            SpriteView(speciesID: nil, size: 40, animated: frozenTime == nil, egg: .fusion)
+            SpriteView(speciesID: nil, size: 40, animated: frozenTime == nil, egg: .fusion(.standard))
                 .frame(width: 40, height: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(l.showcaseBannerTitle).font(.callout.weight(.bold))
