@@ -1,0 +1,362 @@
+import XCTest
+@testable import Tokedex
+
+/// Ticket 35 (Q86 to Q99): one hideout for each organization of the games, eleven in all.
+@MainActor
+final class HideoutsByOrganizationTests: XCTestCase {
+    private final class Clock: @unchecked Sendable { var date: Date; init(_ date: Date) { self.date = date } }
+
+    private func graduated(_ id: Int) -> DexEntry {
+        var entry = DexEntry(baseID: SpeciesInfo.baseID(of: id), finalID: id, chainOrder: [id], rarity: .common,
+                             caughtAt: Date(timeIntervalSince1970: 1_790_000_000))
+        entry.id = "g\(id)"
+        return entry
+    }
+
+    private func fileURL() -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("hideouts-\(UUID().uuidString).json")
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
+    private func store(at url: URL, dex: [DexEntry] = [], clock: Clock = Clock(Date(timeIntervalSince1970: 1_800_000_000)),
+                       prepare: ((inout CompanionState) -> Void)? = nil) throws -> CompanionStore {
+        if let prepare {
+            var st = CompanionState()
+            st.installBaselineSet = true
+            st.lastDate = "d"
+            st.claimedTodayTokensByProvider = ["test": 0]
+            st.dex = dex
+            st.active = MonState(baseID: 16, pathIDs: [16, 17, 18], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
+            st.wishingPiecesGiven = true
+            prepare(&st)
+            try JSONEncoder().encode(st).write(to: url)
+        }
+        return CompanionStore(provider: StubProvider(value: EvoLine(baseID: 16, tree: EvoNode(speciesID: 16, children: []),
+                                                                    rarity: .common, names: [:])),
+                              clock: { clock.date }, fileURL: url, rng: SeededRNG(seed: 3), difficulty: 0.1)
+    }
+
+    private var shopArtifact: ItemKind {
+        ItemKind.allCases.first { $0.isPassive && !$0.isAchievement && VillainRules.tier(of: $0) == .t4 }!
+    }
+    private var achievementArtifact: ItemKind {
+        ItemKind.allCases.first { $0.isPassive && $0.isAchievement && VillainRules.tier(of: $0) == .t5 }!
+    }
+
+    // MARK: Teams, identifiers, tiers
+
+    func testTheFiveTeamsAndTheirHideoutsKeepTheirStoredValuesAndSixJoin() throws {
+        XCTAssertEqual(VillainTeam.allCases.map(\.rawValue),
+                       ["skull", "magma", "aqua", "galactic", "rocket", "rocketJohto", "plasma", "flare", "aether", "macroCosmos", "star"])
+        XCTAssertEqual(VillainTeam.allCases.map { $0.hideoutID.rawValue },
+                       ["skullHideout", "magmaHideout", "aquaHideout", "galacticHideout", "rocketHideout", "rocketJohtoHideout",
+                        "plasmaHideout", "flareHideout", "aetherHideout", "macroCosmosHideout", "starHideout"])
+        for team in VillainTeam.allCases {
+            XCTAssertEqual(DungeonID(rawValue: team.hideoutID.rawValue), team.hideoutID)
+            XCTAssertEqual(team.hideoutID.villain, team)
+            XCTAssertTrue(DungeonID.allCases.contains(team.hideoutID), "\(team)")
+        }
+        XCTAssertEqual(try JSONDecoder().decode(VillainTeam.self, from: Data("\"aqua\"".utf8)), .aqua)
+    }
+
+    func testTheTiersFollowTheThreat() {
+        let expected: [DungeonTier: Set<VillainTeam>] = [
+            .t1: [.skull, .star], .t2: [.magma, .aqua], .t3: [.aether, .macroCosmos],
+            .t4: [.galactic, .plasma, .rocketJohto, .flare], .t5: [.rocket],
+        ]
+        for tier in DungeonTier.allCases { XCTAssertEqual(Set(VillainTeam.teams(for: tier)), expected[tier], "\(tier)") }
+        for team in VillainTeam.allCases { XCTAssertEqual(DungeonCatalog.dungeon(team.hideoutID).tier, team.tier, "\(team)") }
+    }
+
+    /// Q88: the team is drawn alike among those of the item's tier, by a stream of its own that moves nothing else.
+    func testTheTeamIsDrawnAlikeAmongItsTiersTeams() {
+        var random = BattleRandom(seed: 5)
+        for tier in DungeonTier.allCases {
+            let teams = VillainTeam.teams(for: tier)
+            var counts: [VillainTeam: Int] = [:]
+            for _ in 0..<8000 { counts[VillainTeam.team(for: tier, random: &random), default: 0] += 1 }
+            XCTAssertEqual(Set(counts.keys), Set(teams), "\(tier)")
+            for team in teams { XCTAssertEqual(Double(counts[team] ?? 0), 8000 / Double(teams.count), accuracy: 400, "\(team)") }
+        }
+        var a = VillainRules.random("2026-12-15:team"), b = VillainRules.random("2026-12-15:team")
+        XCTAssertEqual(VillainTeam.team(for: .t4, random: &a), VillainTeam.team(for: .t4, random: &b), "the same all day")
+    }
+
+    /// Q88, Q89: the day's thief is its tier's draw of the day, whatever the player's catalog.
+    func testTheDaysThiefIsItsTiersDrawOfTheDay() throws {
+        let day = "2026-11-14"
+        let minute = VillainRules.minute(day)
+        var parts = DateComponents(year: 2026, month: 11, day: 14, hour: minute / 60, minute: minute % 60)
+        parts.timeZone = .current
+        let when = try XCTUnwrap(Calendar(identifier: .iso8601).date(from: parts))
+        for catalog in [DungeonCatalogKind.legacy, .new] {
+            let s = try store(at: fileURL(), dex: [150, 384, 248, 445, 149, 376].map(graduated), clock: Clock(when)) {
+                $0.dungeons.wins[DungeonID.viridianForest.rawValue] = 1
+                $0.dungeons.catalog = catalog
+                $0.inventory = ["rareCandy": 5]
+            }
+            s.settleVillainAmbush()
+            var random = VillainRules.random(day + ":team")
+            XCTAssertEqual(s.villainAmbushes.first?.team, VillainTeam.team(for: .t1, random: &random), "\(catalog)")
+            XCTAssertTrue([.skull, .star].contains(try XCTUnwrap(s.villainAmbushes.first).team))
+        }
+    }
+
+    // MARK: Pokémon
+
+    func testTheirPokemonComeFromTheGames() throws {
+        let leaders: [VillainTeam: [Int]] = [
+            .skull: [768, 168, 127], .magma: [323, 169, 262], .aqua: [319, 169, 262], .galactic: [461, 430, 130],
+            .rocket: [150, 53, 34], .rocketJohto: [45, 24, 198], .plasma: [635, 563, 625], .flare: [130, 668, 620],
+            .aether: [350, 36, 429], .macroCosmos: [879, 589, 601], .star: [700, 197, 134],
+        ]
+        for team in VillainTeam.allCases {
+            XCTAssertEqual(team.leaderTeam, leaders[team], "\(team)")
+            XCTAssertEqual(team.grunts.count, 6, "\(team)")
+            XCTAssertEqual(Set(team.grunts).count, 6, "\(team)")
+            XCTAssertEqual(Set(team.leaderTeam).count, 3, "\(team)")
+            XCTAssertTrue((team.grunts + team.leaderTeam).allSatisfy { SpeciesBattleTable.data(speciesID: $0, form: nil) != nil }, "\(team)")
+        }
+        XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 262], "Archie: Sharpedo, Crobat, Mightyena, no Crawdaunt nor Tentacruel")
+        XCTAssertEqual(VillainTeam.rocket.leaderTeam, [150, 53, 34], "Giovanni keeps Mewtwo, Persian and Nidoking")
+    }
+
+    // MARK: Q95, the armor
+
+    func testTheArmorComesOnlyFromTheChestOfTheKantoRocketLeader() {
+        for team in VillainTeam.allCases {
+            let table = VillainRules.leaderChestTable(team)
+            XCTAssertEqual(table.reduce(0) { $0 + $1.weight }, 1000, "\(team)")
+            XCTAssertEqual(table.contains { $0.drop == .armoredMewtwo }, team == .rocket, "\(team)")
+        }
+        var random = BattleRandom(seed: 9)
+        for team in VillainTeam.allCases where team != .rocket {
+            for _ in 0..<2000 { XCTAssertNotEqual(VillainRules.drawLeaderChest(team, armorAllowed: true, random: &random), .armoredMewtwo) }
+        }
+        var armored = 0
+        for _ in 0..<20_000 where VillainRules.drawLeaderChest(.rocket, armorAllowed: true, random: &random) == .armoredMewtwo { armored += 1 }
+        XCTAssertEqual(armored, 200, accuracy: 80, "one chest in a hundred at the Kanto hideout")
+    }
+
+    func testTheKantoRocketIsTheOnlyOneNeverCaught() throws {
+        let clock = Clock(Date(timeIntervalSince1970: 1_800_000_000))
+        let s = try store(at: fileURL(), dex: [150, 384, 248, 445, 149, 376].map(graduated), clock: clock) {
+            $0.dungeons.stashes = [VillainStash(team: .rocketJohto, items: ["masterBall": 1])]
+            $0.dungeons.ambushes = [VillainAmbush(id: "x", team: .rocketJohto, item: "masterBall", count: 1, at: clock.date, seed: 7,
+                                                  grunts: [19, 41, 109])]
+        }
+        XCTAssertEqual(s.defendAgainstAmbush("x") != nil, true)
+        XCTAssertNotNil(s.villainAmbushes.first?.battle, "Team Rocket of Johto is fought")
+    }
+
+    // MARK: Q98, portraits
+
+    func testEveryTeamHasItsPortraits() {
+        for team in VillainTeam.allCases {
+            XCTAssertNotNil(VillainTeam.portraitURLs[team.leaderPortrait], "\(team)")
+            for seed in UInt64(0)..<12 { XCTAssertNotNil(VillainTeam.portraitURLs[team.gruntPortrait(seed: seed)], "\(team) \(seed)") }
+        }
+        XCTAssertTrue(VillainTeam.portraitURLs["villain-rocketJohto-leader"]?.hasSuffix("/Atenea_Masters.png") == true, "Ariana, not Lisia")
+        XCTAssertTrue(VillainTeam.portraitURLs["villain-macroCosmos-grunt"]?.hasSuffix("/Olivia_Masters.png") == true, "Liv")
+        XCTAssertTrue(VillainTeam.portraitURLs["villain-star-leader"]?.hasSuffix("/Noa_Masters.png") == true, "Penny")
+    }
+
+    func testTeamStarsGruntIsOneOfItsFiveBossesChosenByTheAmbushsSeed() {
+        let urls = (UInt64(0)..<5).map { VillainTeam.portraitURLs[VillainTeam.star.gruntPortrait(seed: $0)] }
+        XCTAssertEqual(Set(urls).count, 5)
+        for seed: UInt64 in [3, 99, 123_456_789] {
+            XCTAssertEqual(VillainTeam.star.gruntPortrait(seed: seed), VillainTeam.star.gruntPortrait(seed: seed), "stable")
+            XCTAssertEqual(VillainTeam.star.gruntPortrait(seed: seed), VillainTeam.star.gruntPortrait(seed: seed + 5))
+        }
+        let ambush = VillainAmbush(id: "x", team: .star, item: "rareCandy", count: 1, at: Date(), seed: 8, grunts: [228, 198, 734])
+        XCTAssertEqual(ambush.gruntPortrait, VillainTeam.star.gruntPortrait(seed: 8))
+        XCTAssertEqual(VillainTeam.skull.gruntPortrait(seed: 8), "villain-skull-grunt")
+    }
+
+    // MARK: Q96, names
+
+    private typealias Words = (ko: String, en: String, ja: String, es: String, fr: String, pt: String, de: String, ru: String)
+
+    private func eight(_ w: Words) -> [AppLanguage: String] {
+        [.ko: w.ko, .en: w.en, .ja: w.ja, .es: w.es, .fr: w.fr, .pt: w.pt, .de: w.de, .ru: w.ru]
+    }
+
+    func testHideoutsCarryTheirPlacesNameInEveryLanguage() {
+        let names: [VillainTeam: Words] = [
+            .skull: ("수상한 저택", "Shady House", "いかがわしきやしき", "Mansión Misteriosa", "Manoir Chelou", "Shady House", "Lottervilla", "Shady House"),
+            .magma: ("마그마단아지트", "Team Magma Hideout", "マグマだんアジト", "Guarida Magma", "Planque Magma", "Team Magma Hideout",
+                     "Team Magmas Versteck", "Team Magma Hideout"),
+            .aqua: ("아쿠아단아지트", "Team Aqua Hideout", "アクアだんアジト", "Guarida Aqua", "Planque Aqua", "Esconderijo da Equipe Aqua",
+                    "Team Aquas Versteck", "Team Aqua Hideout"),
+            .galactic: ("갤럭시단아지트", "Team Galactic HQ", "ギンガだんアジト", "Base del Equipo Galaxia", "Centre Galaxie de Voilaroc",
+                        "Team Galactic HQ", "Team Galaktik-Hauptquartier", "Team Galactic HQ"),
+            .rocket: ("로켓단아지트", "Team Rocket Hideout", "ロケットだんアジト", "Guarida Rocket", "Repaire Rocket", "Team Rocket Hideout",
+                      "Rocket-Versteck", "Team Rocket Hideout"),
+            .rocketJohto: ("로켓단아지트 (황토마을)", "Team Rocket HQ", "ロケットだんアジト（チョウジタウン）", "Escondite Team Rocket",
+                           "Repaire Rocket d'Acajou", "Team Rocket HQ", "Rocket-Versteck (Mahagonia)", "Team Rocket HQ"),
+            .plasma: ("N의 성", "N's Castle", "Nのしろ", "Palacio de N", "Palais de N", "Castelo do N", "Schloss von N", "N's Castle"),
+            .flare: ("플라드리 래버러토리", "Lysandre Labs", "フラダリラボ", "Laboratorios Lysson", "Labos Lysandre", "Laboratórios Lysandre",
+                     "Labor von Flordelis", "Lysandre Labs"),
+            .aether: ("에테르파라다이스", "Aether Paradise", "エーテルパラダイス", "Paraíso Æther", "Paradis Æther", "Paraíso Aether",
+                      "Æther-Paradies", "Элизиум Этер"),
+            .macroCosmos: ("로즈타워", "Rose Tower", "ローズタワー", "Torre Rose", "Shehroz Tower", "Torre Rossi", "Rose Tower", "Rose Tower"),
+            .star: ("스타단 아지트", "Team Star Hideout", "スター団のアジト", "Guarida: Team Star", "Repaire de la Team Star",
+                    "Esconderijo: Equipe Star", "Versteck: Team Star", "Логово: Team Star"),
+        ]
+        XCTAssertEqual(Set(names.keys), Set(VillainTeam.allCases))
+        for (team, words) in names {
+            for (language, expected) in eight(words) {
+                let l = L(language)
+                XCTAssertEqual(l.villainHideoutName(team), expected, "\(team) \(language)")
+                XCTAssertEqual(l.dungeonName(team.hideoutID), expected, "\(team) \(language)")
+            }
+        }
+    }
+
+    func testNoTwoHideoutsShareANameInAnyLanguage() {
+        for language in AppLanguage.allCases {
+            let names = VillainTeam.allCases.map(L(language).villainHideoutName)
+            XCTAssertEqual(Set(names).count, names.count, "\(language): \(names)")
+        }
+    }
+
+    func testTeamsAndLeadersAreNamedInEveryLanguage() {
+        let teams: [VillainTeam: Words] = [
+            .rocketJohto: ("로켓단", "Team Rocket", "ロケット団", "Team Rocket", "Team Rocket", "Equipe Rocket", "Team Rocket", "Команда R"),
+            .plasma: ("플라스마단", "Team Plasma", "プラズマ団", "Equipo Plasma", "Team Plasma", "Equipe Plasma", "Team Plasma", "Команда Плазма"),
+            .flare: ("플레어단", "Team Flare", "フレア団", "Team Flare", "Team Flare", "Equipe Flare", "Team Flare", "Команда Пламя"),
+            .aether: ("에테르재단", "Aether Foundation", "エーテル財団", "Fundación Æther", "Fondation Æther", "Fundação Aether",
+                      "Æther Foundation", "Фонд Этер"),
+            .macroCosmos: ("매크로코스모스", "Macro Cosmos", "マクロコスモス", "Macrocosmos", "Macro Cosmos", "Macro Cosmos", "Macro Cosmos",
+                           "Macro Cosmos"),
+            .star: ("스타단", "Team Star", "スター団", "Team Star", "Team Star", "Equipe Star", "Team Star", "Team Star"),
+        ]
+        let leaders: [VillainTeam: Words] = [
+            .rocketJohto: ("아테나", "Ariana", "アテナ", "Atenea", "Ariane", "Ariana", "Athena", "Ariana"),
+            .plasma: ("게치스", "Ghetsis", "ゲーチス", "Ghechis", "Ghetis", "Ghetsis", "G-Cis", "Гетсис"),
+            .flare: ("플라드리", "Lysandre", "フラダリ", "Lysson", "Lysandre", "Lysandre", "Flordelis", "Лисандр"),
+            .aether: ("루자미네", "Lusamine", "ルザミーネ", "Samina", "Elsa-Mina", "Samina", "Samantha", "Лузамин"),
+            .macroCosmos: ("로즈", "Rose", "ローズ", "Rose", "Shehroz", "Rossi", "Rose", "Роуз"),
+            .star: ("Cassiopeia", "Cassiopeia", "カシオペア", "Casiopea", "Cassiopée", "Cassiopeia", "Cassiopeia", "Cassiopeia"),
+        ]
+        for (team, words) in teams {
+            for (language, expected) in eight(words) { XCTAssertEqual(L(language).villainTeamName(team), expected, "\(team) \(language)") }
+        }
+        for (team, words) in leaders {
+            for (language, expected) in eight(words) { XCTAssertEqual(L(language).villainLeaderName(team), expected, "\(team) \(language)") }
+        }
+    }
+
+    func testTheNewHideoutsAndTheirLinesReadRightInEveryLanguage() {
+        for language in AppLanguage.allCases {
+            let l = L(language)
+            for team in VillainTeam.allCases {
+                for text in [l.villainTeamName(team), l.villainLeaderName(team), l.villainHideoutName(team), l.villainAmbushTitle(team),
+                             l.villainStoleLine(team, item: "X"), l.villainBeaten(team, item: "X"), l.villainGotAway(team, item: "X"),
+                             l.villainWaitsAtTheEnd(team)] {
+                    XCTAssertFalse(text.isEmpty, "\(team) \(language)")
+                    XCTAssertFalse(text.contains { "\u{2014}\u{2013}\u{00AB}\u{00BB}\"".contains($0) }, "\(language): \(text)")
+                }
+            }
+        }
+        XCTAssertEqual(L(.fr).villainAmbushTitle(.aether), "Vol : Fondation Æther !")
+        XCTAssertEqual(L(.fr).villainWaitsAtTheEnd(.rocketJohto), "Ariane t'attend au bout avec trois Pokémon.")
+        XCTAssertEqual(L(.en).villainWaitsAtTheEnd(.star), "Cassiopeia waits at the end with three Pokémon.")
+    }
+
+    // MARK: Icons
+
+    func testEveryHideoutHasItsOwnIcon() throws {
+        var seen: [Data] = []
+        for team in VillainTeam.allCases {
+            let image = try XCTUnwrap(DungeonSprites.hideoutImage(team), "\(team)")
+            XCTAssertNotNil(DungeonSprites.trimmedHideoutImage(team), "\(team)")
+            let data = try XCTUnwrap(NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:]))
+            XCTAssertFalse(seen.contains(data), "\(team) drawn as another")
+            seen.append(data)
+        }
+        XCTAssertEqual(seen.count, 11)
+    }
+
+    // MARK: Saves
+
+    func testASaveFromBeforeReadsBackWithItsTheftsAndItsExpedition() throws {
+        let url = fileURL()
+        let clock = Clock(Date(timeIntervalSince1970: 1_800_000_000))
+        let strong = [150, 384, 248, 445, 149, 376].map(graduated)
+        let first = try store(at: url, dex: strong, clock: clock) {
+            $0.dungeons.catalog = .legacy
+            $0.dungeons.stashes = [VillainStash(team: .aqua, items: ["rareEgg": 1, "rareCandy": 3])]
+            $0.dungeons.ambushes = [VillainAmbush(id: "x", team: .aqua, item: "rareEgg", count: 1, at: clock.date, seed: 7,
+                                                  grunts: [262, 319, 342])]
+            $0.inventory = ["oranBerry": 3]
+        }
+        XCTAssertTrue(first.startExpedition(.aquaHideout, team: strong.prefix(4).map(\.id)))
+        let before = try XCTUnwrap(first.expedition)
+        let again = try store(at: url, clock: clock)
+        XCTAssertEqual(again.expedition?.dungeon, .aquaHideout)
+        XCTAssertEqual(again.expedition?.floors, before.floors)
+        XCTAssertEqual(again.villainAmbushes.map(\.team), [.aqua])
+        XCTAssertEqual(again.villainAmbushes.first?.grunts, [262, 319, 342])
+        XCTAssertEqual(again.villainStash(.aqua)?.items, ["rareEgg": 1, "rareCandy": 3])
+        XCTAssertTrue(again.isDungeonOpen(.aquaHideout))
+    }
+
+    func testTheNewHideoutsOpenWhateverTheCatalog() throws {
+        for catalog in [DungeonCatalogKind.legacy, .new] {
+            let s = try store(at: fileURL()) {
+                $0.dungeons.catalog = catalog
+                $0.dungeons.stashes = VillainTeam.allCases.map { VillainStash(team: $0, items: ["rareCandy": 1]) }
+            }
+            for team in VillainTeam.allCases {
+                XCTAssertTrue(s.isDungeonOpen(team.hideoutID), "\(team) \(catalog)")
+                XCTAssertTrue(s.showsInCatalog(team.hideoutID), "\(team) \(catalog)")
+            }
+        }
+    }
+
+    // MARK: Q97, Q99, what comes back to the Bag
+
+    private let theUnique: [(ItemKind, Int)] = [(.fireStone, 2), (.newYearEgg, 1), (.birthdayEgg, 1), (.fossilEgg, 1), (.typeNullEgg, 1)]
+
+    func testTheUniqueItemsInAHideoutGoBackToTheBagOnce() throws {
+        let url = fileURL()
+        let clock = Clock(Date(timeIntervalSince1970: 1_800_000_000))
+        let shop = shopArtifact, achievement = achievementArtifact
+        var items: [String: Int] = ["rareCandy": 3, "masterBall": 1, "rareEgg": 1, shop.rawValue: 1, achievement.rawValue: 1]
+        for (kind, count) in theUnique { items[kind.rawValue] = count }
+        let s = try store(at: url, clock: clock) {
+            $0.dungeons.stashes = [VillainStash(team: .rocket, items: items), VillainStash(team: .skull, items: [ItemKind.leafStone.rawValue: 1])]
+            $0.dungeons.ambushes = [
+                VillainAmbush(id: "stone", team: .skull, item: "leafStone", count: 1, at: clock.date, seed: 1, grunts: [758, 748, 42]),
+                VillainAmbush(id: "ball", team: .rocket, item: "masterBall", count: 1, at: clock.date, seed: 2, grunts: [20, 24, 42]),
+            ]
+        }
+        for (kind, count) in theUnique { XCTAssertEqual(s.itemCount(kind), count, "\(kind)") }
+        XCTAssertEqual(s.itemCount(shop), 1)
+        XCTAssertEqual(s.itemCount(achievement), 1)
+        XCTAssertEqual(s.itemCount(.leafStone), 1)
+        XCTAssertEqual(s.villainStash(.rocket)?.items, ["rareCandy": 3, "masterBall": 1, "rareEgg": 1], "the rest stays at the hideout")
+        XCTAssertNil(s.villainStash(.skull), "nothing left, the hideout closes")
+        XCTAssertFalse(s.isDungeonOpen(.skullHideout))
+        XCTAssertEqual(s.villainAmbushes.map(\.id), ["ball"], "the theft of what came back is settled")
+
+        s.changeDungeons { $0.stashes[0].items[shop.rawValue] = 1 }
+        s.returnUniqueItemsFromHideouts()
+        s.persist()
+        XCTAssertEqual(s.villainStash(.rocket)?.items[shop.rawValue], 1, "stolen again, it stays at the hideout")
+        let reloaded = try store(at: url, clock: clock)
+        XCTAssertEqual(reloaded.itemCount(shop), 1, "the Bag and the mark were saved")
+        XCTAssertEqual(reloaded.villainStash(.rocket)?.items[shop.rawValue], 1)
+    }
+
+    func testAnUpdatedSaveIsNotReadAgainAndAFreshOneIsMarked() throws {
+        let fresh = try store(at: fileURL())
+        XCTAssertEqual(fresh.dungeonProgress.uniqueItemsReturned, true)
+        let url = fileURL()
+        let s = try store(at: url) { $0.dungeons.uniqueItemsReturned = true; $0.dungeons.stashes = [VillainStash(team: .rocket, items: ["fireStone": 2])] }
+        XCTAssertEqual(s.villainStash(.rocket)?.items, ["fireStone": 2])
+        XCTAssertEqual(s.itemCount(.fireStone), 0)
+    }
+}

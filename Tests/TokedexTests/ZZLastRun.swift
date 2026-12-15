@@ -335,7 +335,7 @@ final class ZZLastRun: XCTestCase {
             let id = team.hideoutID
             let tier = DungeonCatalog.dungeon(id).tier
             let regular = DungeonCatalog.all.first { $0.tier == tier && !$0.id.isChallenge && !$0.id.isHideout }
-            print("ECO \(team) \(tier) hideout cost \(TokenFormatter.compact(store.dungeonCost(id))) floors \(DungeonCatalog.dungeon(id).floors) | regular \(regular.map { "\($0.id) \(TokenFormatter.compact(store.dungeonCost($0.id)))" } ?? "-") | chest \(VillainRules.leaderChestTable(tier).map { "\($0.drop) \($0.weight)" })")
+            print("ECO \(team) \(tier) hideout cost \(TokenFormatter.compact(store.dungeonCost(id))) floors \(DungeonCatalog.dungeon(id).floors) | regular \(regular.map { "\($0.id) \(TokenFormatter.compact(store.dungeonCost($0.id)))" } ?? "-") | chest \(VillainRules.leaderChestTable(team).map { "\($0.drop) \($0.weight)" })")
         }
         for kind in [ItemKind.rareCandy, .greatBall, .ultraBall, .mint] { print("SHOP \(kind) \(store.price(of: kind).map { TokenFormatter.compact($0) } ?? "-")") }
         for rarity in [Rarity?.none, .uncommon, .rare, .legendary] { print("SHOP egg \(rarity.map { "\($0)" } ?? "any") \(TokenFormatter.compact(store.price(of: ShopEntry.egg(rarity))))") }

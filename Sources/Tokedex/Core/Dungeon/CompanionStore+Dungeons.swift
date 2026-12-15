@@ -1124,12 +1124,12 @@ extension CompanionStore {
             loot.add(extras)
             // A hideout's leader beaten opens their chest (the owner, 2026-11-16), beside all the team took: one draw
             // (2026-11-17), Giovanni's armor only for a Mewtwo of the Pokédex and only once.
-            if e.dungeon.isHideout {
+            if let team = e.dungeon.villain {
                 let armor = ArmoredMewtwo.battleForm
                 let armorAllowed = !state.dungeons.battleForms.contains(armor.key)
                     && state.dex.contains { !$0.isReleased && $0.finalID == ArmoredMewtwo.speciesID }
-                let drop = VillainRules.drawLeaderChest(dungeon.tier, armorAllowed: armorAllowed, random: &random)
-                let table = VillainRules.leaderChestTable(dungeon.tier).filter { armorAllowed || $0.drop != .armoredMewtwo }
+                let drop = VillainRules.drawLeaderChest(team, armorAllowed: armorAllowed, random: &random)
+                let table = VillainRules.leaderChestTable(team).filter { armorAllowed || $0.drop != .armoredMewtwo }
                 let total = Double(table.reduce(0) { $0 + $1.weight })
                 for entry in table where total > 0 { note(.leaderChest, Double(entry.weight) / total, entry.drop == drop) }
                 switch drop {

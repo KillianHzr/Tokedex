@@ -10,7 +10,16 @@ extension L {
         case .aqua: t("아쿠아단", "Team Aqua", "アクア団", "Equipo Aqua", "Team Aqua", "Equipe Aqua", "Team Aqua", "Команда Аква")
         case .galactic: t("갤럭시단", "Team Galactic", "ギンガ団", "Equipo Galaxia", "Team Galaxie", "Equipe Galáctica",
                           "Team Galaktik", "Команда Галактика")
-        case .rocket: t("로켓단", "Team Rocket", "ロケット団", "Team Rocket", "Team Rocket", "Equipe Rocket", "Team Rocket", "Команда R")
+        case .rocket, .rocketJohto:
+            t("로켓단", "Team Rocket", "ロケット団", "Team Rocket", "Team Rocket", "Equipe Rocket", "Team Rocket", "Команда R")
+        case .plasma: t("플라스마단", "Team Plasma", "プラズマ団", "Equipo Plasma", "Team Plasma", "Equipe Plasma", "Team Plasma",
+                        "Команда Плазма")
+        case .flare: t("플레어단", "Team Flare", "フレア団", "Team Flare", "Team Flare", "Equipe Flare", "Team Flare", "Команда Пламя")
+        case .aether: t("에테르재단", "Aether Foundation", "エーテル財団", "Fundación Æther", "Fondation Æther", "Fundação Aether",
+                        "Æther Foundation", "Фонд Этер")
+        case .macroCosmos: t("매크로코스모스", "Macro Cosmos", "マクロコスモス", "Macrocosmos", "Macro Cosmos", "Macro Cosmos",
+                             "Macro Cosmos", "Macro Cosmos")
+        case .star: t("스타단", "Team Star", "スター団", "Team Star", "Team Star", "Equipe Star", "Team Star", "Team Star")
         }
     }
 
@@ -21,6 +30,12 @@ extension L {
         case .aqua: t("아강", "Archie", "アオギリ", "Aquiles", "Arthur", "Archie", "Adrian", "Арчи")
         case .galactic: t("태홍", "Cyrus", "アカギ", "Helio", "Hélio", "Cyrus", "Zyrus", "Сайрус")
         case .rocket: t("비주기", "Giovanni", "サカキ", "Giovanni", "Giovanni", "Giovanni", "Giovanni", "Джованни")
+        case .rocketJohto: t("아테나", "Ariana", "アテナ", "Atenea", "Ariane", "Ariana", "Athena", "Ariana")
+        case .plasma: t("게치스", "Ghetsis", "ゲーチス", "Ghechis", "Ghetis", "Ghetsis", "G-Cis", "Гетсис")
+        case .flare: t("플라드리", "Lysandre", "フラダリ", "Lysson", "Lysandre", "Lysandre", "Flordelis", "Лисандр")
+        case .aether: t("루자미네", "Lusamine", "ルザミーネ", "Samina", "Elsa-Mina", "Samina", "Samantha", "Лузамин")
+        case .macroCosmos: t("로즈", "Rose", "ローズ", "Rose", "Shehroz", "Rossi", "Rose", "Роуз")
+        case .star: t("Cassiopeia", "Cassiopeia", "カシオペア", "Casiopea", "Cassiopée", "Cassiopeia", "Cassiopeia", "Cassiopeia")
         }
     }
 
@@ -109,8 +124,36 @@ extension L {
         t("아지트로", "To the hideout", "アジトへ", "A la guarida", "Aller au repaire", "Ir ao esconderijo", "Zum Versteck", "В логово")
     }
 
+    /// The hideout carries the name of its place in the games (Q96); Team Star's five bases are one hideout. Portuguese and
+    /// Russian take the English name where the games have none.
     func villainHideoutName(_ team: VillainTeam) -> String {
-        let n = villainTeamName(team)
+        switch team {
+        case .skull: t("수상한 저택", "Shady House", "いかがわしきやしき", "Mansión Misteriosa", "Manoir Chelou", "Shady House", "Lottervilla",
+                       "Shady House")
+        case .magma: t("마그마단아지트", "Team Magma Hideout", "マグマだんアジト", "Guarida Magma", "Planque Magma", "Team Magma Hideout",
+                       "Team Magmas Versteck", "Team Magma Hideout")
+        case .aqua: t("아쿠아단아지트", "Team Aqua Hideout", "アクアだんアジト", "Guarida Aqua", "Planque Aqua", "Esconderijo da Equipe Aqua",
+                      "Team Aquas Versteck", "Team Aqua Hideout")
+        case .galactic: t("갤럭시단아지트", "Team Galactic HQ", "ギンガだんアジト", "Base del Equipo Galaxia", "Centre Galaxie de Voilaroc",
+                          "Team Galactic HQ", "Team Galaktik-Hauptquartier", "Team Galactic HQ")
+        case .rocket: t("로켓단아지트", "Team Rocket Hideout", "ロケットだんアジト", "Guarida Rocket", "Repaire Rocket",
+                        "Team Rocket Hideout", "Rocket-Versteck", "Team Rocket Hideout")
+        // The games name both Rocket hideouts alike in these three languages: the town tells them apart.
+        case .rocketJohto: t("로켓단아지트 (황토마을)", "Team Rocket HQ", "ロケットだんアジト（チョウジタウン）", "Escondite Team Rocket",
+                             "Repaire Rocket d'Acajou", "Team Rocket HQ", "Rocket-Versteck (Mahagonia)", "Team Rocket HQ")
+        case .plasma: t("N의 성", "N's Castle", "Nのしろ", "Palacio de N", "Palais de N", "Castelo do N", "Schloss von N", "N's Castle")
+        case .flare: t("플라드리 래버러토리", "Lysandre Labs", "フラダリラボ", "Laboratorios Lysson", "Labos Lysandre",
+                       "Laboratórios Lysandre", "Labor von Flordelis", "Lysandre Labs")
+        case .aether: t("에테르파라다이스", "Aether Paradise", "エーテルパラダイス", "Paraíso Æther", "Paradis Æther", "Paraíso Aether",
+                        "Æther-Paradies", "Элизиум Этер")
+        case .macroCosmos: t("로즈타워", "Rose Tower", "ローズタワー", "Torre Rose", "Shehroz Tower", "Torre Rossi", "Rose Tower",
+                             "Rose Tower")
+        case .star: starHideoutName
+        }
+    }
+
+    private var starHideoutName: String {
+        let n = villainTeamName(.star)
         return t("\(n) 아지트", "\(n) Hideout", "\(n)のアジト", "Guarida: \(n)", "Repaire de la \(n)", "Esconderijo: \(n)",
                  "Versteck: \(n)", "Логово: \(n)")
     }

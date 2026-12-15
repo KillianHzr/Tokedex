@@ -16,6 +16,38 @@ extension CompanionStore {
         return dungeon
     }
 
+    /// Q99, once: what a hideout keeps and the player can have no other way (artifacts, evolution stones, event and
+    /// birthday eggs, the Fossil and Type: Null eggs) goes back to the Bag, its thefts settled with it. Stolen again
+    /// afterwards, it stays at the hideout as before.
+    func returnUniqueItemsFromHideouts() {
+        guard state.dungeons.uniqueItemsReturned != true else { return }
+        func isUnique(_ kind: ItemKind) -> Bool {
+            kind.isPassive || kind.stoneType != nil || EventEgg(item: kind) != nil
+                || [.birthdayEgg, .fossilEgg, .typeNullEgg].contains(kind)
+        }
+        var back: [ItemKind: Int] = [:]
+        var settled: [(team: VillainTeam, item: String)] = []
+        changeDungeons { progress in
+            progress.uniqueItemsReturned = true
+            for i in progress.stashes.indices {
+                for (key, count) in progress.stashes[i].items {
+                    guard let kind = ItemKind(rawValue: key), isUnique(kind) else { continue }
+                    back[kind, default: 0] += count
+                    settled.append((progress.stashes[i].team, key))
+                    progress.stashes[i].items[key] = nil
+                }
+            }
+            progress.stashes.removeAll { $0.items.isEmpty }
+            progress.ambushes.removeAll { ambush in
+                ambush.won != true && settled.contains { $0.team == ambush.team && $0.item == ambush.item }
+            }
+        }
+        for (kind, count) in back { changeBag(kind, by: count) }
+        guard !back.isEmpty else { return }
+        AppLog.write("villains: \(back.values.reduce(0, +)) unique items back to the Bag")
+        persist()
+    }
+
     /// The thefts not settled yet, the latest first.
     var villainAmbushes: [VillainAmbush] { state.dungeons.ambushes.sorted { $0.at > $1.at } }
     var villainStashes: [VillainStash] { state.dungeons.stashes.sorted { $0.team.tier > $1.team.tier } }
@@ -62,7 +94,8 @@ extension CompanionStore {
             persist()
             return
         }
-        let team = VillainTeam.team(for: tier)
+        var teamRandom = VillainRules.random(day + ":team")
+        let team = VillainTeam.team(for: tier, random: &teamRandom)
         let taken = min(target.count, itemCount(target.kind))
         changeBag(target.kind, by: -taken)
         if target.kind.isPassive, target.kind.isAchievement { markAchievementClaimed(target.kind) }

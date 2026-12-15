@@ -177,6 +177,7 @@ final class CompanionStore {
         // Before the first update moves the save's last day to today: a previous version that ran before Christmas counts.
         noteAdventVisit()
         recoverFromACrashedDungeonStep()
+        returnUniqueItemsFromHideouts()
         settleDungeonDates()
         // A save left waiting at the boss's throws, from before they were automatic, throws them now.
         throwAutomatically()

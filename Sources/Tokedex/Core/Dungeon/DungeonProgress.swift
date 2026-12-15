@@ -140,6 +140,8 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     /// The catalog the player explores (Q4): nil until the first read from the opening day, which takes the Legacy
     /// Dungeons when one is won (Q8), then keeps it, whatever is won later.
     var catalog: DungeonCatalogKind?
+    /// Q99: set once the uniques kept at the hideouts went back to the Bag (`returnUniqueItemsFromHideouts`).
+    var uniqueItemsReturned: Bool?
 
     init() {}
 
@@ -188,6 +190,7 @@ struct DungeonProgress: Codable, Sendable, Equatable {
         luckDraws = c.lenientOptional([Lossy<LuckDraw>].self, forKey: .luckDraws)?.compactMap(\.value)
         budget = c.lenientOptional(DungeonBudget.self, forKey: .budget)
         catalog = c.lenientOptional(DungeonCatalogKind.self, forKey: .catalog)
+        uniqueItemsReturned = c.lenientOptional(Bool.self, forKey: .uniqueItemsReturned)
         battleFormsWonAt = c.lenient([String: Date].self, forKey: .battleFormsWonAt, default: [:])
             .filter { battleForms.contains($0.key) }
         for key in battleForms where battleFormsWonAt[key] == nil {

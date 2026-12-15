@@ -206,9 +206,10 @@ final class WishingPieceTests: XCTestCase {
     /// Fifty in a thousand of the T4 and T5 leaders' chests, taken from the Rare Egg; every table still adds up to a
     /// thousand. Nothing in an ordinary dungeon's loot, the Explorer Kit or the Shop.
     func testTheOtherSources() {
-        for tier in DungeonTier.allCases {
-            let table = VillainRules.leaderChestTable(tier)
-            XCTAssertEqual(table.reduce(0) { $0 + $1.weight }, 1_000, "\(tier)")
+        for team in VillainTeam.allCases {
+            let tier = team.tier
+            let table = VillainRules.leaderChestTable(team)
+            XCTAssertEqual(table.reduce(0) { $0 + $1.weight }, 1_000, "\(team)")
             let piece = table.first { $0.drop == .items(.wishingPiece, 1) }?.weight
             let rareEgg = table.first { $0.drop == .items(.rareEgg, 1) }?.weight
             switch tier {
