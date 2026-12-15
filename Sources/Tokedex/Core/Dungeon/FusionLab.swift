@@ -51,6 +51,7 @@ struct FusionLab: Sendable {
                 && SpeciesInfo.lineRarity(of: species) != .legendary && SpeciesBattleTable.all[species] != nil
         }.sorted()
         return Dungeon(id: DungeonID(fusionLab: id), tier: .t5, teamSize: 6, rules: [], themeTypes: [.psychic], wild: wild,
-                       bosses: legendaries, unlocks: [.fusionGraduated], region: region, name: name, scene: scene)
+                       bosses: legendaries, unlocks: [.fusionGraduated], region: region,
+                       foeStep: PlaceDifficulty.step(of: DungeonID(fusionLab: id).rawValue), name: name, scene: scene)
     }
 }

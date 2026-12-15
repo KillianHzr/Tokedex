@@ -17,4 +17,11 @@ final class PlaceBalanceTargetTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(result.composer, 0.8, id)
         }
     }
+
+    func testComposeForMeWinsInTheFusionDungeons() {
+        for lab in ["kanto", "unova"] {
+            let result = PlaceBalance.measure(DungeonCatalog.dungeon(DungeonID(fusionLab: lab)), runs: 60)
+            XCTAssertGreaterThanOrEqual(result.composer, 0.8, lab)
+        }
+    }
 }

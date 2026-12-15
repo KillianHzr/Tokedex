@@ -25,4 +25,12 @@ final class PlaceDifficultyTests: XCTestCase {
         XCTAssertEqual(eased.level, 88)
         XCTAssertLessThan(eased.stats.attack, plain.stats.attack)
     }
+
+    func testTheFusionDungeonsReadTheirStepByTheirOwnID() {
+        XCTAssertEqual(PlaceDifficulty.step(of: "kanto"), 0)
+        for lab in DungeonCatalog.fusionLabs {
+            XCTAssertEqual(lab.foeStep, PlaceDifficulty.step(of: lab.id.rawValue), lab.id.rawValue)
+        }
+        XCTAssertTrue(DungeonCatalog.fusionLabs.contains { $0.foeStep != 0 })
+    }
 }

@@ -1,8 +1,9 @@
 import XCTest
 @testable import Tokedex
 
-/// Ticket 16 (Q67): in each v2 place, the share of expeditions won by the team "Compose for me" keeps and by the strongest
-/// team kept as it is, on a synthetic save sized for a player reaching that tier.
+/// Ticket 16 (Q67), and the Fusion Dungeons at ticket 32 (F12): in each v2 place, the share of expeditions won by the
+/// team "Compose for me" keeps and by the strongest team kept as it is, on a synthetic save sized for a player reaching
+/// that tier.
 ///
 ///     PTB_PLACE_SIM=1 [PTB_PLACE_RUNS=200] [PTB_PLACE_TIERS=3,4] [PTB_PLACE_ONLY=id,id] [PTB_PLACE_OUT=<file>] \
 ///         swift test --filter ZZPlaceBalanceSim
@@ -15,7 +16,7 @@ final class ZZPlaceBalanceSim: XCTestCase {
         let tiers = Set((env["PTB_PLACE_TIERS"] ?? "").split(separator: ",").compactMap { Int($0) })
         let only = Set((env["PTB_PLACE_ONLY"] ?? "").split(separator: ",").map(String.init))
         var lines: [String] = []
-        for place in DungeonCatalog.places where (tiers.isEmpty || tiers.contains(place.tier.rawValue))
+        for place in DungeonCatalog.places + DungeonCatalog.fusionLabs where (tiers.isEmpty || tiers.contains(place.tier.rawValue))
             && (only.isEmpty || only.contains(place.id.rawValue)) {
             let result = PlaceBalance.measure(place, runs: runs)
             let line = String(format: "%@\tT%d\t%.1f\t%.1f\t%d", place.id.rawValue, place.tier.rawValue,
