@@ -214,6 +214,15 @@ final class HideoutsByOrganizationTests: XCTestCase {
         }
     }
 
+    func testTheWhatsNewOfTheOpeningAnnouncesTheElevenHideouts() throws {
+        let day = try XCTUnwrap(Changelog.days.first { $0.date == "2027-01-01" })
+        let entry = try XCTUnwrap(day.entries.first { $0.id == "2027-01-01-villain-hideouts" })
+        let texts = AppLanguage.allCases.map { entry.text(L($0)) }
+        XCTAssertEqual(Set(texts).count, AppLanguage.allCases.count)
+        XCTAssertTrue(entry.text(L(.fr)).hasPrefix("Les Teams de méchants passent de cinq à onze"))
+        XCTAssertTrue(entry.text(L(.fr)).contains("revient dans ton Sac"))
+    }
+
     func testNoTwoHideoutsShareANameInAnyLanguage() {
         for language in AppLanguage.allCases {
             let names = VillainTeam.allCases.map(L(language).villainHideoutName)
