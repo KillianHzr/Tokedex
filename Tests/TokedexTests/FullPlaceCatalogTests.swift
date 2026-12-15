@@ -253,6 +253,21 @@ final class FullPlaceCatalogTests: XCTestCase {
         XCTAssertEqual(kanto, kanto.sorted())
     }
 
+    /// A region's folded header counts the places it lists and those won; a hideout comes and goes, so it is not one.
+    func testARegionsHeaderCountsItsPlacesAndThoseWon() throws {
+        let s = try store {
+            $0.dungeons.wins["place.viridianForest"] = 2
+            $0.dungeons.wins["place.mtMoon"] = 1
+            $0.dungeons.stashes = [VillainStash(team: .rocket, items: ["rareCandy": 3])]
+        }
+        let kanto = DungeonCatalog.listed(in: .kanto, store: s)
+        XCTAssertTrue(kanto.contains { $0.villain == .rocket })
+        let progress = DungeonCatalog.progress(in: .kanto, store: s)
+        XCTAssertEqual(progress.won, 2)
+        XCTAssertEqual(progress.listed, kanto.filter { $0.villain == nil }.count)
+        XCTAssertEqual(DungeonCatalog.progress(in: .johto, store: s).won, 0)
+    }
+
     func testTheTabStaysFluentWithItsEntries() throws {
         let s = try store { $0.dungeons.stashes = [] }
         let view = DungeonsView(store: s, nav: PopoverNavigation())

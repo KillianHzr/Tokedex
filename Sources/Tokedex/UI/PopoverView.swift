@@ -129,6 +129,8 @@ final class PopoverNavigation {
     var dungeonTeam: DungeonID?
     /// A dungeon's page (`DungeonDetailScreen`): its odds, bosses and past expeditions. Its team screen opens over it.
     var dungeonDetail: DungeonID?
+    /// The new dungeons' regions opened on the Dungeons tab: all folded when the popover opens.
+    var unfoldedRegions: Set<DungeonRegion> = []
     /// The general team (`MyTeamScreen`) and the type chart (`TypeChartScreen`), from the Dungeons tab.
     var showingMyTeam = false
     var showingTypeChart = false
@@ -240,6 +242,7 @@ final class PopoverNavigation {
         showingOakDetails = false
         dungeonTeam = nil
         dungeonDetail = nil
+        unfoldedRegions = []
         showingMyTeam = false
         showingTypeChart = false
         showingCollectionStats = false

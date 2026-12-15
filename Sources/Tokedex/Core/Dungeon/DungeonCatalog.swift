@@ -521,6 +521,13 @@ enum DungeonCatalog {
         return hideouts + placesByRegion[region, default: []].filter(store.isListed) + labs.filter(store.isListed)
     }
 
+    /// What a region's header counts: the places it lists, hideouts aside, and those won.
+    @MainActor
+    static func progress(in region: DungeonRegion, store: CompanionStore) -> (won: Int, listed: Int) {
+        let places = listed(in: region, store: store).filter { $0.villain == nil }
+        return (places.filter { store.dungeonProgress.wins($0) > 0 }.count, places.count)
+    }
+
     private static let placesByRegion: [DungeonRegion: [DungeonID]] = Dictionary(
         grouping: places.enumerated().sorted { ($0.element.tier, $0.offset) < ($1.element.tier, $1.offset) }.map(\.element),
         by: { $0.region! }).mapValues { $0.map(\.id) }
