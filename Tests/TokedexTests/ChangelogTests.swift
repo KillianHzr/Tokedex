@@ -33,6 +33,16 @@ final class ChangelogTests: XCTestCase {
         }
     }
 
+    /// The closing entry carries the date of `DungeonCatalog.legacyClosing`, so a new date cannot leave the old one in it.
+    func testTheClosingEntryCarriesTheClosingDate() throws {
+        let entry = try XCTUnwrap(Changelog.entries.first { $0.id.hasSuffix("-legacy-dungeons-closing") })
+        for language in AppLanguage.allCases {
+            let l = L(language)
+            XCTAssertFalse(l.legacyClosingDate.isEmpty, "\(language)")
+            XCTAssertTrue(entry.text(l).contains(l.legacyClosingDate), "\(language): \(entry.text(l))")
+        }
+    }
+
     /// Every entry has its own id, unique, its day first: what a player has seen is kept by it.
     func testEveryEntryHasItsOwnID() {
         let ids = Changelog.entries.map(\.id)

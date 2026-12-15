@@ -66,6 +66,57 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-13", entries: [
+            .new("2026-12-13-dungeons-by-region", { $0.t(
+                "새 던전이 열렸어요. 게임 속 장소들을 관동부터 팔데아까지 지역별로 모았어요. 지역마다 난이도 단계가 따로 있어요. 첫 단계는 졸업한 포켓몬 6마리가 있으면 열리고, 다음 단계는 앞 단계의 모든 장소를 이기면 열려요. 닫힌 장소는 무엇이 열어 주는지 알려 줘요.",
+                "The new dungeons are here: places from the games, grouped by region from Kanto to Paldea. Each region has its own ladder of tiers. The first opens once you have 6 graduated Pokémon, and each next one when you have won every place of the tier before. A closed place tells you what will open it.",
+                "新しいダンジョンが登場しました。ゲームに出てくる場所を、カントーからパルデアまで地方ごとにまとめています。段階は地方ごとに別々で、最初の段階は卒業したポケモンが6匹いれば開き、次の段階は前の段階のすべての場所に勝つと開きます。閉じている場所は、何で開くかを教えてくれます。",
+                "Ya están las nuevas mazmorras: lugares de los juegos, agrupados por región de Kanto a Paldea. Cada región tiene su propia escalera de niveles. El primero se abre con 6 Pokémon graduados, y cada siguiente cuando has ganado todos los lugares del nivel anterior. Un lugar cerrado te dice qué lo abrirá.",
+                "Les nouveaux donjons sont là : des lieux des jeux, rangés par région de Kanto à Paldea. Chaque région a sa propre échelle de paliers. Le premier s'ouvre avec 6 Pokémon diplômés, et chaque suivant quand tu as gagné tous les lieux du palier d'avant. Un lieu fermé te dit ce qui l'ouvrira.",
+                "As novas masmorras chegaram: lugares dos jogos, agrupados por região, de Kanto a Paldea. Cada região tem a sua própria escada de níveis. O primeiro abre com 6 Pokémon formados, e cada seguinte quando você venceu todos os lugares do nível anterior. Um lugar fechado diz o que vai abri-lo.",
+                "Die neuen Dungeons sind da: Orte aus den Spielen, nach Region von Kanto bis Paldea geordnet. Jede Region hat ihre eigene Stufenleiter. Die erste öffnet sich mit 6 verabschiedeten Pokémon, jede weitere, wenn du alle Orte der Stufe davor gewonnen hast. Ein geschlossener Ort sagt dir, was ihn öffnet.",
+                "Новые подземелья здесь: места из игр, сгруппированные по регионам от Канто до Палдеи. У каждого региона своя лестница ступеней. Первая открывается, когда у вас есть 6 выпущенных покемонов, каждая следующая, когда вы выиграли все места предыдущей ступени. Закрытое место подскажет, что его откроет.") }),
+            .new("2026-12-13-dungeon-places-rules", { l in
+                let map = l.itemName(.treasureMap)
+                return l.t("장소마다 규칙이 있어요. 어떤 보스는 다른 포켓몬을 먼저 이겨야 나타나요. 비밀 보스가 마지막 보스 대신 나올 수 있고, 몇몇 장소는 가는 길 중간에 중간 보스가 있어요. 숨겨진 장소는 가방에 \(KoreanParticle.subject.attach(to: map)) 있을 때만 보여요. 상대는 타입을 따져 보게 만들고, 안농은 아직 없는 모양으로 나와요.",
+                           "Places have their own rules. Some bosses only show up once you have beaten other Pokémon. A secret boss can come out in place of the final boss, and a few places have a middle boss halfway through. Hidden places only show up with a \(map) in your Bag. Foes make your types count, and Unown come in the forms you do not have yet.",
+                           "場所ごとにルールがあります。ほかのポケモンを先に倒さないと現れないボスがいます。ひみつのボスが最後のボスの代わりに出ることがあり、道の途中に中ボスがいる場所もあります。かくされた場所は、バッグに\(map)があるときだけ見えます。相手はタイプを考えさせ、アンノーンはまだ持っていないすがたで出てきます。",
+                           "Cada lugar tiene sus reglas. Algunos jefes solo aparecen cuando has vencido a otros Pokémon. Un jefe secreto puede salir en lugar del jefe final, y unos pocos lugares tienen un jefe intermedio a mitad de camino. Los lugares ocultos solo aparecen con un \(map) en la Bolsa. Los rivales hacen que cuenten tus tipos, y los Unown salen en las formas que aún no tienes.",
+                           "Les lieux ont leurs règles. Certains boss ne se montrent qu'après avoir battu d'autres Pokémon. Un boss secret peut sortir à la place du boss final, et quelques lieux ont un boss intermédiaire à mi-parcours. Les lieux cachés n'apparaissent qu'avec une \(map) dans le Sac. Les adversaires font compter les types, et les Zarbi sortent dans les formes que tu n'as pas encore.",
+                           "Cada lugar tem suas regras. Alguns chefes só aparecem depois que você vence outros Pokémon. Um chefe secreto pode surgir no lugar do chefe final, e alguns lugares têm um chefe intermediário no meio do caminho. Os lugares escondidos só aparecem com um \(map) na Bolsa. Os adversários fazem os tipos contarem, e os Unown surgem nas formas que você ainda não tem.",
+                           "Jeder Ort hat seine eigenen Regeln. Manche Bosse zeigen sich erst, nachdem du andere Pokémon besiegt hast. Ein geheimer Boss kann anstelle des letzten Bosses auftauchen, und ein paar Orte haben auf halbem Weg einen Zwischenboss. Versteckte Orte erscheinen nur mit einer \(map) im Beutel. Die Gegner lassen deine Typen zählen, und Icognito kommen in den Formen, die du noch nicht hast.",
+                           "У каждого места свои правила. Некоторые боссы появляются, только когда вы победили других покемонов. Секретный босс может выйти вместо последнего, а в нескольких местах на полпути ждёт промежуточный босс. Скрытые места видны, только если в сумке есть \(map). Противники заставляют считаться с типами, а Аноуны выходят в формах, которых у вас ещё нет.")
+            }),
+            .new("2026-12-13-region-medals", { $0.t(
+                "지역마다 메달이 하나씩 생겼어요. 그 지역 장소의 보스를 쓰러뜨려 모아요. 오박사도 이제 새 던전의 장소를 추천해요.",
+                "Each region now has a medal, earned by beating the bosses of its places. Prof. Oak now also advises you on the places of the new dungeons.",
+                "地方ごとにメダルが1つできました。その地方の場所のボスを倒して集めます。オーキド博士も、新しいダンジョンの場所をすすめてくれるようになりました。",
+                "Cada región tiene ahora una medalla, que se gana venciendo a los jefes de sus lugares. El Profesor Oak también te aconseja ya los lugares de las nuevas mazmorras.",
+                "Chaque région a maintenant une médaille, qui se gagne en battant les boss de ses lieux. Le Prof. Chen te conseille aussi les lieux des nouveaux donjons.",
+                "Cada região agora tem uma medalha, ganha vencendo os chefes dos seus lugares. O Prof. Carvalho também aconselha os lugares das novas masmorras.",
+                "Jede Region hat jetzt eine Medaille, die du verdienst, indem du die Bosse ihrer Orte besiegst. Auch Prof. Eich berät dich jetzt zu den Orten der neuen Dungeons.",
+                "У каждого региона теперь есть медаль, её получают за победу над боссами его мест. Профессор Оук теперь советует и места новых подземелий.") }),
+            .new("2026-12-13-legacy-dungeons-toggle", { $0.t(
+                "이전 던전도 계속 할 수 있어요. 던전 탭 맨 위에서 고르면 돼요. 새 던전으로 넘어가면 돌아올 수 없지만, 거기서 얻은 것은 그대로 남고, 아직 받지 않은 이전 던전의 메달 보상은 가방에 들어와요.",
+                "The Legacy Dungeons stay playable: pick from the top of the Dungeons tab. Moving to the new dungeons is final, but everything you won stays yours, and the medals of the Legacy Dungeons you earned but had not claimed are paid out to your Bag.",
+                "旧ダンジョンもそのまま遊べます。ダンジョンタブの一番上で選びます。新しいダンジョンに移ると戻れませんが、手に入れたものはそのまま残り、まだ受け取っていない旧ダンジョンのメダルの報酬はバッグに届きます。",
+                "Las mazmorras antiguas siguen jugables: elige arriba en la pestaña Mazmorras. Pasar a las nuevas mazmorras no tiene vuelta atrás, pero todo lo que ganaste sigue siendo tuyo, y las medallas de las mazmorras antiguas que ganaste sin reclamar se abonan en tu Bolsa.",
+                "Les anciens donjons restent jouables : on choisit en haut de l'onglet Donjons. Passer aux nouveaux donjons est sans retour, mais tout ce que tu as gagné reste à toi, et les médailles des anciens donjons gagnées mais pas encore réclamées sont versées au Sac.",
+                "As masmorras antigas continuam jogáveis: escolha no alto da aba Masmorras. Passar para as novas masmorras não tem volta, mas tudo o que você ganhou continua seu, e as medalhas das masmorras antigas ganhas e ainda não resgatadas são pagas na sua Bolsa.",
+                "Die alten Dungeons bleiben spielbar: Du wählst oben im Dungeons-Tab. Der Wechsel zu den neuen Dungeons ist endgültig, aber alles, was du gewonnen hast, bleibt dir, und die verdienten, aber noch nicht abgeholten Medaillen der alten Dungeons werden in deinen Beutel gezahlt.",
+                "Старые подземелья остаются доступными: выбор в верхней части вкладки подземелий. Переход к новым подземельям необратим, но всё, что вы выиграли, остаётся у вас, а заработанные и ещё не полученные медали старых подземелий выплачиваются в сумку.") }),
+            .new("2026-12-13-legacy-dungeons-closing", { l in
+                let d = l.legacyClosingDate
+                return l.t("이전 던전은 \(d)에 닫혀요. 그날 모두 새 던전으로 넘어가요. 진행 중인 탐험은 끝까지 할 수 있어요.",
+                           "The Legacy Dungeons close on \(d). That day everyone moves to the new dungeons. An expedition under way is finished first.",
+                           "旧ダンジョンは\(d)に閉鎖されます。その日にみんな新しいダンジョンに移ります。進行中の探検は最後まで続けられます。",
+                           "Las mazmorras antiguas cierran el \(d). Ese día todo el mundo pasa a las nuevas mazmorras. Una expedición en curso se termina antes.",
+                           "Les anciens donjons ferment le \(d). Ce jour-là, tout le monde passe aux nouveaux donjons. Une expédition en cours se termine d'abord.",
+                           "As masmorras antigas fecham em \(d). Nesse dia todos passam para as novas masmorras. Uma expedição em andamento termina antes.",
+                           "Die alten Dungeons schließen am \(d). An diesem Tag wechseln alle zu den neuen Dungeons. Eine laufende Expedition wird vorher beendet.",
+                           "Старые подземелья закроются \(d). В этот день все переходят к новым подземельям. Идущая экспедиция сначала завершается.")
+            }),
+        ]),
         ChangelogDay(date: "2026-12-10", entries: [
             .improved("2026-12-10-fusion-page-tabs", { $0.t(
                 "퓨전 페이지에도 포켓몬처럼 탭이 생겼어요. 개체별 IV·특성·육성 기록, 던전 기술, 가능한 특성, 두 포켓몬의 모든 기술을 볼 수 있고, 던전에서도 그 기술을 고를 수 있어요.",

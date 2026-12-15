@@ -215,7 +215,7 @@ extension L {
     }
 
     /// The closing date in the language's own format.
-    private var legacyClosingDate: String {
+    var legacyClosingDate: String {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .current
         guard let date = calendar.date(from: DungeonCatalog.legacyClosing) else { return "" }
