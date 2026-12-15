@@ -37,7 +37,8 @@ final class LegacyCatalogTests: XCTestCase {
         XCTAssertEqual(DungeonMedals.dungeons(.t4), [.seafoamIslands, .ceruleanCave, .mtCoronet])
         XCTAssertEqual(DungeonMedals.dungeons(.t5), [.hallOfOrigin])
         XCTAssertEqual(DungeonCatalog.legacy.count, 13)
-        XCTAssertEqual(DungeonCatalog.legacy.map(\.id) + DungeonCatalog.shared.map(\.id) + DungeonCatalog.places.map(\.id),
+        XCTAssertEqual(DungeonCatalog.legacy.map(\.id) + DungeonCatalog.shared.map(\.id) + DungeonCatalog.places.map(\.id)
+                       + DungeonCatalog.fusionLabs.map(\.id),
                        DungeonID.allCases)
         XCTAssertEqual(DungeonCatalog.all.map(\.id), DungeonID.allCases)
     }
