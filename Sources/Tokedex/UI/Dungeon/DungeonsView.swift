@@ -581,8 +581,8 @@ extension CompanionStore {
     }
 }
 
-/// The toggle of the Legacy Dungeons (Q4): on while the player is on them, turned off after a confirmation that has no way
-/// back (Q6, Q14); held while an expedition runs in one (Q7).
+/// The toggle to the new dungeons (Q4, turned around by Dylan on 2026-12-15): off while the player is on the Legacy
+/// Dungeons, on while the confirmation that has no way back is open (Q6, Q14); held while an expedition runs in one (Q7).
 @MainActor
 struct LegacyToggleCard: View {
     let store: CompanionStore
@@ -591,7 +591,7 @@ struct LegacyToggleCard: View {
     var body: some View {
         let l = store.l
         VStack(alignment: .leading, spacing: 6) {
-            Toggle(l.legacyDungeonsName, isOn: Binding(get: { true }, set: { _ in confirming = true }))
+            Toggle(l.newDungeonsName, isOn: $confirming)
                 .toggleStyle(.switch).font(.callout.weight(.semibold))
                 .disabled(!store.canLeaveLegacy)
             Text(store.canLeaveLegacy ? l.legacyClosesOn : l.finishYourExpeditionFirst)

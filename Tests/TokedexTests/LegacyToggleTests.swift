@@ -162,13 +162,13 @@ final class LegacyToggleTests: XCTestCase {
     func testEveryNewTextIsInEveryLanguage() {
         for language in AppLanguage.allCases {
             let l = L(language)
-            let texts = [l.legacyDungeonsName, l.leaveLegacyTitle, l.leaveLegacyBody, l.leaveLegacyConfirm,
+            let texts = [l.newDungeonsName, l.leaveLegacyTitle, l.leaveLegacyBody, l.leaveLegacyConfirm,
                          l.legacyClosesOn, l.finishYourExpeditionFirst] + DungeonRegion.allCases.map(l.regionName)
             for text in texts { XCTAssertFalse(text.isEmpty, "\(language)") }
-            XCTAssertNotEqual(l.legacyDungeonsName, l.dungeonsTab, "\(language)")
+            XCTAssertNotEqual(l.newDungeonsName, l.dungeonsTab, "\(language)")
         }
         let fr = L(.fr)
-        XCTAssertEqual(fr.legacyDungeonsName, "Anciens donjons")
+        XCTAssertEqual(fr.newDungeonsName, "Nouveaux donjons")
         XCTAssertEqual(fr.dungeonsTab, "Donjons")
         XCTAssertEqual(fr.leaveLegacyTitle, "Passer aux nouveaux donjons ?")
         XCTAssertTrue(fr.leaveLegacyBody.hasPrefix("Tu ne pourras plus revenir aux anciens donjons. Tout ce que tu y as gagné reste à toi : Pokémon, formes de combat, œufs, objets et Clés. Ils ferment de toute façon le "))

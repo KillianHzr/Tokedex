@@ -208,10 +208,10 @@ extension L {
         t("던전", "Dungeons", "ダンジョン", "Mazmorras", "Donjons", "Masmorras", "Dungeons", "Подземелья")
     }
 
-    /// The name of the catalog the new dungeons replace (Q12); the new one is `dungeonsTab`.
-    var legacyDungeonsName: String {
-        t("이전 던전", "Legacy Dungeons", "旧ダンジョン", "Mazmorras antiguas", "Anciens donjons", "Masmorras antigas",
-          "Alte Dungeons", "Старые подземелья")
+    /// The toggle that moves a player off the Legacy Dungeons (Dylan, 2026-12-15); the new catalog is `dungeonsTab`.
+    var newDungeonsName: String {
+        t("새 던전", "New Dungeons", "新しいダンジョン", "Nuevas mazmorras", "Nouveaux donjons", "Novas masmorras",
+          "Neue Dungeons", "Новые подземелья")
     }
 
     /// The closing date in the language's own format.
