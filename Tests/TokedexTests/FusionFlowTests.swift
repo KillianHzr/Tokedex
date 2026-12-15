@@ -295,6 +295,7 @@ final class FusionFlowTests: XCTestCase {
         }
         XCTAssertTrue(s.useFusionEgg(.uncommonFusionEgg))
         XCTAssertEqual(s.eggKind, .fusion(.tier(.uncommon)))
+        XCTAssertEqual(s.incubatingEggName, s.l.itemName(.uncommonFusionEgg), "named as its Bag item")
         XCTAssertEqual(try store(edit: charmanderEgg).eggKind, .fusion(.standard))
     }
 

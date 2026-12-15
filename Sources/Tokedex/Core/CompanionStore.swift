@@ -3145,8 +3145,7 @@ final class CompanionStore {
     /// A save that pre-rolled Arceus before it became the Hall of Origin's alone rolls again (R13), unless the egg is
     /// that boss's.
     private func dropDungeonOnlyPreRoll() {
-        guard let pending = state.pendingHatchID, hatchDraw.dungeonOnly.contains(pending), state.eggFromDungeon == nil,
-              state.eggSpliced == nil
+        guard let pending = state.pendingHatchID, hatchDraw.dungeonOnly.contains(pending), state.eggFromDungeon == nil
         else { return }
         state.pendingHatchID = nil
         state.pendingForm = nil

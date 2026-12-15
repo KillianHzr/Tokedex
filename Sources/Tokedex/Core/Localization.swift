@@ -4115,7 +4115,7 @@ struct L {
     /// 2026-12-15).
     var splicedEggHint: String {
         t("안에 든 퓨전은 부화할 때까지 비밀이에요.", "The fusion inside stays a surprise until it hatches.",
-          "中のフュージョンは、孵るまでのお楽しみです。", "La fusión de dentro es una sorpresa hasta que eclosione.",
+          "中のフュージョンは、孵るまでのお楽しみです。", "La fusión que lleva dentro es una sorpresa hasta que eclosione.",
           "La fusion à l'intérieur reste une surprise jusqu'à l'éclosion.", "A fusão lá dentro é uma surpresa até o ovo chocar.",
           "Die Fusion darin bleibt bis zum Schlüpfen eine Überraschung.", "Слияние внутри останется сюрпризом, пока яйцо не вылупится.")
     }

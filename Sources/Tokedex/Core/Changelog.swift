@@ -67,6 +67,17 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-15", entries: [
+            .fixed("2026-12-15-fusion-egg-name") { l in
+                let egg = l.itemName(.rareFusionEgg)
+                return l.t("부화 중인 퓨전 알이 가방에서의 이름 그대로 표시돼요. 예: \(egg).",
+                           "An incubating fusion egg is now named as in the Bag, for example: \(egg).",
+                           "温めているフュージョンのタマゴが、バッグと同じ名前で表示されます。例：\(egg)。",
+                           "Un huevo de fusión en incubación se llama ahora como en la Bolsa, por ejemplo: \(egg).",
+                           "Un œuf de fusion en incubation porte maintenant le nom qu'il a dans le Sac, par exemple : \(egg).",
+                           "Um ovo de fusão sendo chocado agora tem o mesmo nome da Bolsa, por exemplo: \(egg).",
+                           "Ein Fusions-Ei, das gerade ausgebrütet wird, heißt jetzt wie im Beutel, zum Beispiel: \(egg).",
+                           "Инкубируемое яйцо слияния теперь называется так же, как в сумке, например: \(egg).")
+            },
             .improved("2026-12-15-fusion-egg-looks") { l in
                 let a = l.itemName(.uncommonFusionEgg), b = l.itemName(.rareFusionEgg), c = l.itemName(.legendaryFusionEgg)
                 return l.t("\(a), \(b), \(c): 왼쪽 절반이 이제 해당 등급 알의 모습이에요.",
