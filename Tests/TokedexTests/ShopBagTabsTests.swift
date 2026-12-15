@@ -22,10 +22,11 @@ final class ShopBagTabsTests: XCTestCase {
                               fileURL: url, rng: SeededRNG(seed: 1), difficulty: 1)
     }
 
-    /// Exactly four tabs. The raising one holds the candies, every egg and stone and the Mint; the dungeons' one every
-    /// dungeon item but the Mint; what is kept for good goes to the artifacts, beside the other charms.
+    /// Exactly five tabs. The raising one holds the candies, every egg and stone and the Mint; the fusions' one every
+    /// fusion item; the dungeons' one every dungeon item but the Mint; what is kept for good goes to the artifacts,
+    /// beside the other charms.
     func testTheBagSplitsTheRaisingFromTheDungeons() {
-        XCTAssertEqual(BagView.Section.allCases, [.raising, .dungeons, .badges, .artifacts])
+        XCTAssertEqual(BagView.Section.allCases, [.raising, .fusions, .dungeons, .badges, .artifacts])
         var raising: [ItemKind] = [.rareCandy, .mint, .pokemonEgg, .uncommonEgg, .rareEgg, .legendaryEgg,
                                    .fossilEgg, .typeNullEgg, .birthdayEgg]
         raising += EventEgg.allCases.map(\.item) + ItemKind.allCases.filter { $0.stoneType != nil }
@@ -46,7 +47,7 @@ final class ShopBagTabsTests: XCTestCase {
     }
 
     /// The Shop: its three eggs in the first tab, the Rare Candy, the Mint and the Shiny Charm in the raising one under
-    /// their own titles, the two balls in the dungeons' one.
+    /// their own titles, the two balls in the dungeons' one; the fusion items in theirs once fusions are open (not here).
     func testTheShopTabs() {
         let s = store(used: 10_000_000_000)
         let tabs = s.shopTabs
@@ -60,21 +61,26 @@ final class ShopBagTabsTests: XCTestCase {
         XCTAssertEqual(CompanionStore.ShopTab.allCases.filter(\.namesItsSections), [.raising])
     }
 
-    /// The tabs' titles fit their segments in every language: the Bag's four with two-digit counts across the tab, the
-    /// Shop's three beside the scroller's lane.
+    /// The tabs' titles fit their segments in every language: the Bag's up to four with two-digit counts, its five without,
+    /// the Shop's four beside the scroller's lane.
     func testTheTabTitlesFitTheirSegmentsInEveryLanguage() {
         let font = PillPicker<BagView.Section>.labelFont
         let scale = PillPicker<BagView.Section>.minimumLabelScale
+        // Up to four tabs show a two-digit count beside the title, five (the fusions' included) the titles alone.
         let bagWidth = PillPicker<BagView.Section>.labelWidth(count: 4, in: PopoverMetrics.contentWidth)
+        let bagWidthFive = PillPicker<BagView.Section>.labelWidth(count: BagView.Section.allCases.count,
+                                                                  in: PopoverMetrics.contentWidth)
+        XCTAssertTrue(BagView.showsCounts(tabs: 4))
+        XCTAssertFalse(BagView.showsCounts(tabs: BagView.Section.allCases.count))
         let shopWidth = PillPicker<CompanionStore.ShopTab>.labelWidth(
-            count: 3, in: PopoverMetrics.contentWidth - PopoverMetrics.scrollerInset)
+            count: CompanionStore.ShopTab.allCases.count, in: PopoverMetrics.contentWidth - PopoverMetrics.scrollerInset)
         for language in AppLanguage.allCases {
             let l = L(language)
-            let bag = [l.raisingTab, l.dungeonsTab, l.collectorGroupTitle(.gymBadges),
-                       l.collectorGroupTitle(.legendaryArtifacts)].map { "\($0) 88" }
-            for title in bag {
+            let names = [l.raisingTab, l.fusionsTab, l.dungeonsTab, l.collectorGroupTitle(.gymBadges),
+                         l.collectorGroupTitle(.legendaryArtifacts)]
+            for (title, room) in names.map({ ("\($0) 88", bagWidth) }) + names.map({ ($0, bagWidthFive) }) {
                 let width = (title as NSString).size(withAttributes: [.font: font]).width
-                XCTAssertLessThanOrEqual(width * scale, bagWidth, "\(language): \"\(title)\" is \(width) pt")
+                XCTAssertLessThanOrEqual(width * scale, room, "\(language): \"\(title)\" is \(width) pt")
             }
             for tab in CompanionStore.ShopTab.allCases {
                 let title = l.shopTab(tab)

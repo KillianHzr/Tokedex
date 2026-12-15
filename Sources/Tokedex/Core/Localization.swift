@@ -1877,7 +1877,7 @@ struct L {
 
     /// Rare Candy batch preview, including carryover and graduation waste.
     var candyGraduates: String {
-        t("이 포켓몬은 졸업할 것으로 예상돼요.", "Expected to graduate.", "卒業する見込みです。",
+        t("졸업할 것으로 예상돼요.", "Expected to graduate.", "卒業する見込みです。",
           "Se espera que se gradúe.", "Devrait terminer sa croissance.",
           "Deve se formar.", "Schließt voraussichtlich sein Training ab.", "Ожидается выпуск.")
     }
@@ -3766,6 +3766,7 @@ struct L {
                          "Для выращиваемого покемона")
         case .graduated: shopGraduatedSection
         case .dungeons: dungeonsTab
+        case .fusions: fusionsTab
         case .keptForGood: t("영구 아이템", "Kept for good", "ずっと使えるどうぐ", "Para siempre", "Objets permanents",
                              "Para sempre", "Dauerhaft", "Навсегда")
         }

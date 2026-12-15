@@ -77,14 +77,14 @@ extension L {
     }
 
     var showcaseItems: String {
-        let (a, b, c) = (itemName(.superSplicers), itemName(.dnaReverser), itemName(.fusionCandy))
-        return t("상점의 새 아이템: \(a), \(b), \(c), 퓨전 알.", "New in the Shop: \(a), \(b), \(c) and fusion eggs.",
-                 "ショップに新アイテム：\(a)、\(b)、\(c)、フュージョンのタマゴ。",
-                 "Nuevo en la tienda: \(a), \(b), \(c) y huevos de fusión.",
-                 "Nouveau à la Boutique : \(a), \(b), \(c) et œufs de fusion.",
-                 "Novo na loja: \(a), \(b), \(c) e ovos de fusão.",
-                 "Neu im Shop: \(a), \(b), \(c) und Fusions-Eier.",
-                 "Новое в магазине: \(a), \(b), \(c) и яйца слияния.")
+        let (b, c) = (itemName(.dnaReverser), itemName(.fusionCandy))
+        return t("상점의 새 아이템: \(b), \(c), 퓨전 알.", "New in the Shop: \(b), \(c) and fusion eggs.",
+                 "ショップに新アイテム：\(b)、\(c)、フュージョンのタマゴ。",
+                 "Nuevo en la tienda: \(b), \(c) y huevos de fusión.",
+                 "Nouveau à la Boutique : \(b), \(c) et œufs de fusion.",
+                 "Novo na loja: \(b), \(c) e ovos de fusão.",
+                 "Neu im Shop: \(b), \(c) und Fusions-Eier.",
+                 "Новое в магазине: \(b), \(c) и яйца слияния.")
     }
 
     var showcaseArtifacts: String {

@@ -66,6 +66,50 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-15", entries: [
+            .improved("2026-12-15-secret-boss-pool") { l in
+                l.t("비밀 보스를 만났는데 잡지 못하면, 그 던전의 보스 목록에 들어가 다른 보스와 똑같은 확률로 다시 나타나요.",
+                    "A secret boss you met but did not catch now joins its dungeon's bosses and comes back with the same chance as each of them.",
+                    "出会ったのに捕まえられなかったひみつのボスは、そのダンジョンのボスの仲間入りをし、ほかのボスと同じ確率で再び現れます。",
+                    "Un jefe secreto que encontraste y no capturaste ahora se une a los jefes de su mazmorra y vuelve con la misma probabilidad que cada uno de ellos.",
+                    "Un boss secret rencontré mais pas capturé rejoint maintenant les boss de son donjon et revient avec les mêmes chances que chacun d'eux.",
+                    "Um chefe secreto que você encontrou e não capturou agora se junta aos chefes da masmorra e volta com a mesma chance que cada um deles.",
+                    "Ein geheimer Boss, dem du begegnet bist und den du nicht gefangen hast, gehört jetzt zu den Bossen seines Dungeons und kehrt mit derselben Chance wieder wie jeder von ihnen.",
+                    "Тайный босс, которого вы встретили, но не поймали, теперь входит в число боссов своего подземелья и возвращается с тем же шансом, что и каждый из них.")
+            },
+            .fixed("2026-12-15-fusion-new-badge") { l in
+                l.t("처음 얻은 퓨전을 홈에서 더 이상 100% 중복이라고 표시하지 않아요.",
+                    "Home no longer shows a fusion you got for the first time as a 100% duplicate.",
+                    "初めて手に入れたフュージョンを、ホームが100%ダブりと表示しなくなりました。",
+                    "Inicio ya no muestra como 100 % repetida una fusión que consigues por primera vez.",
+                    "L'accueil n'affiche plus comme 100 % doublon une fusion obtenue pour la première fois.",
+                    "A tela inicial deixou de mostrar como 100% repetida uma fusão obtida pela primeira vez.",
+                    "Der Startbildschirm zeigt eine erstmals erhaltene Fusion nicht mehr als 100 % doppelt an.",
+                    "Главный экран больше не показывает слияние, полученное впервые, как 100% дубликат.")
+            },
+            .improved("2026-12-15-super-splicers-price") { l in
+                let item = l.itemName(.superSplicers), lab = l.dungeonName(.cinnabarLab)
+                return l.t("\(item): 이제 상점에서 팔지 않고 \(lab) 던전에서만 나와요. 이 아이템으로 퓨전을 고르려면 토큰이 들고, 희귀한 퓨전일수록 더 많이, 전설 퓨전이 가장 많이 들어요.",
+                           "\(item): no longer sold in the Shop, found only in the \(lab) dungeon. Choosing a fusion with this item now costs tokens, more for a rarer fusion and the most for a legendary one.",
+                           "\(item)：ショップでは売らなくなり、\(lab)のダンジョンでだけ見つかります。このアイテムでフュージョンを選ぶにはトークンが必要で、希少なフュージョンほど多く、伝説のフュージョンが最大です。",
+                           "\(item): ya no se vende en la tienda, solo se encuentra en la mazmorra \(lab). Elegir una fusión con este objeto ahora cuesta tokens: más cuanto más rara es la fusión, y el máximo para una legendaria.",
+                           "\(item) : il ne se vend plus à la Boutique, on ne le trouve que dans le donjon \(lab). Choisir une fusion avec cet objet coûte maintenant des tokens, d'autant plus que la fusion est rare, et au plus haut pour une légendaire.",
+                           "\(item): deixou de ser vendido na loja, só se encontra na masmorra \(lab). Escolher uma fusão com este item agora custa tokens: mais quanto mais rara a fusão, e o máximo para uma lendária.",
+                           "\(item): wird nicht mehr im Shop verkauft, sondern nur noch im Dungeon \(lab) gefunden. Eine Fusion mit diesem Item zu wählen kostet jetzt Tokens: mehr bei seltenerer Fusion, am meisten bei einer legendären.",
+                           "\(item): больше не продаются в магазине, их можно найти только в подземелье \(lab). Выбор слияния с этим предметом теперь стоит токенов: чем реже слияние, тем дороже, дороже всего легендарное.")
+            },
+            .improved("2026-12-15-fusion-candies") { l in
+                let candy = l.itemName(.fusionCandy), tab = l.fusionsTab
+                return l.t("\(KoreanParticle.subject.attach(to: candy)) 이제 한 번에 여러 개 쓰여요. 퓨전이 졸업할 만큼만 쓰고, 졸업 때 버려지는 경험치는 사탕 부스러기가 돼요(100개면 \(candy) 1개). 가방과 상점에 \(tab) 탭이 따로 생겼어요.",
+                           "The \(candy) now works in batches: only as many as the fusion needs to graduate are spent, and the EXP thrown away at graduation leaves crumbs (100 make one \(candy)). The Bag and the Shop have a \(tab) tab of their own.",
+                           "\(candy)がまとめて使えるようになりました。フュージョンが卒業するのに必要な分だけ使い、卒業で捨てられる経験値はアメのかけらになります（100個で\(candy)1個）。バッグとショップに専用の\(tab)タブもできました。",
+                           "El \(candy) ahora se usa por lotes: solo se gastan los que la fusión necesita para graduarse, y la EXP que se pierde al graduarse deja migajas (100 hacen un \(candy)). La bolsa y la tienda tienen su propia pestaña \(tab).",
+                           "Le \(candy) s'utilise maintenant par lots : seuls ceux dont la fusion a besoin pour se diplômer sont dépensés, et l'XP perdue au diplôme laisse des miettes (100 miettes font un \(candy)). Le Sac et la Boutique ont leur propre onglet \(tab).",
+                           "O \(candy) agora é usado em lotes: só se gastam os que a fusão precisa para se formar, e a EXP descartada na formatura deixa migalhas (100 migalhas fazem um \(candy)). A bolsa e a loja têm uma aba \(tab) própria.",
+                           "Das \(candy) wirkt jetzt in Stapeln: Es werden nur so viele verbraucht, wie die Fusion zum Abschluss braucht, und die beim Abschluss verfallenden EP hinterlassen Krümel (100 Krümel ergeben ein \(candy)). Beutel und Shop haben einen eigenen Tab \(tab).",
+                           "\(candy) теперь действует пачками: тратится только столько, сколько нужно слиянию для выпуска, а сгоревший при выпуске опыт оставляет крошки (за 100 крошек выдаётся \(candy)). В сумке и магазине появилась отдельная вкладка \(tab).")
+            },
+        ]),
         ChangelogDay(date: "2026-12-10", entries: [
             .improved("2026-12-10-fusion-page-tabs", { $0.t(
                 "퓨전 페이지에도 포켓몬처럼 탭이 생겼어요. 개체별 IV·특성·육성 기록, 던전 기술, 가능한 특성, 두 포켓몬의 모든 기술을 볼 수 있고, 던전에서도 그 기술을 고를 수 있어요.",

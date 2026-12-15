@@ -12,11 +12,13 @@ struct BagView: View {
 
     /// The Bag's tabs, as the Achievements': the raising (the candies, every egg and stone, the Mint), the dungeons'
     /// items, gym badges, artifacts, with what is kept for good beside the other charms. The 18 badges used to fill the
-    /// list and hide the other items; the dungeons' items had their own section of a single Items tab until #183.
+    /// list and hide the other items; the dungeons' items had their own section of a single Items tab until #183. The
+    /// fusions' items (eggs, Splicers, Reverser, Candy) have a tab of their own, as in the Shop.
     enum Section: CaseIterable, Hashable {
-        case raising, dungeons, badges, artifacts
+        case raising, fusions, dungeons, badges, artifacts
 
         static func of(_ kind: ItemKind) -> Section {
+            if kind.isFusionItem { return .fusions }
             // An egg is an item to use, whatever achievement gave it (the Legendary Egg, Type: Null's).
             let section = CompanionStore.bagSection(of: kind)
             if section == .eggs { return .raising }
@@ -32,6 +34,9 @@ struct BagView: View {
             }
         }
     }
+
+    /// Five tabs share the row too narrowly for the counts beside their titles (`ShopBagTabsTests`).
+    static func showsCounts(tabs: Int) -> Bool { tabs < 5 }
 
     var body: some View {
         content.task { await store.loadHatchIndex() }
@@ -61,7 +66,8 @@ struct BagView: View {
                 if sections.count > 1 {
                     PillPicker(selection: Binding(get: { current }, set: { nav.bagSection = $0 }),
                                options: sections.map { s in
-                                   (s, "\(title(s)) \(owned.filter { Section.of($0.kind) == s }.count + (s == .raising ? specialEggs : 0))")
+                                   let count = owned.filter { Section.of($0.kind) == s }.count + (s == .raising ? specialEggs : 0)
+                                   return (s, Self.showsCounts(tabs: sections.count) ? "\(title(s)) \(count)" : title(s))
                                })
                 }
                 if current == .raising {
@@ -138,6 +144,7 @@ struct BagView: View {
     private func title(_ section: Section) -> String {
         switch section {
         case .raising: return store.l.raisingTab
+        case .fusions: return store.l.fusionsTab
         case .dungeons: return store.l.dungeonsTab
         case .badges: return store.l.collectorGroupTitle(.gymBadges)
         case .artifacts: return store.l.collectorGroupTitle(.legendaryArtifacts)
@@ -202,7 +209,26 @@ private struct ItemCard: View {
     @State private var confirming = false
     @State private var candyCount = 1
 
-    private var selectedCandyCount: Int { min(candyCount, max(1, store.maxRareCandyUseCount)) }
+    /// How many of this candy the Stepper can take: the Rare Candy's or the Fusion Candy's count.
+    private var maxCandyCount: Int { kind == .fusionCandy ? store.maxFusionCandyUseCount : store.maxRareCandyUseCount }
+    private var isCandy: Bool { kind == .rareCandy || kind == .fusionCandy }
+    private var selectedCandyCount: Int { min(candyCount, max(1, maxCandyCount)) }
+    /// The batch the preview shows: the Rare Candy's or the Fusion Candy's plan.
+    private var candyPlan: CompanionStore.CandyUsePlan? {
+        switch kind {
+        case .rareCandy: return store.planRareCandyUse(count: selectedCandyCount)
+        case .fusionCandy: return store.planFusionCandyUse(count: selectedCandyCount)
+        default: return nil
+        }
+    }
+    /// The crumbs waiting toward the next candy of this kind, and how many make one.
+    private var crumbStock: (count: Int, perCandy: Int)? {
+        switch kind {
+        case .rareCandy: return (store.state.candyCrumbs, RareCandy.crumbsPerCandy)
+        case .fusionCandy: return (store.state.fusionCandyCrumbs, FusionCandy.crumbsPerCandy)
+        default: return nil
+        }
+    }
 
     var body: some View {
         let l = store.l
@@ -220,12 +246,12 @@ private struct ItemCard: View {
                                 .foregroundStyle(.secondary).monospacedDigit()
                         }
                         Spacer(minLength: 4)
-                        if kind == .rareCandy, store.canUseRareCandy {
-                            Stepper(value: $candyCount, in: 1...max(1, store.maxRareCandyUseCount)) {
+                        if isCandy, maxCandyCount > 0 {
+                            Stepper(value: $candyCount, in: 1...max(1, maxCandyCount)) {
                                 Text("×\(selectedCandyCount)").font(.callout.weight(.semibold)).monospacedDigit()
                             }
                             .fixedSize()
-                            .accessibilityLabel(l.itemName(.rareCandy))
+                            .accessibilityLabel(l.itemName(kind))
                             .accessibilityValue("\(selectedCandyCount)")
                         }
                     }
@@ -233,8 +259,8 @@ private struct ItemCard: View {
                         .font(.caption).foregroundStyle(.secondary)
                         .lineSpacing(Design.productLineSpacing)
                         .fixedSize(horizontal: false, vertical: true)
-                    if kind == .rareCandy, store.state.candyCrumbs > 0 {
-                        Text(l.candyCrumbsCount(store.state.candyCrumbs, of: RareCandy.crumbsPerCandy))
+                    if let crumbs = crumbStock, crumbs.count > 0 {
+                        Text(l.candyCrumbsCount(crumbs.count, of: crumbs.perCandy))
                             .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
                     }
                     // A stone or a Shop egg sends the companion off: say what stays.
@@ -249,7 +275,7 @@ private struct ItemCard: View {
             if let egg = CompanionStore.EggSpec(item: kind), let odds = store.hatchOdds(for: egg) {
                 HatchOddsView(odds: odds, l: l)
             }
-            if kind == .rareCandy, let preview = store.planRareCandyUse(count: selectedCandyCount) {
+            if let preview = candyPlan {
                 if preview.graduates {
                     Text(l.candyGraduates).font(.caption2).foregroundStyle(.secondary)
                 }
@@ -266,7 +292,7 @@ private struct ItemCard: View {
             }
         }
         .productCard()
-        .onChange(of: store.maxRareCandyUseCount) { _, _ in
+        .onChange(of: maxCandyCount) { _, _ in
             candyCount = selectedCandyCount
         }
     }
@@ -284,13 +310,14 @@ private struct ItemCard: View {
     /// 사용 컨트롤 효과 힌트 ("+XP" / "성격 랜덤 변경").
     private func effectHint(_ l: L) -> String {
         if kind == .rareCandy { return "+\(TokenFormatter.compact(selectedCandyCount * store.rareCandyXP)) XP" }
+        if kind == .fusionCandy { return "+\(TokenFormatter.compact(selectedCandyCount * FusionCandy.xp)) XP" }
         return store.effectHint(for: kind)
     }
     private func performUse() {
         switch kind {
         case .rareCandy: _ = store.useRareCandy(count: selectedCandyCount)
         case .dnaReverser: _ = store.useDnaReverser()
-        case .fusionCandy: _ = store.useFusionCandy()
+        case .fusionCandy: _ = store.useFusionCandy(count: selectedCandyCount)
         default:         break   // 보유형: 사용 동작 없음
         }
     }
@@ -365,7 +392,7 @@ private struct ItemCard: View {
                     Text(l.useOnCurrent(store.displayName))
                         .font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     Spacer()
-                    Button(kind == .rareCandy ? "\(l.use) ×\(selectedCandyCount)" : l.use) { useNow() }
+                    Button(isCandy ? "\(l.use) ×\(selectedCandyCount)" : l.use) { useNow() }
                         .buttonStyle(.pill(prominent: true))
                     Button(l.cancel) { confirming = false }
                         .buttonStyle(.borderless).controlSize(.small)
@@ -382,7 +409,7 @@ private struct ItemCard: View {
         } else {
             // 알(부화 전)/활성 없음/(사탕만)라인 미로딩 — 비활성 + 사유. A team exploring pauses the candies.
             Text(kind == .rareCandy && store.isRaisingFusion ? l.rareCandyNotForFusions
-                 : kind == .rareCandy && store.expedition != nil ? l.candiesPausedForDungeon
+                 : isCandy && store.expedition != nil ? l.candiesPausedForDungeon
                  : store.isEgg ? l.useAfterHatch : l.useNeedsPokemon)
                 .font(.caption2).foregroundStyle(.tertiary)
                 .fixedSize(horizontal: false, vertical: true)
