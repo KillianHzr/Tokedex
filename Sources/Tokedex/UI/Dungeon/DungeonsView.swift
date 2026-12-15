@@ -65,15 +65,11 @@ struct DungeonsView: View {
         }
     }
 
-    /// The challenges and the Lab first, then a group a region with its hideouts and places (Q45).
+    /// The challenges first, then a group a region with its hideouts and places (Q45).
     @ViewBuilder
     private func newDungeons(_ l: L) -> some View {
         SectionTitle(text: l.dungeonChallengesTitle, systemImage: "flag.fill")
         challengeCards
-        if store.isListed(.cinnabarLab) {
-            DungeonCard(store: store, id: .cinnabarLab, onPrepare: { nav.dungeonTeam = .cinnabarLab },
-                        onDetails: { nav.dungeonDetail = .cinnabarLab })
-        }
         ForEach(DungeonRegion.allCases, id: \.self) { region in
             SectionTitle(text: l.regionName(region), systemImage: "map").padding(.top, 6)
             ForEach(DungeonCatalog.listed(in: region, store: store), id: \.self) { id in
@@ -177,6 +173,7 @@ struct DungeonCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 5) {
                         Badge("T\(dungeon.tier.rawValue)", tint: .secondary, style: .tinted, size: 10)
+                        if id.isFusionLab { Badge(l.hatchModeFusion.uppercased(), tint: .accent, style: .tinted, size: 10) }
                         status(locked: locked, wins: wins, l)
                         Spacer(minLength: 4)
                         if let onDetails {

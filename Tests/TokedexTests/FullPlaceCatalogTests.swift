@@ -7,7 +7,7 @@ import XCTest
 /// forms, scenes and the list that shows them.
 @MainActor
 final class FullPlaceCatalogTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func place(_ id: String) -> Dungeon { DungeonCatalog.dungeon(DungeonID(place: id)) }
 

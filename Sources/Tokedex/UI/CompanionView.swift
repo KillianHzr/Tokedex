@@ -1353,7 +1353,7 @@ struct CompanionHeader: View {
         let made = store.candyFeedbackCrumbCandies
         candyCrumbLines = store.candyFeedbackCrumbs > 0
             ? [store.l.candyCrumbsGained(store.candyFeedbackCrumbs)]
-                + (made > 0 ? ["+\(made) \(store.l.itemName(.rareCandy))"] : [])
+                + (made > 0 ? ["+\(made) \(store.l.itemName(store.candyFeedbackCrumbItem))"] : [])
             : []
         store.consumeCandyFeedback()
         withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { candyXPShown = true }

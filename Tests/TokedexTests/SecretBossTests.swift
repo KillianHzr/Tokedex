@@ -5,7 +5,7 @@ import XCTest
 /// Arceus, kept apart from the dungeons' bosses, their one Secret Egg.
 @MainActor
 final class SecretBossTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func graduated(_ id: Int, rarity: Rarity = .common) -> DexEntry {
         var entry = DexEntry(baseID: SpeciesInfo.baseID(of: id), finalID: id, chainOrder: [id], rarity: rarity, caughtAt: now)

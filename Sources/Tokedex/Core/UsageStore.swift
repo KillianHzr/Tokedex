@@ -211,11 +211,13 @@ final class UsageStore {
     static let changelogSeenKey = "changelogSeenIDs"
     /// The key of the first release, which kept only the last day read.
     static let changelogSeenDayKey = "changelogSeen"
-    var unseenChangelogEntries: [ChangelogEntry] { Changelog.unseen(changelogSeen) }
+    /// The days the player may see by the clock: a scheduled day waits for its date.
+    var publishedChangelogDays: [ChangelogDay] { Changelog.published(changelogDays, at: clock()) }
+    var unseenChangelogEntries: [ChangelogEntry] { Changelog.unseen(changelogSeen, in: publishedChangelogDays) }
     /// Whether one is unseen, without listing them: the header's dot read the whole list beside the banner's.
-    var hasUnseenChangelog: Bool { Changelog.entries.contains { !changelogSeen.contains($0.id) } }
+    var hasUnseenChangelog: Bool { publishedChangelogDays.contains { $0.entries.contains { !changelogSeen.contains($0.id) } } }
     func markChangelogSeen() {
-        let all = changelogSeen.union(Changelog.ids)
+        let all = changelogSeen.union(publishedChangelogDays.flatMap(\.entries).map(\.id))
         if all != changelogSeen { changelogSeen = all }
     }
     // 알림(독립 토글)
@@ -326,6 +328,8 @@ final class UsageStore {
     private let statusProvider: any ProviderStatusProviding
     /// 설정 저장소 — 테스트는 suite 를 주입해 실제 사용자 설정을 오염시키지 않는다.
     private let defaults: UserDefaults
+    private let clock: () -> Date
+    private let changelogDays: [ChangelogDay]
     private var timer: Timer?
     private var networkMonitor: NetworkReachabilityMonitor?
     private var pollingSuspended = false   // 디스플레이 꺼짐 동안 폴링 정지 (배터리)
@@ -979,6 +983,8 @@ final class UsageStore {
          },
          autoRefresh: Bool = true,
          defaults: UserDefaults = .standard,
+         clock: @escaping () -> Date = Date.init,
+         changelogDays: [ChangelogDay] = Changelog.days,
          displaysAsleep: @escaping @MainActor () -> Bool = { CGDisplayIsAsleep(CGMainDisplayID()) != 0 },
          liveTiming: LiveTiming = .standard,
          makeLiveWatcher: LiveWatcherFactory? = UsageStore.appLiveWatcher) {
@@ -1002,6 +1008,8 @@ final class UsageStore {
         self.grokLimitsProvider = grokLimitsProvider
         self.statusProvider = statusProvider
         self.defaults = defaults
+        self.clock = clock
+        self.changelogDays = changelogDays
         let d = defaults
         refreshInterval = d.object(forKey: "refreshInterval") as? TimeInterval ?? 120
         let storedCrit = d.object(forKey: "critThreshold") as? Double ?? 95
@@ -1038,12 +1046,13 @@ final class UsageStore {
         menuSpriteShownMode = shown.flatMap { $0 == .hidden ? nil : $0 } ?? (spriteMode == .hidden ? .animated : spriteMode)
         // A player who never opened the changelog sees the latest day as new, not the whole history; one who read it
         // when only the day was kept has seen that day as it was then.
+        let published = Changelog.published(changelogDays, at: clock())
         if let ids = d.stringArray(forKey: Self.changelogSeenKey) {
             changelogSeen = Set(ids)
         } else if let day = d.string(forKey: Self.changelogSeenDayKey) {
-            changelogSeen = Changelog.seen(throughDay: day)
+            changelogSeen = Changelog.seen(throughDay: day, in: published)
         } else {
-            changelogSeen = Changelog.initialSeen
+            changelogSeen = Changelog.initialSeen(in: published)
         }
         disableKeychainAccess = d.object(forKey: "disableKeychainAccess") as? Bool ?? false
         additionalClaudeConfigDirs = d.string(forKey: ClaudeAccountRoots.defaultsKey) ?? ""

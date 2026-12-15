@@ -32,8 +32,16 @@ final class ZZPlaceBoards: XCTestCase {
         try board(.paldea, to: out + "/20-galar-hisui-paldea-paldea.png")
     }
 
+    func testFusionLabBoards() throws {
+        guard let out = ProcessInfo.processInfo.environment["PTB_BOARD_DIR"] else { throw XCTSkip("no dir") }
+        try board(FusionLab.all.map { (DungeonID(fusionLab: $0.id), $0.name(L(.fr))) }, to: out + "/31-fusion-labs.png")
+    }
+
     private func board(_ region: DungeonRegion, to path: String) throws {
-        let places = DungeonPlace.all.filter { $0.region == region }
+        try board(DungeonPlace.all.filter { $0.region == region }.map { (DungeonID(place: $0.id), $0.name(L(.fr))) }, to: path)
+    }
+
+    private func board(_ places: [(id: DungeonID, name: String)], to path: String) throws {
         let columns = 3, scale = 4, cell = 64 * scale, barScale = 3
         let cellWidth = cell + 24 + 36 * barScale + 24, cellHeight = cell + 44
         let rows = (places.count + columns - 1) / columns
@@ -44,9 +52,9 @@ final class ZZPlaceBoards: XCTestCase {
         ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
         ctx.interpolationQuality = .none
         let graphics = NSGraphicsContext(cgContext: ctx, flipped: false)
-        for (i, place) in places.enumerated() {
+        for (i, entry) in places.enumerated() {
             let x = CGFloat((i % columns) * cellWidth + 12), top = CGFloat(height - (i / columns) * cellHeight)
-            let id = DungeonID(place: place.id)
+            let id = entry.id
             if let image = DungeonSprites.image(id) {
                 ctx.draw(image, in: CGRect(x: x, y: top - 32 - CGFloat(cell), width: CGFloat(cell), height: CGFloat(cell)))
             }
@@ -61,7 +69,7 @@ final class ZZPlaceBoards: XCTestCase {
                 ctx.draw(trimmed, in: real)
             }
             NSGraphicsContext.current = graphics
-            NSAttributedString(string: place.name(L(.fr)), attributes: [.font: NSFont.systemFont(ofSize: 18, weight: .semibold),
+            NSAttributedString(string: entry.name, attributes: [.font: NSFont.systemFont(ofSize: 18, weight: .semibold),
                                                                         .foregroundColor: NSColor.white])
                 .draw(at: NSPoint(x: x, y: top - 26))
         }

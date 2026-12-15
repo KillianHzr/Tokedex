@@ -259,10 +259,12 @@ struct PillPicker<Value: Hashable>: View {
 
     static var labelFont: NSFont { .systemFont(ofSize: 12, weight: .semibold) }
     static var minimumLabelScale: CGFloat { 0.75 }
+    /// The padding inside each side of a segment: tighter from five segments on, which share a narrow row.
+    static func labelPadding(count: Int) -> CGFloat { count >= 5 ? 2 : 4 }
     /// The width a title gets in one of `count` segments across `width`: 3 pt padding, 2 pt between segments,
-    /// 4 pt inside each.
+    /// `labelPadding` inside each side.
     static func labelWidth(count: Int, in width: CGFloat) -> CGFloat {
-        (width - 6 - 2 * CGFloat(max(0, count - 1))) / CGFloat(max(1, count)) - 8
+        (width - 6 - 2 * CGFloat(max(0, count - 1))) / CGFloat(max(1, count)) - 2 * labelPadding(count: count)
     }
 
     var body: some View {
@@ -276,7 +278,7 @@ struct PillPicker<Value: Hashable>: View {
                         .lineLimit(1)
                         .minimumScaleFactor(Self.minimumLabelScale)
                         .foregroundStyle(selected ? AnyShapeStyle(accent) : AnyShapeStyle(.secondary))
-                        .padding(.horizontal, 4)
+                        .padding(.horizontal, Self.labelPadding(count: options.count))
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 5)
                         .background(RoundedRectangle(cornerRadius: 8, style: .continuous)

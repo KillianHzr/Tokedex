@@ -174,6 +174,21 @@ enum FusionDraw {
     }
 }
 
+/// The Super Splicers (the item that picks the fusion): a dungeon drop, never sold, and spent with tokens.
+enum SuperSplicers {
+    /// What choosing a fusion with the Super Splicers costs, in the tables' tokens (before the Shop's difficulty), by the
+    /// fusion's rarity, its rarer half's: 1B, 2.5B, 4B and 6B for a common, uncommon, rare and legendary fusion (100M to
+    /// 600M as the players see them; validated by Killian, 2026-12-14). A guaranteed egg's price up to rare; the
+    /// legendary one stops at 6B, where the egg's formula would give 8B. The item is only found in the Cinnabar Lab
+    /// dungeon, and a legendary fusion must not be easy to pick.
+    static func fusionPrice(head: Int, body: Int) -> Int {
+        let rarity = FusionDraw.rarity(raised: SpeciesInfo.lineRarity(of: head), partnerID: body)
+        return rarity == .legendary ? legendaryPrice : FreshEgg.price(guaranteeing: rarity)
+    }
+
+    static let legendaryPrice = 6_000_000_000
+}
+
 /// The fusion achievements (Killian, 2026-12-09), counted on the graduated fusions as the Pokémon ones count the
 /// graduated Pokémon. Each gives an artifact, the first shiny one Fusion Candies.
 enum FusionGoal: String, Equatable, Sendable, CaseIterable {

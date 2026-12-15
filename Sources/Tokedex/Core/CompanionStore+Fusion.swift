@@ -43,6 +43,10 @@ extension CompanionStore {
     /// English, a syllable near the middle otherwise.
     func fusionName(_ key: FusionKey, language: AppLanguage) -> String? {
         guard let head = speciesName(key.head, language), let body = speciesName(key.body, language) else { return nil }
+        return Self.fusionName(key, language: language, head: head, body: body)
+    }
+
+    static func fusionName(_ key: FusionKey, language: AppLanguage, head: String, body: String) -> String {
         if language == .en {
             return FusionRules.name(head: head, body: body, headSplit: FusionData.englishSplits[key.head],
                                     bodySplit: FusionData.englishSplits[key.body])
@@ -89,8 +93,14 @@ extension CompanionStore {
     var activeFusionIsNew: Bool? {
         guard let a = state.active, let key = a.fusionKey, let hatchedAt = a.raising?.hatchedAt,
               let first = state.fusionDex.first(where: { $0.key == key && $0.isShiny == a.isShiny })?.firstAt else { return nil }
-        return first >= hatchedAt
+        // The hatch once wrote the entry a few milliseconds before the raise's hatch date: saves from then hold
+        // such entries, so a first date within `Self.newFusionGrace` before the hatch still counts as this raise's.
+        // A previous raise of the same fusion is days earlier.
+        return first >= hatchedAt.addingTimeInterval(-Self.newFusionGrace)
     }
+
+    /// How long before a raise's hatch date a fusion's first date still counts as made by that raise.
+    private static let newFusionGrace: TimeInterval = 5
 
     /// The names of the fusions the raised one's line can become, for its evolution track.
     func loadActiveFusionStageNames() async {

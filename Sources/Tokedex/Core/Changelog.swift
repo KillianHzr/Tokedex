@@ -29,11 +29,20 @@ enum Changelog {
     static var entries: [ChangelogEntry] { days.flatMap(\.entries) }
     static var ids: Set<String> { Set(entries.map(\.id)) }
 
+    /// The days dated no later than today in Paris: a day dated after it, a scheduled update, shows nowhere until its date.
+    static func published(_ days: [ChangelogDay] = Changelog.days, at now: Date) -> [ChangelogDay] {
+        let parts = DungeonCatalog.parisCalendar.dateComponents([.year, .month, .day], from: now)
+        let today = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+        return days.filter { $0.date <= today }
+    }
+
     /// The changes a player who has seen `seen` has not: what came with the updates since their last look.
-    static func unseen(_ seen: Set<String>) -> [ChangelogEntry] { entries.filter { !seen.contains($0.id) } }
+    static func unseen(_ seen: Set<String>, in days: [ChangelogDay]) -> [ChangelogEntry] {
+        days.flatMap(\.entries).filter { !seen.contains($0.id) }
+    }
 
     /// What a player who never opened the page has seen: everything but the latest day.
-    static var initialSeen: Set<String> { Set(days.dropFirst().flatMap(\.entries).map(\.id)) }
+    static func initialSeen(in days: [ChangelogDay]) -> Set<String> { Set(days.dropFirst().flatMap(\.entries).map(\.id)) }
 
     /// The changes of the page's first release, the only ones on its first day then.
     static let firstRelease: Set<String> = [
@@ -45,7 +54,7 @@ enum Changelog {
 
     /// What a player had seen when the page only kept the last day read (`date`): the days before it, and of that day
     /// what it held then. Days only had one release so far, the page's first.
-    static func seen(throughDay date: String) -> Set<String> {
+    static func seen(throughDay date: String, in days: [ChangelogDay]) -> Set<String> {
         var seen = Set(days.filter { $0.date < date }.flatMap(\.entries).map(\.id))
         if date >= "2026-10-26" { seen.formUnion(firstRelease) }
         return seen
@@ -66,8 +75,8 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
-        ChangelogDay(date: "2026-12-13", entries: [
-            .new("2026-12-13-dungeons-by-region", { $0.t(
+        ChangelogDay(date: "2027-01-01", entries: [
+            .new("2027-01-01-dungeons-by-region", { $0.t(
                 "새 던전이 열렸어요. 게임 속 장소들을 관동부터 팔데아까지 지역별로 모았어요. 지역마다 난이도 단계가 따로 있어요. 첫 단계는 졸업한 포켓몬 6마리가 있으면 열리고, 다음 단계는 앞 단계의 모든 장소를 이기면 열려요. 닫힌 장소는 무엇이 열어 주는지 알려 줘요.",
                 "The new dungeons are here: places from the games, grouped by region from Kanto to Paldea. Each region has its own ladder of tiers. The first opens once you have 6 graduated Pokémon, and each next one when you have won every place of the tier before. A closed place tells you what will open it.",
                 "新しいダンジョンが登場しました。ゲームに出てくる場所を、カントーからパルデアまで地方ごとにまとめています。段階は地方ごとに別々で、最初の段階は卒業したポケモンが6匹いれば開き、次の段階は前の段階のすべての場所に勝つと開きます。閉じている場所は、何で開くかを教えてくれます。",
@@ -76,7 +85,7 @@ enum Changelog {
                 "As novas masmorras chegaram: lugares dos jogos, agrupados por região, de Kanto a Paldea. Cada região tem a sua própria escada de níveis. O primeiro abre com 6 Pokémon formados, e cada seguinte quando você venceu todos os lugares do nível anterior. Um lugar fechado diz o que vai abri-lo.",
                 "Die neuen Dungeons sind da: Orte aus den Spielen, nach Region von Kanto bis Paldea geordnet. Jede Region hat ihre eigene Stufenleiter. Die erste öffnet sich mit 6 verabschiedeten Pokémon, jede weitere, wenn du alle Orte der Stufe davor gewonnen hast. Ein geschlossener Ort sagt dir, was ihn öffnet.",
                 "Новые подземелья здесь: места из игр, сгруппированные по регионам от Канто до Палдеи. У каждого региона своя лестница ступеней. Первая открывается, когда у вас есть 6 выпущенных покемонов, каждая следующая, когда вы выиграли все места предыдущей ступени. Закрытое место подскажет, что его откроет.") }),
-            .new("2026-12-13-dungeon-places-rules", { l in
+            .new("2027-01-01-dungeon-places-rules", { l in
                 let map = l.itemName(.treasureMap)
                 return l.t("장소마다 규칙이 있어요. 어떤 보스는 다른 포켓몬을 먼저 이겨야 나타나요. 비밀 보스가 마지막 보스 대신 나올 수 있고, 몇몇 장소는 가는 길 중간에 중간 보스가 있어요. 숨겨진 장소는 가방에 \(KoreanParticle.subject.attach(to: map)) 있을 때만 보여요. 상대는 타입을 따져 보게 만들고, 안농은 아직 없는 모양으로 나와요.",
                            "Places have their own rules. Some bosses only show up once you have beaten other Pokémon. A secret boss can come out in place of the final boss, and a few places have a middle boss halfway through. Hidden places only show up with a \(map) in your Bag. Foes make your types count, and Unown come in the forms you do not have yet.",
@@ -87,7 +96,7 @@ enum Changelog {
                            "Jeder Ort hat seine eigenen Regeln. Manche Bosse zeigen sich erst, nachdem du andere Pokémon besiegt hast. Ein geheimer Boss kann anstelle des letzten Bosses auftauchen, und ein paar Orte haben auf halbem Weg einen Zwischenboss. Versteckte Orte erscheinen nur mit einer \(map) im Beutel. Die Gegner lassen deine Typen zählen, und Icognito kommen in den Formen, die du noch nicht hast.",
                            "У каждого места свои правила. Некоторые боссы появляются, только когда вы победили других покемонов. Секретный босс может выйти вместо последнего, а в нескольких местах на полпути ждёт промежуточный босс. Скрытые места видны, только если в сумке есть \(map). Противники заставляют считаться с типами, а Аноуны выходят в формах, которых у вас ещё нет.")
             }),
-            .new("2026-12-13-region-medals", { $0.t(
+            .new("2027-01-01-region-medals", { $0.t(
                 "지역마다 메달이 하나씩 생겼어요. 그 지역 장소의 보스를 쓰러뜨려 모아요. 오박사도 이제 새 던전의 장소를 추천해요.",
                 "Each region now has a medal, earned by beating the bosses of its places. Prof. Oak now also advises you on the places of the new dungeons.",
                 "地方ごとにメダルが1つできました。その地方の場所のボスを倒して集めます。オーキド博士も、新しいダンジョンの場所をすすめてくれるようになりました。",
@@ -96,7 +105,7 @@ enum Changelog {
                 "Cada região agora tem uma medalha, ganha vencendo os chefes dos seus lugares. O Prof. Carvalho também aconselha os lugares das novas masmorras.",
                 "Jede Region hat jetzt eine Medaille, die du verdienst, indem du die Bosse ihrer Orte besiegst. Auch Prof. Eich berät dich jetzt zu den Orten der neuen Dungeons.",
                 "У каждого региона теперь есть медаль, её получают за победу над боссами его мест. Профессор Оук теперь советует и места новых подземелий.") }),
-            .new("2026-12-13-legacy-dungeons-toggle", { $0.t(
+            .new("2027-01-01-legacy-dungeons-toggle", { $0.t(
                 "이전 던전도 계속 할 수 있어요. 던전 탭 맨 위에서 고르면 돼요. 새 던전으로 넘어가면 돌아올 수 없지만, 거기서 얻은 것은 그대로 남고, 아직 받지 않은 이전 던전의 메달 보상은 가방에 들어와요.",
                 "The Legacy Dungeons stay playable: pick from the top of the Dungeons tab. Moving to the new dungeons is final, but everything you won stays yours, and the medals of the Legacy Dungeons you earned but had not claimed are paid out to your Bag.",
                 "旧ダンジョンもそのまま遊べます。ダンジョンタブの一番上で選びます。新しいダンジョンに移ると戻れませんが、手に入れたものはそのまま残り、まだ受け取っていない旧ダンジョンのメダルの報酬はバッグに届きます。",
@@ -105,7 +114,7 @@ enum Changelog {
                 "As masmorras antigas continuam jogáveis: escolha no alto da aba Masmorras. Passar para as novas masmorras não tem volta, mas tudo o que você ganhou continua seu, e as medalhas das masmorras antigas ganhas e ainda não resgatadas são pagas na sua Bolsa.",
                 "Die alten Dungeons bleiben spielbar: Du wählst oben im Dungeons-Tab. Der Wechsel zu den neuen Dungeons ist endgültig, aber alles, was du gewonnen hast, bleibt dir, und die verdienten, aber noch nicht abgeholten Medaillen der alten Dungeons werden in deinen Beutel gezahlt.",
                 "Старые подземелья остаются доступными: выбор в верхней части вкладки подземелий. Переход к новым подземельям необратим, но всё, что вы выиграли, остаётся у вас, а заработанные и ещё не полученные медали старых подземелий выплачиваются в сумку.") }),
-            .new("2026-12-13-legacy-dungeons-closing", { l in
+            .new("2027-01-01-legacy-dungeons-closing", { l in
                 let d = l.legacyClosingDate
                 return l.t("이전 던전은 \(d)에 닫혀요. 그날 모두 새 던전으로 넘어가요. 진행 중인 탐험은 끝까지 할 수 있어요.",
                            "The Legacy Dungeons close on \(d). That day everyone moves to the new dungeons. An expedition under way is finished first.",
@@ -116,6 +125,50 @@ enum Changelog {
                            "Die alten Dungeons schließen am \(d). An diesem Tag wechseln alle zu den neuen Dungeons. Eine laufende Expedition wird vorher beendet.",
                            "Старые подземелья закроются \(d). В этот день все переходят к новым подземельям. Идущая экспедиция сначала завершается.")
             }),
+        ]),
+        ChangelogDay(date: "2026-12-15", entries: [
+            .improved("2026-12-15-secret-boss-pool") { l in
+                l.t("비밀 보스를 만났는데 잡지 못하면, 그 던전의 보스 목록에 들어가 다른 보스와 똑같은 확률로 다시 나타나요.",
+                    "A secret boss you met but did not catch now joins its dungeon's bosses and comes back with the same chance as each of them.",
+                    "出会ったのに捕まえられなかったひみつのボスは、そのダンジョンのボスの仲間入りをし、ほかのボスと同じ確率で再び現れます。",
+                    "Un jefe secreto que encontraste y no capturaste ahora se une a los jefes de su mazmorra y vuelve con la misma probabilidad que cada uno de ellos.",
+                    "Un boss secret rencontré mais pas capturé rejoint maintenant les boss de son donjon et revient avec les mêmes chances que chacun d'eux.",
+                    "Um chefe secreto que você encontrou e não capturou agora se junta aos chefes da masmorra e volta com a mesma chance que cada um deles.",
+                    "Ein geheimer Boss, dem du begegnet bist und den du nicht gefangen hast, gehört jetzt zu den Bossen seines Dungeons und kehrt mit derselben Chance wieder wie jeder von ihnen.",
+                    "Тайный босс, которого вы встретили, но не поймали, теперь входит в число боссов своего подземелья и возвращается с тем же шансом, что и каждый из них.")
+            },
+            .fixed("2026-12-15-fusion-new-badge") { l in
+                l.t("처음 얻은 퓨전을 홈에서 더 이상 100% 중복이라고 표시하지 않아요.",
+                    "Home no longer shows a fusion you got for the first time as a 100% duplicate.",
+                    "初めて手に入れたフュージョンを、ホームが100%ダブりと表示しなくなりました。",
+                    "Inicio ya no muestra como 100 % repetida una fusión que consigues por primera vez.",
+                    "L'accueil n'affiche plus comme 100 % doublon une fusion obtenue pour la première fois.",
+                    "A tela inicial deixou de mostrar como 100% repetida uma fusão obtida pela primeira vez.",
+                    "Der Startbildschirm zeigt eine erstmals erhaltene Fusion nicht mehr als 100 % doppelt an.",
+                    "Главный экран больше не показывает слияние, полученное впервые, как 100% дубликат.")
+            },
+            .improved("2026-12-15-super-splicers-price") { l in
+                let item = l.itemName(.superSplicers), lab = l.dungeonName(.cinnabarLab)
+                return l.t("\(item): 이제 상점에서 팔지 않고 \(lab) 던전에서만 나와요. 이 아이템으로 퓨전을 고르려면 토큰이 들고, 희귀한 퓨전일수록 더 많이, 전설 퓨전이 가장 많이 들어요.",
+                           "\(item): no longer sold in the Shop, found only in the \(lab) dungeon. Choosing a fusion with this item now costs tokens, more for a rarer fusion and the most for a legendary one.",
+                           "\(item)：ショップでは売らなくなり、\(lab)のダンジョンでだけ見つかります。このアイテムでフュージョンを選ぶにはトークンが必要で、希少なフュージョンほど多く、伝説のフュージョンが最大です。",
+                           "\(item): ya no se vende en la tienda, solo se encuentra en la mazmorra \(lab). Elegir una fusión con este objeto ahora cuesta tokens: más cuanto más rara es la fusión, y el máximo para una legendaria.",
+                           "\(item) : il ne se vend plus à la Boutique, on ne le trouve que dans le donjon \(lab). Choisir une fusion avec cet objet coûte maintenant des tokens, d'autant plus que la fusion est rare, et au plus haut pour une légendaire.",
+                           "\(item): deixou de ser vendido na loja, só se encontra na masmorra \(lab). Escolher uma fusão com este item agora custa tokens: mais quanto mais rara a fusão, e o máximo para uma lendária.",
+                           "\(item): wird nicht mehr im Shop verkauft, sondern nur noch im Dungeon \(lab) gefunden. Eine Fusion mit diesem Item zu wählen kostet jetzt Tokens: mehr bei seltenerer Fusion, am meisten bei einer legendären.",
+                           "\(item): больше не продаются в магазине, их можно найти только в подземелье \(lab). Выбор слияния с этим предметом теперь стоит токенов: чем реже слияние, тем дороже, дороже всего легендарное.")
+            },
+            .improved("2026-12-15-fusion-candies") { l in
+                let candy = l.itemName(.fusionCandy), tab = l.fusionsTab
+                return l.t("\(KoreanParticle.subject.attach(to: candy)) 이제 한 번에 여러 개 쓰여요. 퓨전이 졸업할 만큼만 쓰고, 졸업 때 버려지는 경험치는 사탕 부스러기가 돼요(100개면 \(candy) 1개). 가방과 상점에 \(tab) 탭이 따로 생겼어요.",
+                           "The \(candy) now works in batches: only as many as the fusion needs to graduate are spent, and the EXP thrown away at graduation leaves crumbs (100 make one \(candy)). The Bag and the Shop have a \(tab) tab of their own.",
+                           "\(candy)がまとめて使えるようになりました。フュージョンが卒業するのに必要な分だけ使い、卒業で捨てられる経験値はアメのかけらになります（100個で\(candy)1個）。バッグとショップに専用の\(tab)タブもできました。",
+                           "El \(candy) ahora se usa por lotes: solo se gastan los que la fusión necesita para graduarse, y la EXP que se pierde al graduarse deja migajas (100 hacen un \(candy)). La bolsa y la tienda tienen su propia pestaña \(tab).",
+                           "Le \(candy) s'utilise maintenant par lots : seuls ceux dont la fusion a besoin pour se diplômer sont dépensés, et l'XP perdue au diplôme laisse des miettes (100 miettes font un \(candy)). Le Sac et la Boutique ont leur propre onglet \(tab).",
+                           "O \(candy) agora é usado em lotes: só se gastam os que a fusão precisa para se formar, e a EXP descartada na formatura deixa migalhas (100 migalhas fazem um \(candy)). A bolsa e a loja têm uma aba \(tab) própria.",
+                           "Das \(candy) wirkt jetzt in Stapeln: Es werden nur so viele verbraucht, wie die Fusion zum Abschluss braucht, und die beim Abschluss verfallenden EP hinterlassen Krümel (100 Krümel ergeben ein \(candy)). Beutel und Shop haben einen eigenen Tab \(tab).",
+                           "\(candy) теперь действует пачками: тратится только столько, сколько нужно слиянию для выпуска, а сгоревший при выпуске опыт оставляет крошки (за 100 крошек выдаётся \(candy)). В сумке и магазине появилась отдельная вкладка \(tab).")
+            },
         ]),
         ChangelogDay(date: "2026-12-10", entries: [
             .improved("2026-12-10-fusion-page-tabs", { $0.t(

@@ -180,6 +180,9 @@ final class FusionDexTests: XCTestCase {
         }
         XCTAssertEqual(try store(firstAt: date.addingTimeInterval(1)).activeFusionIsNew, true)
         XCTAssertEqual(try store(firstAt: date.addingTimeInterval(-86_400)).activeFusionIsNew, false)
+        // A save written before the hatch order was fixed holds an entry a few milliseconds before the hatch date.
+        XCTAssertEqual(try store(firstAt: date.addingTimeInterval(-0.003)).activeFusionIsNew, true)
+        XCTAssertEqual(try store(firstAt: date.addingTimeInterval(-60)).activeFusionIsNew, false)
     }
 
     /// A fusion's page and its dungeon picker list both halves' moves, the body's first, each with where it comes from.

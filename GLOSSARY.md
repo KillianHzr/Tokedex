@@ -60,6 +60,10 @@ _Avoid_: Defense
 A villains' team's dungeon, where what it took waits behind its boss and three Pokémon. Beating its leader gives it all back, with the leader's chest.
 _Avoid_: Lair
 
+**Fusion Dungeon**:
+A dungeon whose boss and wild Pokémon are fusions; among the new dungeons, one per region from Kanto to Unova, its boss two of the region's legendaries fused.
+_Avoid_: Lab
+
 **Candy Crumb**:
 What a Rare Candy's EXP thrown away at a graduation leaves behind: one per tenth of a plain candy's EXP, the remainder lost. A hundred make a Rare Candy. Not an item of the Bag.
 _Avoid_: Shard, fragment

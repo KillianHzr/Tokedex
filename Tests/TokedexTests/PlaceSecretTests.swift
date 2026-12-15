@@ -4,7 +4,7 @@ import XCTest
 /// The new dungeons' secrets: those of the places table, the same draw as the Legacy Dungeons' (`SecretBosses`).
 @MainActor
 final class PlaceSecretTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func store(prepare: (inout CompanionState) -> Void = { _ in }) throws -> CompanionStore {
         var st = CompanionState()

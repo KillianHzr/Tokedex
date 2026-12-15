@@ -109,6 +109,8 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     /// The legendary bosses whose egg was won, or the Legendary Egg in its place: once per species (the owner,
     /// 2026-11-04). They give the loot only afterwards.
     var legendaryEggsWon: Set<Int> = []
+    /// The same for a form other than the species' first ("144:galar"): its egg is won apart from the base form's (Q69).
+    var legendaryFormsWon: Set<String> = []
     /// The player's general team (entry ids, six at most): a dungeon's team screen starts from it (a player, 2026-11-05).
     var savedTeam: [String] = []
     /// The expeditions that ended, the latest last, every one: each dungeon's page lists its own.
@@ -135,11 +137,29 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     /// (`CompanionState.bossesCaughtBefore`).
     var bossesCaught: Set<String>? = []
     var budget: DungeonBudget?
-    /// The catalog the player explores (Q4): a save from before it takes the Legacy Dungeons when one is won (Q8), then
-    /// keeps it, whatever is won later.
-    var catalog: DungeonCatalogKind = .new
+    /// The catalog the player explores (Q4): nil until the first read from the opening day, which takes the Legacy
+    /// Dungeons when one is won (Q8), then keeps it, whatever is won later.
+    var catalog: DungeonCatalogKind?
 
     init() {}
+
+    func wonLegendaryEgg(_ speciesID: Int, form: PokemonForm?) -> Bool {
+        PokemonForm.isDefault(form, speciesID: speciesID)
+            ? legendaryEggsWon.contains(speciesID)
+            : legendaryFormsWon.contains(Self.formKey(speciesID, form))
+    }
+
+    mutating func markLegendaryEggWon(_ speciesID: Int, form: PokemonForm?) {
+        if PokemonForm.isDefault(form, speciesID: speciesID) {
+            legendaryEggsWon.insert(speciesID)
+        } else {
+            legendaryFormsWon.insert(Self.formKey(speciesID, form))
+        }
+    }
+
+    private static func formKey(_ speciesID: Int, _ form: PokemonForm?) -> String {
+        "\(speciesID):\(PokemonForm.resolved(speciesID: speciesID, form: form)?.rawValue ?? "")"
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -159,6 +179,7 @@ struct DungeonProgress: Codable, Sendable, Equatable {
         weeklyTried = c.lenientOptional(String.self, forKey: .weeklyTried)
         challengeDraws = c.lenient([String: String].self, forKey: .challengeDraws, default: [:])
         legendaryEggsWon = c.lenient(Set<Int>.self, forKey: .legendaryEggsWon, default: [])
+        legendaryFormsWon = c.lenient(Set<String>.self, forKey: .legendaryFormsWon, default: [])
         secretsMet = c.lenient(Set<String>.self, forKey: .secretsMet, default: [])
         secretsCaught = c.lenient(Set<String>.self, forKey: .secretsCaught, default: [])
         bossesCaught = c.lenientOptional(Set<String>.self, forKey: .bossesCaught)
@@ -167,7 +188,6 @@ struct DungeonProgress: Codable, Sendable, Equatable {
         luckDraws = c.lenientOptional([Lossy<LuckDraw>].self, forKey: .luckDraws)?.compactMap(\.value)
         budget = c.lenientOptional(DungeonBudget.self, forKey: .budget)
         catalog = c.lenientOptional(DungeonCatalogKind.self, forKey: .catalog)
-            ?? (DungeonCatalog.legacy.contains { wins($0.id) > 0 } ? .legacy : .new)
         battleFormsWonAt = c.lenient([String: Date].self, forKey: .battleFormsWonAt, default: [:])
             .filter { battleForms.contains($0.key) }
         for key in battleForms where battleFormsWonAt[key] == nil {

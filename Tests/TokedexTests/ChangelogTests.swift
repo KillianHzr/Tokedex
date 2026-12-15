@@ -56,9 +56,9 @@ final class ChangelogTests: XCTestCase {
     }
 
     func testTheEntriesNotSeenAreNew() {
-        XCTAssertEqual(Changelog.unseen([]).count, Changelog.entries.count)
-        XCTAssertTrue(Changelog.unseen(Changelog.ids).isEmpty)
-        XCTAssertEqual(Set(Changelog.unseen(Changelog.initialSeen).map(\.id)), Set(Changelog.days[0].entries.map(\.id)),
+        XCTAssertEqual(Changelog.unseen([], in: Changelog.days).count, Changelog.entries.count)
+        XCTAssertTrue(Changelog.unseen(Changelog.ids, in: Changelog.days).isEmpty)
+        XCTAssertEqual(Set(Changelog.unseen(Changelog.initialSeen(in: Changelog.days), in: Changelog.days).map(\.id)), Set(Changelog.days[0].entries.map(\.id)),
                        "a player who never opened it: the latest day")
         XCTAssertEqual(Changelog.title("2026-10-26", language: .fr), "26 octobre 2026")
         XCTAssertEqual(Changelog.title("2026-10-26", language: .en), "October 26, 2026")
@@ -95,7 +95,7 @@ final class ChangelogTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         func store() -> UsageStore { UsageStore(providers: [], autoRefresh: false, defaults: defaults) }
         let first = store()
-        XCTAssertEqual(first.unseenChangelogEntries.map(\.id), Changelog.days[0].entries.map(\.id))
+        XCTAssertEqual(first.unseenChangelogEntries.map(\.id), first.publishedChangelogDays[0].entries.map(\.id))
         first.markChangelogSeen()
         XCTAssertTrue(first.unseenChangelogEntries.isEmpty)
         XCTAssertTrue(store().unseenChangelogEntries.isEmpty, "kept across launches")

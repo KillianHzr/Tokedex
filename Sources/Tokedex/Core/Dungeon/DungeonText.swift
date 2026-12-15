@@ -216,11 +216,10 @@ extension L {
 
     /// The closing date in the language's own format.
     var legacyClosingDate: String {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
-        guard let date = calendar.date(from: DungeonCatalog.legacyClosing) else { return "" }
-        return date.formatted(Date.FormatStyle(date: .long, time: .omitted, locale: lang.displayLocale, calendar: calendar,
-                                               timeZone: .current))
+        let calendar = DungeonCatalog.parisCalendar
+        return DungeonCatalog.date(of: DungeonCatalog.legacyClosing)
+            .formatted(Date.FormatStyle(date: .long, time: .omitted, locale: lang.displayLocale, calendar: calendar,
+                                        timeZone: calendar.timeZone))
     }
 
     var legacyClosesOn: String {

@@ -16,7 +16,7 @@ private final class Runs {
 
 @MainActor
 final class OakDungeonTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func graduated(_ id: Int, rarity: Rarity = .common, shiny: Bool = false, chain: [Int]? = nil) -> DexEntry {
         var entry = DexEntry(baseID: SpeciesInfo.baseID(of: id), finalID: id, chainOrder: chain ?? [id], rarity: rarity, caughtAt: now)

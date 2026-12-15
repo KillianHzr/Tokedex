@@ -12,7 +12,7 @@ private struct NoIndexProvider: PokeProviding {
 /// Prof. Oak's advice on the new dungeons (Q51, Q66): the order, the Key and the Map, and the Legacy Dungeons left alone.
 @MainActor
 final class OakPlaceTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let hall = DungeonID(place: "hallOfOrigin")
 
     private func graduated(_ id: Int, rarity: Rarity = .common) -> DexEntry {

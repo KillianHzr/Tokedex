@@ -85,6 +85,8 @@ final class CompanionStore {
     /// The crumbs that use left, and the Rare Candies they made, shown beside the "+XP".
     private(set) var candyFeedbackCrumbs = 0
     private(set) var candyFeedbackCrumbCandies = 0
+    /// The candy those crumbs make (the Rare Candy's or the Fusion Candy's).
+    private(set) var candyFeedbackCrumbItem: ItemKind = .rareCandy
     /// "+XP" 표시 1회성 보장 — CompanionHeader 가 재생 후 호출한다. 소비하지 않으면 다른 탭에 갔다
     /// 홈으로 재진입할 때(CompanionHeader 재마운트) @State 가 초기화돼 같은 값이 다시 떠오른다(회귀).
     func consumeCandyFeedback() { candyFeedbackAmount = 0 }
@@ -175,7 +177,7 @@ final class CompanionStore {
         // Before the first update moves the save's last day to today: a previous version that ran before Christmas counts.
         noteAdventVisit()
         recoverFromACrashedDungeonStep()
-        settleLegacyClosing()
+        settleDungeonDates()
         // A save left waiting at the boss's throws, from before they were automatic, throws them now.
         throwAutomatically()
         refreshRepresentativeSubject()
@@ -2059,7 +2061,7 @@ final class CompanionStore {
 
     func update(todayTokensByProvider: [String: Int], todayDate: String, monthTotal: Int,
                 burnTier: BurnTier, limitWarning: Bool, hasUsageData: Bool) {
-        settleLegacyClosing()
+        settleDungeonDates()
         let todayTokens = todayTokensByProvider.values.reduce(0, +)
         // `hasUsageData`는 표시용 snapshot 존재 여부이고, 이 map은 오늘 날짜가 확인된
         // provider 데이터만 담는다. stale snapshot이나 today == nil carrier만 있는 refresh는
@@ -2547,16 +2549,30 @@ final class CompanionStore {
         return true
     }
 
-    /// Whether a Fusion Candy can be given now: a fusion raised, not exploring.
-    var canUseFusionCandy: Bool { itemCount(.fusionCandy) > 0 && isRaisingFusion && expedition == nil }
+    /// Whether a Fusion Candy can be given now: a fusion raised, not exploring, with growth left to give.
+    var canUseFusionCandy: Bool { maxFusionCandyUseCount > 0 }
 
-    /// A Fusion Candy: its EXP for the fusion raised, as a Rare Candy's for a Pokémon; it may evolve or graduate it.
+    /// The Fusion Candies the fusion raised can still take: only the ones it needs to graduate, as the Rare Candy's
+    /// count, none while a team explores or when no fusion is raised.
+    var maxFusionCandyUseCount: Int {
+        guard expedition == nil, isRaisingFusion else { return 0 }
+        return min(itemCount(.fusionCandy), candiesNeeded(xpPerCandy: FusionCandy.xp))
+    }
+
+    func planFusionCandyUse(count requested: Int) -> CandyUsePlan? {
+        let count = min(max(0, requested), maxFusionCandyUseCount)
+        return candyPlan(count: count, xpPerCandy: FusionCandy.xp, crumbXP: FusionCandy.crumbXP)
+    }
+
+    /// Fusion Candies: their EXP for the fusion raised, as a Rare Candy's for a Pokémon; only the ones it needs are
+    /// spent, and the EXP a graduation throws away leaves crumbs (`FusionCandy.crumbXP`).
     @discardableResult
-    func useFusionCandy() -> Bool {
-        guard canUseFusionCandy else { return false }
-        state.inventory[ItemKind.fusionCandy.rawValue] = itemCount(.fusionCandy) - 1
-        applyUsage(FusionCandy.xp, isTokenUsage: false)
-        return true
+    func useFusionCandy(count: Int = 1) -> CandyUseResult {
+        guard let plan = planFusionCandyUse(count: count) else { return .unavailable }
+        state.inventory[ItemKind.fusionCandy.rawValue] = itemCount(.fusionCandy) - plan.count
+        candyFeedbackRecharged = 0
+        return giveCandyXP(plan, xp: plan.xp, crumbItem: .fusionCandy,
+                           crumbs: \.fusionCandyCrumbs, perCandy: FusionCandy.crumbsPerCandy)
     }
 
     /// The DNA Reverser: the fusion raised swaps its head and body, the mirror fusion, written to the fusion Pokédex.
@@ -2576,13 +2592,26 @@ final class CompanionStore {
     /// The species the Super Splicers may pick: graduated, and listed by Infinite Fusion.
     var superSplicersChoices: [Int] { graduatedSpeciesIDs.filter(FusionCatalog.contains).sorted() }
 
+    /// What the Super Splicers cost for this fusion, as the Shop's prices are scaled (`SuperSplicers.fusionPrice`).
+    func superSplicersPrice(head: Int, body: Int) -> Int {
+        PokemonBalance.scaled(SuperSplicers.fusionPrice(head: head, body: body), by: shopDifficulty)
+    }
+
+    /// Whether the wallet covers the Super Splicers' price for this fusion.
+    func canAffordSuperSplicers(head: Int, body: Int) -> Bool {
+        availableTokens >= superSplicersPrice(head: head, body: body)
+    }
+
     /// The Super Splicers: the Pokémon raised is sent off for an egg of exactly this fusion, its head raised (it
-    /// evolves), its body the partner.
+    /// evolves), its body the partner. The tokens are paid as a purchase pays them; refused, with the item kept, when
+    /// the wallet is short.
     @discardableResult
     func useSuperSplicers(head: Int, body: Int) -> Bool {
         let choices = Set(superSplicersChoices)
         guard fusionsOpen, itemCount(.superSplicers) > 0, choices.contains(head), choices.contains(body),
+              canAffordSuperSplicers(head: head, body: body),
               canSendOffActive(onReturn: false) || state.active == nil else { return false }
+        state.spentTokens += superSplicersPrice(head: head, body: body)
         state.inventory[ItemKind.superSplicers.rawValue] = itemCount(.superSplicers) - 1
         if state.active != nil { replaceActiveWithEgg(price: 0, tier: nil, type: nil) }
         state.eggIsFusion = true
@@ -2697,18 +2726,21 @@ final class CompanionStore {
         return owned.filter { !$0.kind.isPassive } + owned.filter { $0.kind.isPassive }
     }
 
-    /// The Bag's cards: the Rare Candy's stays, at 0, while crumbs wait for the next one.
+    /// The Bag's cards: the Rare Candy's and the Fusion Candy's stay, at 0, while crumbs wait for the next one.
     var bagItems: [(kind: ItemKind, count: Int)] {
-        state.candyCrumbs > 0 && rareCandyCount == 0 ? [(.rareCandy, 0)] + ownedItems : ownedItems
+        var cards = ownedItems
+        if state.fusionCandyCrumbs > 0 && itemCount(.fusionCandy) == 0 { cards.insert((.fusionCandy, 0), at: 0) }
+        if state.candyCrumbs > 0 && rareCandyCount == 0 { cards.insert((.rareCandy, 0), at: 0) }
+        return cards
     }
 
     /// 이상한 사탕 사용 가능 — 활성 포켓몬 + 라인 로딩 완료 + 재고>0.
     /// 라인 미로딩(재시작 직후·오프라인)이면 비활성 — 사탕이 진화 없이 적립만 되는 것 방지.
     var canUseRareCandy: Bool { maxRareCandyUseCount > 0 }
 
-    /// Use the same rounded, difficulty-adjusted thresholds as actual growth.
-    /// Preview the apparent evolution path so hidden identities cannot change the picker.
-    private var rareCandyStageCosts: [Int] {
+    /// Use the same rounded, difficulty-adjusted thresholds as actual growth (a fusion's too: its graduation total is
+    /// already a third). Preview the apparent evolution path so hidden identities cannot change the picker.
+    private var stageCostsToGraduation: [Int] {
         guard var mon = state.active, currentLine != nil else { return [] }
         if mon.dittoDisguise != nil && !mon.dittoRevealed && mon.usedAtStage >= stageThreshold(for: mon) {
             // The accepted batch is already saved. Wait for the reveal before accepting another.
@@ -2727,19 +2759,23 @@ final class CompanionStore {
     func shinyHatchNotificationOdds(_ denominator: UInt64) -> UInt64? { ownsGlimmeringCharm ? nil : denominator }
 
     /// The growth the Pokémon being raised still needs to graduate, as Rare Candies count it.
-    var growthToGraduation: Int { max(0, rareCandyStageCosts.reduce(0, +) - (state.active?.usedAtStage ?? 0)) }
+    var growthToGraduation: Int { max(0, stageCostsToGraduation.reduce(0, +) - (state.active?.usedAtStage ?? 0)) }
 
     var maxRareCandyUseCount: Int {
         // Its growth pauses while a team explores: candies too, until it is back (the owner, 2026-11-05). Rare Candies
         // do nothing for a fusion, which has its own (`FusionCandy`, Killian 2026-12-09).
         guard expedition == nil, !isRaisingFusion else { return 0 }
-        let remaining = growthToGraduation
-        let xp = rareCandyXP
-        let needed = remaining / xp + (remaining % xp == 0 ? 0 : 1)
-        return min(rareCandyCount, needed)
+        return min(rareCandyCount, candiesNeeded(xpPerCandy: rareCandyXP))
     }
 
-    struct RareCandyUsePlan {
+    /// The candies, `xpPerCandy` each, the Pokémon raised needs to graduate: the last one may throw some EXP away.
+    private func candiesNeeded(xpPerCandy xp: Int) -> Int {
+        let remaining = growthToGraduation
+        return remaining / xp + (remaining % xp == 0 ? 0 : 1)
+    }
+
+    /// What a batch of candies does to the Pokémon raised, Rare or Fusion: `crumbXP` is the EXP a crumb is worth.
+    struct CandyUsePlan {
         let count: Int
         let xpPerCandy: Int
         var xp: Int { count * xpPerCandy }
@@ -2747,27 +2783,33 @@ final class CompanionStore {
         let graduates: Bool
         let carryoverXP: Int
         let discardedXP: Int
-        var crumbs: Int { discardedXP / RareCandy.crumbXP }
+        let crumbXP: Int
+        var crumbs: Int { discardedXP / crumbXP }
     }
 
-    func planRareCandyUse(count requested: Int) -> RareCandyUsePlan? {
+    func planRareCandyUse(count requested: Int) -> CandyUsePlan? {
         let count = min(max(0, requested), maxRareCandyUseCount)
+        return candyPlan(count: count, xpPerCandy: rareCandyXP, crumbXP: RareCandy.crumbXP)
+    }
+
+    /// The batch's outcome from the stage costs: the evolutions it reaches, what carries over or, at a graduation, what
+    /// is thrown away. Nil for an empty batch or without a Pokémon raised.
+    private func candyPlan(count: Int, xpPerCandy: Int, crumbXP: Int) -> CandyUsePlan? {
         guard count > 0, let mon = state.active else { return nil }
-        let costs = rareCandyStageCosts
-        let xpPerCandy = rareCandyXP
+        let costs = stageCostsToGraduation
         var remaining = mon.usedAtStage + count * xpPerCandy
         var evolves = false
         for (index, cost) in costs.enumerated() {
             guard remaining >= cost else { break }
             remaining -= cost
             if index == costs.count - 1 {
-                return RareCandyUsePlan(count: count, xpPerCandy: xpPerCandy, evolves: evolves, graduates: true,
-                                       carryoverXP: 0, discardedXP: remaining)
+                return CandyUsePlan(count: count, xpPerCandy: xpPerCandy, evolves: evolves, graduates: true,
+                                    carryoverXP: 0, discardedXP: remaining, crumbXP: crumbXP)
             }
             evolves = true
         }
-        return RareCandyUsePlan(count: count, xpPerCandy: xpPerCandy, evolves: evolves, graduates: false,
-                               carryoverXP: evolves ? remaining : 0, discardedXP: 0)
+        return CandyUsePlan(count: count, xpPerCandy: xpPerCandy, evolves: evolves, graduates: false,
+                            carryoverXP: evolves ? remaining : 0, discardedXP: 0, crumbXP: crumbXP)
     }
 
     /// 사탕 사용 결과 — UI 피드백 분기용.
@@ -2798,8 +2840,16 @@ final class CompanionStore {
         state.inventory[ItemKind.rareCandy.rawValue] = rareCandyCount - (consumed - recharged)
         state.active?.raising?.candiesUsed += consumed
         candyFeedbackRecharged = recharged
+        return giveCandyXP(preview, xp: xp, crumbItem: .rareCandy, crumbs: \.candyCrumbs, perCandy: RareCandy.crumbsPerCandy)
+    }
+
+    /// A batch's EXP for the Pokémon raised, with the "+XP" feedback; at a graduation, the crumbs the EXP thrown away
+    /// leaves are added to `crumbs`, each `perCandy` of them making a `crumbItem` at once. The caller took the candies.
+    private func giveCandyXP(_ plan: CandyUsePlan, xp: Int, crumbItem: ItemKind,
+                             crumbs: WritableKeyPath<CompanionState, Int>, perCandy: Int) -> CandyUseResult {
         candyFeedbackCrumbs = 0
         candyFeedbackCrumbCandies = 0
+        candyFeedbackCrumbItem = crumbItem
         let beforeStage = state.active?.stageIndex ?? 0
         // 진화 안 될 때(부분 진행)도 즉시 "+XP" 피드백 — CompanionHeader 가 연출과 별개로 표시.
         candyFeedbackAmount = xp
@@ -2807,15 +2857,15 @@ final class CompanionStore {
         // Saves inventory and growth together. Candy XP is not token usage: no growth item multiplies it twice.
         applyUsage(xp, isTokenUsage: false)
         if state.active == nil {
-            if preview.crumbs > 0 {
-                let total = state.candyCrumbs + preview.crumbs
-                let made = total / RareCandy.crumbsPerCandy
-                state.candyCrumbs = total % RareCandy.crumbsPerCandy
-                if made > 0 { _ = addRareCandies(made) }
-                candyFeedbackCrumbs = preview.crumbs
+            if plan.crumbs > 0 {
+                let total = state[keyPath: crumbs] + plan.crumbs
+                let made = total / perCandy
+                state[keyPath: crumbs] = total % perCandy
+                if made > 0 { state.inventory[crumbItem.rawValue, default: 0] += made }
+                candyFeedbackCrumbs = plan.crumbs
                 candyFeedbackCrumbCandies = made
-                AppLog.write("rare candy: +\(preview.crumbs) crumbs (\(state.candyCrumbs)/\(RareCandy.crumbsPerCandy))"
-                             + (made > 0 ? ", +\(made) rare candy" : ""))
+                AppLog.write("\(crumbItem.rawValue): +\(plan.crumbs) crumbs (\(state[keyPath: crumbs])/\(perCandy))"
+                             + (made > 0 ? ", +\(made) candy" : ""))
                 save()
             }
             return .graduated
@@ -2921,9 +2971,9 @@ final class CompanionStore {
     /// The Shop's sections (the owner, 2026-11-05: one price order mixed eggs, balls, candies and charms): the eggs, what
     /// the Pokémon raised uses, what the graduated ones use (the Mint, #183), the dungeons' balls, then what is kept for
     /// good, each cheapest first (`purchasableItems`'s order, the eggs' tiers in theirs; a discount lowers a whole section
-    /// alike). Empty ones go.
+    /// alike). Empty ones go. The fusions' items (eggs, Splicers, Reverser, Candy) have a section of their own.
     enum ShopSection: CaseIterable, Sendable {
-        case eggs, raising, graduated, dungeons, keptForGood
+        case eggs, raising, graduated, dungeons, keptForGood, fusions
 
         /// The Shop's tab it is shown in (#183): the Pokémon raised, the graduated ones and what is kept for good share
         /// the raising tab.
@@ -2932,13 +2982,14 @@ final class CompanionStore {
             case .eggs: .eggs
             case .raising, .graduated, .keptForGood: .raising
             case .dungeons: .dungeons
+            case .fusions: .fusions
             }
         }
     }
 
     /// The Shop's tabs under Prof. Oak's card (#183): one section at a time instead of all of them stacked.
     enum ShopTab: CaseIterable, Sendable {
-        case eggs, raising, dungeons
+        case eggs, raising, dungeons, fusions
 
         /// Its sections in the Shop's order.
         var sections: [ShopSection] { ShopSection.allCases.filter { $0.tab == self } }
@@ -2952,6 +3003,8 @@ final class CompanionStore {
     /// dungeons' items, what is kept for good, the rest for the Pokémon raised. The Mint, found in the dungeons' chests
     /// but used on a graduated Pokémon, has its own section beside the raising (#183).
     nonisolated static func bagSection(of kind: ItemKind) -> ShopSection {
+        // Fusion eggs too: the fusions' items are apart from the Pokémon's.
+        if kind.isFusionItem { return .fusions }
         if kind.isEggItem || kind.rawValue.hasSuffix("Egg") || kind.stoneType != nil { return .eggs }
         if kind == .mint { return .graduated }
         if kind.isDungeonItem { return .dungeons }
@@ -2960,7 +3013,7 @@ final class CompanionStore {
 
     /// The Bag's sections, top down: the Rare Candies first, above the eggs (the owner, 2026-11-09 evening: "les
     /// bonbons tout en haut"), then the Shop's order. The Shop keeps its eggs first.
-    nonisolated static let bagSectionOrder: [ShopSection] = [.raising, .eggs, .graduated, .dungeons, .keptForGood]
+    nonisolated static let bagSectionOrder: [ShopSection] = [.raising, .eggs, .fusions, .graduated, .dungeons, .keptForGood]
 
     /// An item's place in the Bag and a recap: its section, then among the eggs the Shop's three by rarity with the
     /// Legendary Egg under the Rare one (the owner, 2026-11-09), the other eggs, the stones last; elsewhere the items'
@@ -3911,7 +3964,14 @@ final class CompanionStore {
         guard canUseDungeonEgg(id), let egg = state.dungeons.eggs.first(where: { $0.id == id }) else { return false }
         state.dungeons.eggs.removeAll { $0.id == id }
         replaceActiveWithEgg(price: 0, tier: nil, type: nil)
-        state.eggFromDungeon = egg
+        if let fusion = egg.fusion {
+            state.eggIsFusion = true
+            state.pendingHatchID = fusion.head
+            state.pendingFusionPartner = FusionPartner(speciesID: fusion.body, form: nil, isHead: false)
+            state.pendingShiny = egg.isShiny
+        } else {
+            state.eggFromDungeon = egg
+        }
         save()
         AppLog.write("dungeon egg used: line \(egg.baseID) shiny=\(egg.isShiny)")
         return true
@@ -4976,12 +5036,14 @@ final class CompanionStore {
             state.active?.rarity = FusionDraw.rarity(raised: line.rarity, partnerID: fusionPartner.speciesID)
             // The luck screen and the catch log replay Pokémon eggs: a fusion's hatch is not one of theirs.
             state.active?.hatch = nil
-            recordActiveFusion()
         }
         state.active?.costume = costumeEgg?.code
         state.active?.fromFossilEgg = fromFossilEgg
         state.active?.fromLegendaryBossEgg = fromLegendaryBossEgg
         state.active?.raising = RaisingRecord(hatchedAt: clock())
+        // After the raise's hatch date is set: the entry's first date must not come before it, or Home reads the
+        // fusion as a duplicate (`activeFusionIsNew`).
+        if fusionPartner != nil { recordActiveFusion() }
         state.active?.fromStoneEgg = typeGuarantee != nil && event == nil
         state.active?.fromRarityEgg = fromRarityEgg
         state.active?.hatch = HatchRecord(egg: hatchEgg, rollItems: rollItems ?? draw.items, hatchItems: draw.items,

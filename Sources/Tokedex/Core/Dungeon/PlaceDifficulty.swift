@@ -47,6 +47,11 @@ enum PlaceDifficulty {
         "safariZone": 2,
         "skyPillar": 2,
         "dreadedDen": 3,
+        "fusionLab.kanto": -2,
+        "fusionLab.johto": -1,
+        "fusionLab.hoenn": -1,
+        "fusionLab.sinnoh": -2,
+        "fusionLab.unova": -3,
     ]
 }
 

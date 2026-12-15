@@ -5,8 +5,7 @@ import XCTest
 @MainActor
 final class LegacyClosingTests: XCTestCase {
     private func day(_ day: Int, month: Int = 1, year: Int = 2027) -> Date {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .current
+        let calendar = DungeonCatalog.parisCalendar
         return calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
     }
 
@@ -47,12 +46,12 @@ final class LegacyClosingTests: XCTestCase {
     }
 
     private func tick(_ s: CompanionStore) {
-        s.update(todayTokensByProvider: [:], todayDate: "2027-01-16", monthTotal: 0, burnTier: .idle,
+        s.update(todayTokensByProvider: [:], todayDate: "2027-02-02", monthTotal: 0, burnTier: .idle,
                  limitWarning: false, hasUsageData: false)
     }
 
     func testBeforeTheDateTheLegacyDungeonsStayOpenWithTheirToggle() {
-        let s = store(at: day(14))
+        let s = store(at: day(31))
         XCTAssertEqual(s.dungeonCatalog, .legacy)
         XCTAssertTrue(s.showsLegacyToggle)
         XCTAssertTrue(s.canLeaveLegacy)
@@ -60,7 +59,7 @@ final class LegacyClosingTests: XCTestCase {
     }
 
     func testOnTheDateAPlayerIsOnTheNewDungeonsWithItsMedalsPaidOnce() {
-        let s = store(at: day(15))
+        let s = store(at: day(1, month: 2))
         XCTAssertEqual(s.dungeonCatalog, .new)
         XCTAssertFalse(s.showsLegacyToggle)
         XCTAssertEqual(s.itemCount(.greatBall), 1, "the Viridian Forest's step")
@@ -71,7 +70,7 @@ final class LegacyClosingTests: XCTestCase {
     }
 
     func testTheClosingPaysTheSameAsTheManualLeave() {
-        let closed = store(at: day(16), won: [.viridianForest, .diglettsCave, .mtMoon])
+        let closed = store(at: day(2, month: 2), won: [.viridianForest, .diglettsCave, .mtMoon])
         let manual = store(at: day(1), won: [.viridianForest, .diglettsCave, .mtMoon])
         manual.leaveLegacyDungeons()
         XCTAssertEqual(closed.state.claimedAchievements, manual.state.claimedAchievements)
@@ -81,22 +80,22 @@ final class LegacyClosingTests: XCTestCase {
     }
 
     func testTheClosingSurvivesARestart() {
-        let before = store(at: day(14))
+        let before = store(at: day(31))
         XCTAssertEqual(before.dungeonCatalog, .legacy)
-        let after = reopen(at: day(20))
+        let after = reopen(at: day(6, month: 2))
         XCTAssertEqual(after.dungeonCatalog, .new)
-        XCTAssertEqual(reopen(at: day(21)).dungeonCatalog, .new)
+        XCTAssertEqual(reopen(at: day(7, month: 2)).dungeonCatalog, .new)
     }
 
     func testNoLegacyDungeonCanBeEnteredAfterTheDate() {
-        let s = store(at: day(20))
+        let s = store(at: day(6, month: 2))
         XCTAssertFalse(s.canEnter(.viridianForest))
     }
 
     func testARunningLegacyExpeditionEndsNormallyThenThePlayerMoves() {
         let s = store(at: day(1))
         run(.viridianForest, in: s)
-        let later = reopen(at: day(20))
+        let later = reopen(at: day(6, month: 2))
         XCTAssertEqual(later.dungeonCatalog, .legacy, "held on the Legacy Dungeons while it runs")
         XCTAssertNotNil(later.expedition)
         XCTAssertFalse(later.showsLegacyToggle)
@@ -110,6 +109,6 @@ final class LegacyClosingTests: XCTestCase {
     func testAChallengeExpeditionDoesNotHoldTheClosing() {
         let s = store(at: day(1))
         run(.daily, in: s)
-        XCTAssertEqual(reopen(at: day(20)).dungeonCatalog, .new)
+        XCTAssertEqual(reopen(at: day(6, month: 2)).dungeonCatalog, .new)
     }
 }

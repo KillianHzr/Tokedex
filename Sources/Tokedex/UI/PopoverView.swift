@@ -343,7 +343,7 @@ struct PopoverView: View {
             } else if nav.showingBonuses {
                 BonusScreen(store: companion) { nav.showingBonuses = false }
             } else if nav.showingChangelog {
-                ChangelogScreen(l: l, language: companion.language, seenBefore: nav.changelogSeenBefore) {
+                ChangelogScreen(l: l, language: companion.language, days: store.publishedChangelogDays, seenBefore: nav.changelogSeenBefore) {
                     nav.showingChangelog = false
                 }
             } else if nav.showingIdeas {

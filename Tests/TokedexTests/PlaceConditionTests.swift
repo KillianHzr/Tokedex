@@ -6,7 +6,7 @@ import XCTest
 /// The conditions by Pokémon (Q46): a boss that comes out of its place only once others were beaten in the new dungeons.
 @MainActor
 final class PlaceConditionTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private let snowpoint = DungeonID(place: "snowpointTemple")
     private let shrine = DungeonID(place: "abundantShrine")
     private let ruins = DungeonID(place: "splitDecisionRuins")

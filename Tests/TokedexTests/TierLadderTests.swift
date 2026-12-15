@@ -4,7 +4,7 @@ import XCTest
 /// Q48: each region's own ladder of tiers, and the challenges' doors (Q1, Q42).
 @MainActor
 final class TierLadderTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func graduate(_ id: Int) -> DexEntry {
         var entry = DexEntry(baseID: SpeciesInfo.baseID(of: id), finalID: id, chainOrder: [id], rarity: .common, caughtAt: now)

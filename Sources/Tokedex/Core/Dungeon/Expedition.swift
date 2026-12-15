@@ -12,10 +12,12 @@ struct DungeonEgg: Codable, Sendable, Equatable, Identifiable {
     var sourceSpeciesID: Int
     /// A secret boss's: the Secret Egg, one look for all of them (the owner, 2026-11-10).
     var isSecret: Bool?
+    /// A Fusion Dungeon boss's egg: this exact fusion, hatched with `sourceSpeciesID` as its head.
+    var fusion: FusionKey?
 
     /// A legendary boss's egg (the owner, 2026-11-04): won once per species; its Pokémon graduates for 200M
     /// (`MonState.graduationTotal`) and is never sent off while raised.
-    var isLegendary: Bool { SpeciesInfo.lineRarity(of: sourceSpeciesID) == .legendary }
+    var isLegendary: Bool { fusion == nil && SpeciesInfo.lineRarity(of: sourceSpeciesID) == .legendary }
 }
 
 /// What an expedition has gathered, kept unless the team leaves without an Escape Rope (Q4, the owner 2026-11-04).
@@ -259,6 +261,8 @@ struct ExpeditionContext: Sendable {
     var now: Date
     /// The Unown forms the player owns, read where a v2 place can draw an Unown (`CompanionStore.ownedUnownForms`).
     var ownedUnownForms: Set<PokemonForm> = []
+    /// The fusions of the player's fusion Pokédex, read where a Fusion Dungeon draws its boss.
+    var ownedFusions: Set<FusionKey> = []
 }
 
 /// The expedition's rules, pure and deterministic: each floor draws from the expedition's seed and its number, so the
@@ -332,8 +336,15 @@ enum ExpeditionEngine {
             // The Cinnabar Lab's boss: two of its legendaries fused.
             if dungeon.id.fusesItsPokemon, dungeon.bosses.count > 1 {
                 var body = dungeon.bosses[random.below(dungeon.bosses.count)]
-                for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
+                if dungeon.id.isFusionLab {
+                    let others = dungeon.bosses.filter { $0 != bossID }
+                    body = others[random.below(others.count)]
+                } else {
+                    for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
+                }
                 boss.fusionBody = body
+                if dungeon.id.isFusionLab, let fusion = boss.fusion?.normalized,
+                   context.ownedFusions.contains(where: { $0.normalized == fusion }) { boss.isShiny = true }
             }
             if dungeon.id.isPlace, bossID == PokemonForm.unownSpeciesID {
                 boss.form = unownForm(owned: context.ownedUnownForms, random: &random)
@@ -975,9 +986,14 @@ enum ExpeditionEngine {
         if caught {
             // A boss already caught gives an egg of the tier's rarity rather than a second of its own, a legendary had
             // shiny already a Legendary Egg (2026-11-04).
-            if e.boss.fusion != nil {
-                // A fused boss gives a Legendary Fusion Egg, found nowhere else.
-                e.loot.add(.legendaryFusionEgg)
+            if let fusion = e.boss.fusion {
+                if e.dungeon.isFusionLab {
+                    e.loot.eggs.append(DungeonEgg(id: "fusion-\(e.seed)", baseID: fusion.head, form: nil, isShiny: e.boss.isShiny,
+                                                  sourceSpeciesID: fusion.head, isSecret: nil, fusion: fusion))
+                } else {
+                    // The Cinnabar Lab's fused boss gives a Legendary Fusion Egg, found nowhere else.
+                    e.loot.add(.legendaryFusionEgg)
+                }
             } else if let egg = eggInPlace(e.bossReward, tier: context.tier) {
                 e.loot.add(egg)
             } else {
