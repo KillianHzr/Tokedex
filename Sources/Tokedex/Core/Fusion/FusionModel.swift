@@ -15,6 +15,53 @@ struct FusionPartner: Codable, Hashable, Sendable {
     }
 }
 
+/// How a fusion egg is drawn: each half is an egg of its own (`FusionEggArt` draws them side by side, the DNA seam
+/// between). The plain fusion egg is a Pokémon Egg's cream on the left and violet on the right; an Uncommon, Rare or
+/// Legendary Fusion Egg wears its rarity's egg on the left; the Super Splicers' egg wears two type eggs.
+struct FusionEggLook: Hashable, Sendable {
+    enum Half: Hashable, Sendable { case plain, tier(Rarity), type(PokemonType), fusion }
+    var left: Half
+    var right: Half
+
+    /// The fusion egg of the Shop and the dungeons, with no guarantee.
+    static let standard = FusionEggLook(left: .plain, right: .fusion)
+
+    /// The Uncommon, Rare or Legendary Fusion Egg: that rarity's egg on its left half (Killian, 2026-12-15).
+    static func tier(_ rarity: Rarity?) -> FusionEggLook {
+        guard let rarity, rarity != .common else { return .standard }
+        return FusionEggLook(left: .tier(rarity), right: .fusion)
+    }
+
+    /// The Super Splicers' egg, two types fused (Killian, 2026-12-15), without telling the Pokémon: the head's first
+    /// type on the left. The right is the body's first type, or when both have the same one the first secondary type
+    /// there is (the head's, else the body's), or the fusion's violet when neither has one. A species without types
+    /// makes the plain fusion egg.
+    static func types(head: Int, body: Int) -> FusionEggLook {
+        let a = PokemonTypeData.types(forSpeciesID: head), b = PokemonTypeData.types(forSpeciesID: body)
+        guard let a1 = a.first, let b1 = b.first else { return .standard }
+        if a1 != b1 { return FusionEggLook(left: .type(a1), right: .type(b1)) }
+        let secondary = a.dropFirst().first ?? b.dropFirst().first
+        return FusionEggLook(left: .type(a1), right: secondary.map(Half.type) ?? .fusion)
+    }
+}
+
+/// An egg the Super Splicers made, kept in the Bag until it is used (Killian, 2026-12-15): exactly this fusion hatches,
+/// its head raised and its body the partner. What it holds is never shown before it hatches.
+struct SplicedEgg: Codable, Hashable, Sendable, Identifiable {
+    var id: String
+    var head: Int
+    var body: Int
+
+    init(id: String = UUID().uuidString, head: Int, body: Int) {
+        self.id = id
+        self.head = head
+        self.body = body
+    }
+
+    /// Two type eggs fused, the types' of the two Pokémon.
+    var look: FusionEggLook { .types(head: head, body: body) }
+}
+
 /// A fusion the player has had: written when it hatches and at each evolution, never removed. The fusion Pokédex
 /// lists only these (Killian, 2026-12-09: no list of the missing ones).
 struct FusionDexEntry: Codable, Hashable, Sendable {

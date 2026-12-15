@@ -175,7 +175,7 @@ struct FusionSpriteView: View {
                 Image(nsImage: image).interpolation(.none).resizable().scaledToFit()
                     .offset(y: bob && up ? -2 : 0)
             } else {
-                Image(nsImage: EggRenderer.still(.fusion)).interpolation(.none).resizable().scaledToFit()
+                Image(nsImage: EggRenderer.still(.fusion(.standard))).interpolation(.none).resizable().scaledToFit()
                     .frame(width: size * 0.6, height: size * 0.6)
             }
         }

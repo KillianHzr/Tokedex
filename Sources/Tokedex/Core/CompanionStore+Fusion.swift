@@ -26,6 +26,7 @@ extension CompanionStore {
         state.eggTier == nil && state.eggTypeGuarantee == nil && state.eggEvent == nil && !state.eggFromTypeNullEgg
             && !state.eggFromLegendaryEgg && !state.eggFromBirthdayEgg && !state.eggFromFossilEgg
             && state.eggFromDungeon == nil && state.eggFromCostume == nil && state.eggFromWearer == nil
+            && state.eggSpliced == nil
     }
 
     // MARK: Fusion Pokédex

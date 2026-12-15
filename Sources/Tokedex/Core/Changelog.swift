@@ -67,6 +67,28 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-15", entries: [
+            .improved("2026-12-15-fusion-egg-looks") { l in
+                let a = l.itemName(.uncommonFusionEgg), b = l.itemName(.rareFusionEgg), c = l.itemName(.legendaryFusionEgg)
+                return l.t("\(a), \(b), \(c): 왼쪽 절반이 이제 해당 등급 알의 모습이에요.",
+                           "The \(a), the \(b) and the \(c) now show their rarity's egg on their left half.",
+                           "\(a)・\(b)・\(c)の左半分が、そのレア度のタマゴの見た目になりました。",
+                           "El \(a), el \(b) y el \(c) ahora muestran el huevo de su rareza en la mitad izquierda.",
+                           "\(a), \(b) et \(c) : leur moitié gauche montre maintenant l'œuf de leur rareté.",
+                           "\(a), \(b) e \(c) agora mostram na metade esquerda o ovo da sua raridade.",
+                           "\(a), \(b) und \(c) zeigen jetzt auf ihrer linken Hälfte das Ei ihrer Seltenheit.",
+                           "\(a), \(b) и \(c) теперь показывают на левой половине яйцо своей редкости.")
+            },
+            .improved("2026-12-15-spliced-egg") { l in
+                let item = l.itemName(.superSplicers)
+                return l.t("\(item): 이제 키우는 포켓몬을 바꾸지 않고 알이 가방에 들어와요. 알은 두 포켓몬의 타입으로 그려지고, 어떤 퓨전인지는 부화할 때까지 비밀이에요.",
+                           "\(item): the egg now goes to your Bag instead of replacing the Pokémon you are raising. It is drawn with the types of the two Pokémon, and its fusion stays a surprise until it hatches.",
+                           "\(item)：育てているポケモンと入れ替わらず、タマゴがバッグに入るようになりました。タマゴは2匹のタイプの見た目で、どのフュージョンかは孵るまでのお楽しみです。",
+                           "\(item): el huevo ahora va a la bolsa en vez de reemplazar al Pokémon que crías. Se dibuja con los tipos de los dos Pokémon y su fusión es una sorpresa hasta que eclosione.",
+                           "\(item) : l'œuf va maintenant dans le Sac au lieu de remplacer le Pokémon élevé. Il est dessiné avec les types des deux Pokémon et sa fusion reste une surprise jusqu'à l'éclosion.",
+                           "\(item): o ovo agora vai para a bolsa em vez de substituir o Pokémon que você cria. Ele é desenhado com os tipos dos dois Pokémon e sua fusão é uma surpresa até chocar.",
+                           "\(item): Das Ei kommt jetzt in den Beutel, statt das aufgezogene Pokémon zu ersetzen. Es wird mit den Typen der beiden Pokémon gezeichnet, und seine Fusion bleibt bis zum Schlüpfen eine Überraschung.",
+                           "\(item): яйцо теперь попадает в сумку, а не заменяет выращиваемого покемона. Оно рисуется по типам двух покемонов, а его слияние остаётся сюрпризом до вылупления.")
+            },
             .improved("2026-12-15-secret-boss-pool") { l in
                 l.t("비밀 보스를 만났는데 잡지 못하면, 그 던전의 보스 목록에 들어가 다른 보스와 똑같은 확률로 다시 나타나요.",
                     "A secret boss you met but did not catch now joins its dungeon's bosses and comes back with the same chance as each of them.",

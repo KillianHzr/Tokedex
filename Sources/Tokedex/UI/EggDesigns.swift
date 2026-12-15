@@ -237,7 +237,7 @@ enum EggDesigns {
         case .tier(.rare): return sapphire
         case .tier(.legendary): return legendary
         case .secret: return secret
-        case .fusion: return FusionEggArt.design
+        case .fusion(let look): return FusionEggArt.design(look)
         case .costume(let month): return EventEggArt.design(EggKind.costumeLook(month))
         case .plain, .tier: return nil
         }

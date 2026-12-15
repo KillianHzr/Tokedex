@@ -212,7 +212,7 @@ struct ShowcaseTour: View {
                 HStack(spacing: 14) {
                     ZStack {
                         Image(nsImage: EggRenderer.still(.plain)).resizable().interpolation(.none).opacity(1 - fusionEgg)
-                        Image(nsImage: EggRenderer.still(.fusion)).resizable().interpolation(.none).opacity(fusionEgg)
+                        Image(nsImage: EggRenderer.still(.fusion(.standard))).resizable().interpolation(.none).opacity(fusionEgg)
                     }
                     .frame(width: 58, height: 70)
                     .rotationEffect(.degrees(sin(local * 3) * 3), anchor: .bottom)
@@ -269,7 +269,7 @@ struct ShowcaseTour: View {
                                 .opacity(ramp(local, 2.6, 2.9))
                         }
                     } else {
-                        Image(nsImage: EggRenderer.still(.fusion)).resizable().interpolation(.none)
+                        Image(nsImage: EggRenderer.still(.fusion(.standard))).resizable().interpolation(.none)
                             .frame(width: 92, height: 110)
                             .rotationEffect(.degrees(shake), anchor: .bottom)
                     }
@@ -386,7 +386,7 @@ struct ShowcaseTour: View {
                 .padding(.horizontal, 16)
             }
             HStack(spacing: 8) {
-                Image(nsImage: EggRenderer.still(.fusion)).resizable().interpolation(.none).frame(width: 22, height: 26)
+                Image(nsImage: EggRenderer.still(.fusion(.standard))).resizable().interpolation(.none).frame(width: 22, height: 26)
                 Text(l.fusionEggName).font(.system(size: 12, weight: .semibold)).foregroundStyle(.white)
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
@@ -446,7 +446,7 @@ struct ShowcaseTour: View {
                         Label(l.tourWin, systemImage: "checkmark.seal.fill").font(.system(size: 18, weight: .heavy))
                             .foregroundStyle(.white)
                         HStack(spacing: 6) {
-                            Image(nsImage: EggRenderer.still(.fusion)).resizable().interpolation(.none).frame(width: 22, height: 26)
+                            Image(nsImage: EggRenderer.still(.fusion(.tier(.legendary)))).resizable().interpolation(.none).frame(width: 22, height: 26)
                             Text(l.itemName(.legendaryFusionEgg)).font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.85))
                         }
