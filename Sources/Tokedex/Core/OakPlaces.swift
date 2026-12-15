@@ -41,7 +41,7 @@ extension CompanionStore {
     private var oakLadderPlaces: [DungeonID] {
         var regions: [(left: Int, order: Int, ids: [DungeonID])] = []
         for (order, region) in DungeonRegion.allCases.enumerated() {
-            let places = DungeonPlace.all.filter { $0.region == region && !$0.isHidden }
+            let places = DungeonPlace.all.filter { $0.region == region && $0.isOnLadder }
             let unwon = places.filter { state.dungeons.wins(DungeonID(place: $0.id)) == 0 }
             guard let current = unwon.map(\.tier).min(), places.contains(where: { $0.tier > current }) else { continue }
             let ids = unwon.filter { $0.tier == current }.map { DungeonID(place: $0.id) }

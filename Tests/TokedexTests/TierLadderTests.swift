@@ -49,7 +49,7 @@ final class TierLadderTests: XCTestCase {
         let six = try store(), five = try store(graduates: 5)
         for (region, tier) in firsts {
             for id in ladder(region, tier) {
-                XCTAssertEqual(DungeonCatalog.dungeon(id).unlocks, [.graduated(6)], "\(id.rawValue)")
+                XCTAssertEqual(DungeonCatalog.dungeon(id).unlocks.filter { !$0.isOpenDays }, [.graduated(6)], "\(id.rawValue)")
                 XCTAssertTrue(six.isDungeonOpen(id), id.rawValue)
                 XCTAssertFalse(five.isDungeonOpen(id), id.rawValue)
             }

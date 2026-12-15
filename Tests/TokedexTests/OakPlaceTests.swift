@@ -26,7 +26,7 @@ final class OakPlaceTests: XCTestCase {
     private func place(_ id: String) -> DungeonID { DungeonID(place: id) }
 
     private func firstPlace(_ region: DungeonRegion, _ tier: DungeonTier) -> DungeonID {
-        place(DungeonPlace.all.first { $0.region == region && $0.tier == tier && !$0.isHidden }!.id)
+        place(DungeonPlace.all.first { $0.region == region && $0.tier == tier && $0.isOnLadder }!.id)
     }
 
     private func won(below tier: DungeonTier) -> (inout CompanionState) -> Void {
@@ -75,15 +75,15 @@ final class OakPlaceTests: XCTestCase {
     // MARK: The first win
 
     func testTheFirstWinIsInTheRegionNearestToOpeningItsNextTier() async throws {
-        let galar = firstPlace(.galar, .t1)
+        let sinnoh = firstPlace(.sinnoh, .t1)
         let fresh = try store()
         var found = await advice(fresh) { _ in 1 }
-        XCTAssertEqual(found?.id, galar, "Galar has one place on its first tier")
+        XCTAssertEqual(found?.id, sinnoh, "one left in Sinnoh, the Valley Windworks being off the ladder, and Sinnoh comes before Galar")
         XCTAssertEqual(found?.reason, .firstWin)
 
-        let next = try store { $0.dungeons.wins[galar.rawValue] = 1 }
+        let next = try store { $0.dungeons.wins[sinnoh.rawValue] = 1 }
         found = await advice(next) { _ in 1 }
-        XCTAssertEqual(found?.id, firstPlace(.sinnoh, .t1), "two left in Sinnoh, which comes before Unova and Hisui")
+        XCTAssertEqual(found?.id, firstPlace(.galar, .t1), "Galar has one place on its first tier")
     }
 
     func testARegionOnItsLastTierHasNothingToOpen() async throws {
@@ -97,8 +97,8 @@ final class OakPlaceTests: XCTestCase {
 
     func testAPlaceUnderTheOddsLetsTheNextRegionHaveItsTurn() async throws {
         let s = try store()
-        let found = await advice(s) { $0 == self.firstPlace(.galar, .t1) ? 0.4 : 1 }
-        XCTAssertEqual(found?.id, firstPlace(.sinnoh, .t1))
+        let found = await advice(s) { $0 == self.firstPlace(.sinnoh, .t1) ? 0.4 : 1 }
+        XCTAssertEqual(found?.id, firstPlace(.galar, .t1))
     }
 
     // MARK: The key and the map

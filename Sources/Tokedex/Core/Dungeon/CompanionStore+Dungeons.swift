@@ -38,7 +38,7 @@ extension CompanionStore {
         case .wonEvery(let tier): return DungeonMedals.dungeons(tier).allSatisfy { state.dungeons.wins($0) > 0 }
         case .wonRegionTier(let region, let tier):
             return DungeonPlace.all.allSatisfy {
-                $0.region != region || $0.tier != tier || $0.isHidden || state.dungeons.wins(DungeonID(place: $0.id)) > 0
+                $0.region != region || $0.tier != tier || !$0.isOnLadder || state.dungeons.wins(DungeonID(place: $0.id)) > 0
             }
         case .linesGraduated(let count):
             // The lines alone: the whole collection count walked every form of every species for one number.
@@ -51,6 +51,7 @@ extension CompanionStore {
         case .caughtBosses(let ids): return bossesLeft(ids).isEmpty
         case .legendaryLeft: return !alphBossPool.isEmpty
         case .fusionGraduated: return !state.graduatedFusions.isEmpty
+        case .openDays(let days): return PlaceOpenDays.contains(currentDate, in: days)
         }
     }
 
@@ -78,6 +79,7 @@ extension CompanionStore {
     func isDungeonOpen(_ id: DungeonID) -> Bool {
         // A hideout is there while its team keeps what it stole (issue #180).
         if let team = id.villain { return villainStash(team) != nil }
+        if unmetUnlocks(id).contains(where: \.isOpenDays) { return false }
         if state.dungeons.wins(id) == 0, isClosedByConditions(id) { return false }
         // The Ruins of Alph's doors hold at every visit, won or not: a map to spend, a legendary still to find (the
         // owner, 2026-11-25; once won, they opened without a map before).

@@ -128,6 +128,8 @@ enum DungeonUnlock: Codable, Sendable, Hashable {
     case legendaryLeft
     /// A fusion graduated, the Cinnabar Lab's door (Killian, 2026-12-09).
     case fusionGraduated
+    /// Open only on these weekdays (`Calendar` numbering), read in Paris (Q80, Q81).
+    case openDays([Int])
 }
 
 /// A dungeon's identifier, its `rawValue` what a save stores. The Legacy Dungeons and the shared ones keep their names; a
@@ -478,17 +480,17 @@ enum DungeonCatalog {
         let wild = PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses)
         return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
                        themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
-                       midBosses: midBosses, unlocks: ladderUnlock(of: place), secrets: secrets, region: place.region,
+                       midBosses: midBosses, unlocks: ladderUnlock(of: place) + (PlaceOpenDays.weekdays[place.id].map { [.openDays($0)] } ?? []), secrets: secrets, region: place.region,
                        conditions: Dictionary(uniqueKeysWithValues: place.conditions.map { (species(of: $0.key), $0.value.map(species)) }),
                        foeStep: PlaceDifficulty.step(of: place.id),
                        name: place.name, scene: place.scene)
     }
 
     /// Q48: the first tier a region has opens with six graduates, each later one when every place of the previous tier the
-    /// region has is won. A hidden place is off the ladder and opens with a Treasure Map (Q52).
+    /// region has is won, a place with open days aside (Q82). A hidden place is off the ladder and opens with a Treasure Map (Q52).
     private static func ladderUnlock(of place: DungeonPlace) -> [DungeonUnlock] {
         guard !place.isHidden else { return [.graduated(6), .treasureMap] }
-        let below = DungeonPlace.all.filter { $0.region == place.region && !$0.isHidden && $0.tier < place.tier }.map(\.tier).max()
+        let below = DungeonPlace.all.filter { $0.region == place.region && $0.isOnLadder && $0.tier < place.tier }.map(\.tier).max()
         return [below.map { .wonRegionTier(place.region, $0) } ?? .graduated(6)]
     }
 

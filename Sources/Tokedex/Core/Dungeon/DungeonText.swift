@@ -550,6 +550,7 @@ extension L {
                                "Легендарный или мифический покемон, которого у тебя ещё нет")
         case .fusionGraduated: t("졸업한 퓨전 하나", "A graduated fusion", "卒業したフュージョンひとつ", "Una fusión graduada",
                                  "Une fusion diplômée", "Uma fusão formada", "Eine abgeschlossene Fusion", "Выпущенное слияние")
+        case .openDays(let days): placeOpenDays(days)
         }
     }
 
