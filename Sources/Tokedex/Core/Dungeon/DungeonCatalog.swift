@@ -160,7 +160,11 @@ struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
     /// The new dungeons' place with this `places.tsv` id.
     init(place id: String) { self.init(unchecked: Self.placePrefix + id) }
 
+    /// The Fusion Dungeon of this `FusionLab` id.
+    init(fusionLab id: String) { self.init(unchecked: Self.fusionLabPrefix + id) }
+
     static let placePrefix = "place."
+    static let fusionLabPrefix = "fusionLab."
 
     private static func legacyCase(_ name: String) -> DungeonID { DungeonID(unchecked: name) }
 
@@ -189,20 +193,23 @@ struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
     static let sharedIDs: [DungeonID] = [.daily, .weekly, .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout,
                                          .rocketHideout, .cinnabarLab]
 
-    /// Every dungeon of every catalog: the Legacy Dungeons, the shared ones, then the new places.
+    /// Every dungeon of every catalog: the Legacy Dungeons, the shared ones, then the new places and Fusion Dungeons.
     static let allCases: [DungeonID] = legacyIDs + sharedIDs + DungeonPlace.all.map { DungeonID(place: $0.id) }
+        + FusionLab.all.map { DungeonID(fusionLab: $0.id) }
     private static let known = Set(allCases.map(\.rawValue))
 
     /// A place of the new dungeons.
     var isPlace: Bool { rawValue.hasPrefix(Self.placePrefix) }
+    /// A Fusion Dungeon of the new catalog (`FusionLab`), not the Cinnabar Lab of the Legacy Dungeons.
+    var isFusionLab: Bool { rawValue.hasPrefix(Self.fusionLabPrefix) }
     var isChallenge: Bool { self == .daily || self == .weekly }
     /// The Legacy Dungeons and the Cinnabar Lab, which left the shared ones (F6) though it stays out of `legacyIDs`' order.
     var isLegacy: Bool { Self.legacyIDs.contains(self) || self == .cinnabarLab }
     var isHideout: Bool { villain != nil }
     /// Its wild Pokémon and bosses are fusions of two of its species (`cinnabarLab`).
-    var fusesItsPokemon: Bool { self == .cinnabarLab }
+    var fusesItsPokemon: Bool { self == .cinnabarLab || isFusionLab }
     /// Outside the tiers: never counted to open the next tier, for a medal or in the dungeons' lists.
-    var isOffTheTiers: Bool { self == .ruinsOfAlph || self == .cinnabarLab || isChallenge || isHideout }
+    var isOffTheTiers: Bool { self == .ruinsOfAlph || self == .cinnabarLab || isFusionLab || isChallenge || isHideout }
 
     /// The team whose hideout it is.
     var villain: VillainTeam? {
@@ -286,7 +293,10 @@ enum DungeonCatalog {
     /// The new dungeons' places.
     static let places: [Dungeon] = DungeonPlace.all.map(make)
 
-    static let all: [Dungeon] = legacy + shared + places
+    /// The new dungeons' Fusion Dungeons.
+    static let fusionLabs: [Dungeon] = FusionLab.all.map(\.dungeon)
+
+    static let all: [Dungeon] = legacy + shared + places + fusionLabs
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
@@ -507,7 +517,8 @@ enum DungeonCatalog {
     @MainActor
     static func listed(in region: DungeonRegion, store: CompanionStore) -> [DungeonID] {
         let hideouts = store.villainStashes.map(\.team).filter { $0.region == region }.map(\.hideoutID)
-        return hideouts + placesByRegion[region, default: []].filter(store.isListed)
+        let labs = FusionLab.all.filter { $0.region == region }.map { DungeonID(fusionLab: $0.id) }
+        return hideouts + placesByRegion[region, default: []].filter(store.isListed) + labs.filter(store.isListed)
     }
 
     private static let placesByRegion: [DungeonRegion: [DungeonID]] = Dictionary(

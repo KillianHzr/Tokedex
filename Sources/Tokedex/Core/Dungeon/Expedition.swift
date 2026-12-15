@@ -332,7 +332,12 @@ enum ExpeditionEngine {
             // The Cinnabar Lab's boss: two of its legendaries fused.
             if dungeon.id.fusesItsPokemon, dungeon.bosses.count > 1 {
                 var body = dungeon.bosses[random.below(dungeon.bosses.count)]
-                for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
+                if dungeon.id.isFusionLab {
+                    let others = dungeon.bosses.filter { $0 != bossID }
+                    body = others[random.below(others.count)]
+                } else {
+                    for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
+                }
                 boss.fusionBody = body
             }
             if dungeon.id.isPlace, bossID == PokemonForm.unownSpeciesID {

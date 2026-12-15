@@ -27,7 +27,7 @@ extension DungeonCatalog {
 extension DungeonID {
     func isIn(_ catalog: DungeonCatalogKind) -> Bool {
         switch catalog {
-        case .legacy: !isPlace
+        case .legacy: !isPlace && !isFusionLab
         case .new: !isLegacy
         }
     }

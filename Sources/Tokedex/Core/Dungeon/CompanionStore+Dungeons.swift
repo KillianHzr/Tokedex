@@ -32,7 +32,9 @@ extension CompanionStore {
         case .graduated(let count): return graduated.count >= count
         case .won(let id): return state.dungeons.wins(id) > 0
         case .wonTier(let tier):
-            return DungeonCatalog.all.contains { $0.tier == tier && !$0.id.isChallenge && !$0.id.isHideout && state.dungeons.wins($0.id) > 0 }
+            return DungeonCatalog.all.contains {
+                $0.tier == tier && !$0.id.isChallenge && !$0.id.isHideout && !$0.id.isFusionLab && state.dungeons.wins($0.id) > 0
+            }
         case .wonEvery(let tier): return DungeonMedals.dungeons(tier).allSatisfy { state.dungeons.wins($0) > 0 }
         case .wonRegionTier(let region, let tier):
             return DungeonPlace.all.allSatisfy {
@@ -57,6 +59,7 @@ extension CompanionStore {
     /// Legacy Dungeons only, once fusions are open.
     func isListed(_ id: DungeonID) -> Bool {
         if id.isPlace { return dungeonCatalog == .new && (!id.isHiddenPlace || itemCount(.treasureMap) > 0) }
+        if id.isFusionLab { return dungeonCatalog == .new && fusionsOpen }
         return !id.isChallenge && !id.isHideout && (id != .ruinsOfAlph || itemCount(.treasureMap) > 0)
             && (!id.fusesItsPokemon || fusionsOpen) && (id != .cinnabarLab || dungeonCatalog == .legacy)
     }
@@ -128,7 +131,7 @@ extension CompanionStore {
     /// Whether a team may set off for it now: open, its keys in the Bag, no other expedition under way.
     func canEnter(_ id: DungeonID) -> Bool {
         guard expedition == nil, isDungeonOpen(id), itemCount(.legendaryKey) >= keysToEnter(id) else { return false }
-        if id.isPlace, dungeonCatalog != .new { return false }
+        if id.isPlace || id.isFusionLab, dungeonCatalog != .new { return false }
         if legacyIsClosed, id.isLegacy { return false }
         // The week's dungeon, once won, waits for Monday (the owner, 2026-11-10: one of its forms a week at most).
         return !id.isChallenge || (challengeBoss(id) != nil && !challengeTried(id) && challengeBeaten(id) == nil)
@@ -1174,11 +1177,11 @@ extension CompanionStore {
                 progress.ambushes.removeAll { $0.team == team && $0.won == nil }
             }
             // A legendary boss's egg, or the Legendary Egg in its place, is won once.
-            if caught, !secretInPlace, SpeciesInfo.lineRarity(of: e.boss.speciesID) == .legendary {
+            if caught, !secretInPlace, !e.dungeon.isFusionLab, SpeciesInfo.lineRarity(of: e.boss.speciesID) == .legendary {
                 progress.markLegendaryEggWon(e.boss.speciesID, form: e.boss.form)
             }
             // Caught in its dungeon: its place shows it whole, and it counts for Mt. Coronet (the owner, 2026-11-12).
-            if caught, !secretInPlace, !e.dungeon.isChallenge, !e.dungeon.isHideout {
+            if caught, !secretInPlace, !e.dungeon.isChallenge, !e.dungeon.isHideout, !e.dungeon.isFusionLab {
                 progress.bossesCaught = (progress.bossesCaught ?? []).union([DungeonProgress.bossKey(e.dungeon, e.boss.speciesID)])
             }
             // A secret boss: met, caught, apart from the dungeon's bosses (Galarian Articuno is not Articuno).
@@ -1207,7 +1210,7 @@ extension CompanionStore {
             // A hideout's leader is no dungeon's boss: Giovanni's Mewtwo opens nothing.
             if won, !e.dungeon.isHideout {
                 progress.wins[e.dungeon.rawValue, default: 0] += 1
-                if !secretInPlace || e.dungeon.isPlace { progress.bossesBeaten.insert(DungeonProgress.bossKey(e.dungeon, e.boss.speciesID)) }
+                if (!secretInPlace || e.dungeon.isPlace) && !e.dungeon.isFusionLab { progress.bossesBeaten.insert(DungeonProgress.bossKey(e.dungeon, e.boss.speciesID)) }
             }
             if let mid = e.midBoss, mid.beaten {
                 let key = DungeonProgress.bossKey(e.dungeon, mid.boss.speciesID)

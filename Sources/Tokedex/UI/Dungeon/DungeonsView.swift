@@ -173,6 +173,7 @@ struct DungeonCard: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 5) {
                         Badge("T\(dungeon.tier.rawValue)", tint: .secondary, style: .tinted, size: 10)
+                        if id.isFusionLab { Badge(l.hatchModeFusion.uppercased(), tint: .accent, style: .tinted, size: 10) }
                         status(locked: locked, wins: wins, l)
                         Spacer(minLength: 4)
                         if let onDetails {
