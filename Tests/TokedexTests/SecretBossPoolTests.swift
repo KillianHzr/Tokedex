@@ -41,7 +41,7 @@ final class SecretBossPoolTests: XCTestCase {
         }
     }
 
-    /// Four regular bosses and a met secret: it comes one time in five, in the boss's place, not as a 1/100 roll.
+    /// n regular bosses and a met secret: it comes one time in n + 1, in the boss's place, not as a 1/100 roll.
     func testAMetSecretIsDrawnLikeEachRegularBoss() {
         let n = DungeonCatalog.dungeon(.viridianForest).bosses.count
         let hits = share(.viridianForest, regular: n, met: ["viridianForest:251"])

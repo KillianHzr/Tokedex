@@ -610,7 +610,7 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
              .silverCapsule, .goldCapsule, .treasureMap, .explorerChest, .legendaryKey, .wishingPiece,
              .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal,
              .costumeMedal, .costumeLotsMedal,
-             // Used up, as the eggs and the candies are: their Bag rows have a Use button, the Shop sells them again.
+             // Used up, as the eggs and the candies are: their Bag rows have a Use button (the Super Splicers are found, never sold).
              .fusionEgg, .uncommonFusionEgg, .rareFusionEgg, .legendaryFusionEgg, .superSplicers, .dnaReverser, .fusionCandy,
              .starPiece:
             return false

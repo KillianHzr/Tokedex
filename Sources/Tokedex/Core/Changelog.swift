@@ -68,14 +68,14 @@ enum Changelog {
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-15", entries: [
             .improved("2026-12-15-secret-boss-pool") { l in
-                l.t("시크릿 보스를 만났는데 잡지 못하면, 그 던전의 보스 목록에 들어가 다른 보스와 똑같은 확률로 다시 나타나요.",
+                l.t("비밀 보스를 만났는데 잡지 못하면, 그 던전의 보스 목록에 들어가 다른 보스와 똑같은 확률로 다시 나타나요.",
                     "A secret boss you met but did not catch now joins its dungeon's bosses and comes back with the same chance as each of them.",
-                    "出会ったのに捕まえられなかったシークレットボスは、そのダンジョンのボスの仲間入りをし、ほかのボスと同じ確率で再び現れます。",
+                    "出会ったのに捕まえられなかったひみつのボスは、そのダンジョンのボスの仲間入りをし、ほかのボスと同じ確率で再び現れます。",
                     "Un jefe secreto que encontraste y no capturaste ahora se une a los jefes de su mazmorra y vuelve con la misma probabilidad que cada uno de ellos.",
                     "Un boss secret rencontré mais pas capturé rejoint maintenant les boss de son donjon et revient avec les mêmes chances que chacun d'eux.",
                     "Um chefe secreto que você encontrou e não capturou agora se junta aos chefes da masmorra e volta com a mesma chance que cada um deles.",
                     "Ein geheimer Boss, dem du begegnet bist und den du nicht gefangen hast, gehört jetzt zu den Bossen seines Dungeons und kehrt mit derselben Chance wieder wie jeder von ihnen.",
-                    "Секретный босс, которого вы встретили, но не поймали, теперь входит в число боссов своего подземелья и возвращается с тем же шансом, что и каждый из них.")
+                    "Тайный босс, которого вы встретили, но не поймали, теперь входит в число боссов своего подземелья и возвращается с тем же шансом, что и каждый из них.")
             },
             .fixed("2026-12-15-fusion-new-badge") { l in
                 l.t("처음 얻은 퓨전을 홈에서 더 이상 100% 중복이라고 표시하지 않아요.",
@@ -96,7 +96,7 @@ enum Changelog {
                            "\(item) : il ne se vend plus à la Boutique, on ne le trouve que dans le donjon \(lab). Choisir une fusion avec cet objet coûte maintenant des tokens, d'autant plus que la fusion est rare, et au plus haut pour une légendaire.",
                            "\(item): deixou de ser vendido na loja, só se encontra na masmorra \(lab). Escolher uma fusão com este item agora custa tokens: mais quanto mais rara a fusão, e o máximo para uma lendária.",
                            "\(item): wird nicht mehr im Shop verkauft, sondern nur noch im Dungeon \(lab) gefunden. Eine Fusion mit diesem Item zu wählen kostet jetzt Tokens: mehr bei seltenerer Fusion, am meisten bei einer legendären.",
-                           "\(item): больше не продаются в магазине, их можно найти только в подземелье \(lab). Выбор слияния с этим предметом теперь стоит токены: чем реже слияние, тем дороже, дороже всего легендарное.")
+                           "\(item): больше не продаются в магазине, их можно найти только в подземелье \(lab). Выбор слияния с этим предметом теперь стоит токенов: чем реже слияние, тем дороже, дороже всего легендарное.")
             },
             .improved("2026-12-15-fusion-candies") { l in
                 let candy = l.itemName(.fusionCandy), tab = l.fusionsTab
