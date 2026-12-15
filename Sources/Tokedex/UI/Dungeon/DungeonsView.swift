@@ -96,6 +96,7 @@ struct DungeonsView: View {
                 HStack(spacing: 6) {
                     Image(systemName: isFolded ? "chevron.right" : "chevron.down")
                         .font(.caption2.weight(.bold)).foregroundStyle(.secondary).frame(width: 10)
+                    Image(systemName: "map").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                     Text(l.regionName(region)).font(.callout.weight(.semibold))
                     Spacer(minLength: 4)
                     Text("\(progress.won) / \(progress.listed)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
