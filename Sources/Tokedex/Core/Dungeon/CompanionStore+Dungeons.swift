@@ -53,12 +53,12 @@ extension CompanionStore {
     }
 
     /// Whether the Dungeons list shows it: the challenges and hideouts have their own places, and the Ruins of Alph show
-    /// only while a Treasure Map can open them, won before or not (the owner, 2026-11-25). The Cinnabar Lab once fusions
-    /// are open.
+    /// only while a Treasure Map can open them, won before or not (the owner, 2026-11-25). The Cinnabar Lab, on the
+    /// Legacy Dungeons only, once fusions are open.
     func isListed(_ id: DungeonID) -> Bool {
         if id.isPlace { return dungeonCatalog == .new && (!id.isHiddenPlace || itemCount(.treasureMap) > 0) }
         return !id.isChallenge && !id.isHideout && (id != .ruinsOfAlph || itemCount(.treasureMap) > 0)
-            && (!id.fusesItsPokemon || fusionsOpen)
+            && (!id.fusesItsPokemon || fusionsOpen) && (id != .cinnabarLab || dungeonCatalog == .legacy)
     }
 
     /// The Ruins of Alph's bosses still to find: the legendaries and mythicals of its list the player has not, in the
@@ -129,7 +129,7 @@ extension CompanionStore {
     func canEnter(_ id: DungeonID) -> Bool {
         guard expedition == nil, isDungeonOpen(id), itemCount(.legendaryKey) >= keysToEnter(id) else { return false }
         if id.isPlace, dungeonCatalog != .new { return false }
-        if legacyIsClosed, DungeonCatalog.legacy.contains(where: { $0.id == id }) { return false }
+        if legacyIsClosed, id.isLegacy { return false }
         // The week's dungeon, once won, waits for Monday (the owner, 2026-11-10: one of its forms a week at most).
         return !id.isChallenge || (challengeBoss(id) != nil && !challengeTried(id) && challengeBeaten(id) == nil)
     }

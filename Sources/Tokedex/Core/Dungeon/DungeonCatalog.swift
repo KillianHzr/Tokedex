@@ -196,6 +196,8 @@ struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
     /// A place of the new dungeons.
     var isPlace: Bool { rawValue.hasPrefix(Self.placePrefix) }
     var isChallenge: Bool { self == .daily || self == .weekly }
+    /// The Legacy Dungeons and the Cinnabar Lab, which left the shared ones (F6) though it stays out of `legacyIDs`' order.
+    var isLegacy: Bool { Self.legacyIDs.contains(self) || self == .cinnabarLab }
     var isHideout: Bool { villain != nil }
     /// Its wild Pokémon and bosses are fusions of two of its species (`cinnabarLab`).
     var fusesItsPokemon: Bool { self == .cinnabarLab }
@@ -277,7 +279,8 @@ enum DungeonCatalog {
     /// The Legacy Dungeons, in the order the medals' steps, Mt. Coronet's door and the tiers' openings count them.
     static let legacy: [Dungeon] = DungeonID.legacyIDs.map(make)
 
-    /// What both catalogs share, with the same identifiers: the challenges, the hideouts and the Cinnabar Lab.
+    /// What both catalogs share, with the same identifiers: the challenges and the hideouts; the Cinnabar Lab is declared
+    /// here but belongs to the Legacy Dungeons only (`DungeonID.isLegacy`).
     static let shared: [Dungeon] = DungeonID.sharedIDs.map(make)
 
     /// The new dungeons' places.

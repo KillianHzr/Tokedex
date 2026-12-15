@@ -58,8 +58,8 @@ final class LegacyToggleTests: XCTestCase {
     }
 
     func testAPlayerWithoutOneStartsOnTheNewDungeonsWithoutToggle() {
-        let s = store(won: [.daily, .cinnabarLab, .rocketHideout])
-        XCTAssertEqual(s.dungeonCatalog, .new, "a challenge's, the Lab's or a hideout's win is no Legacy Dungeon's")
+        let s = store(won: [.daily, .rocketHideout])
+        XCTAssertEqual(s.dungeonCatalog, .new, "a challenge's or a hideout's win is no Legacy Dungeon's")
         XCTAssertFalse(s.showsLegacyToggle)
         XCTAssertEqual(store().dungeonCatalog, .new)
         XCTAssertEqual(CompanionStore(provider: StubProvider(value: EvoLine(baseID: 16, tree: EvoNode(speciesID: 16, children: []),
@@ -130,7 +130,7 @@ final class LegacyToggleTests: XCTestCase {
     }
 
     func testAChallengeOrAHideoutExpeditionBlocksNothing() {
-        for id in [DungeonID.daily, .weekly, .rocketHideout, .cinnabarLab] {
+        for id in [DungeonID.daily, .weekly, .rocketHideout] {
             let s = store(won: [.mtMoon])
             run(id, in: s)
             XCTAssertTrue(s.canLeaveLegacy, "\(id)")

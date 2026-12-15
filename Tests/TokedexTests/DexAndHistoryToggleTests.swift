@@ -45,7 +45,7 @@ final class DexAndHistoryToggleTests: XCTestCase {
     func testTheHistoryHidesTheLegacyRunsOnTheNewCatalogAndKeepsThemSaved() {
         let s = store(.new)
         s.changeDungeons { $0.history = [run(.viridianForest, at: 0), run(.daily, at: 10), run(jade, at: 20), run(.cinnabarLab, at: 30)] }
-        XCTAssertEqual(s.allRuns.map(\.dungeon), [.cinnabarLab, jade, .daily])
+        XCTAssertEqual(s.allRuns.map(\.dungeon), [jade, .daily])
         XCTAssertEqual(s.state.dungeons.history.count, 4)
     }
 

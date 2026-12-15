@@ -28,7 +28,7 @@ extension DungeonID {
     func isIn(_ catalog: DungeonCatalogKind) -> Bool {
         switch catalog {
         case .legacy: !isPlace
-        case .new: !DungeonID.legacyIDs.contains(self)
+        case .new: !isLegacy
         }
     }
 }
@@ -56,14 +56,14 @@ extension CompanionStore {
 
     /// A player with a win in a Legacy Dungeon, or on an expedition in one, stays on them (Q8).
     private var firstCatalog: DungeonCatalogKind {
-        let holdsOnLegacy = DungeonCatalog.legacy.contains { state.dungeons.wins($0.id) > 0 || expedition?.dungeon == $0.id }
+        let holdsOnLegacy = DungeonID.allCases.contains { $0.isLegacy && (state.dungeons.wins($0) > 0 || expedition?.dungeon == $0) }
         return holdsOnLegacy ? .legacy : .new
     }
 
-    /// An expedition in a Legacy Dungeon holds the player on them; a challenge's, a hideout's or the Lab's does not (Q7).
+    /// An expedition in a Legacy Dungeon holds the player on them; a challenge's or a hideout's does not (Q7).
     var canLeaveLegacy: Bool {
         guard newDungeonsAreOpen, dungeonCatalog == .legacy else { return false }
-        return !DungeonCatalog.legacy.contains { $0.id == expedition?.dungeon }
+        return !(expedition?.dungeon.isLegacy ?? false)
     }
 
     func leaveLegacyDungeons() {
@@ -71,7 +71,7 @@ extension CompanionStore {
         payOutLegacyMedals()
         changeDungeons {
             $0.catalog = .new
-            if let result = $0.lastResult, DungeonID.legacyIDs.contains(result.dungeon) { $0.lastResult = nil }
+            if let result = $0.lastResult, result.dungeon.isLegacy { $0.lastResult = nil }
         }
         persist()
     }
