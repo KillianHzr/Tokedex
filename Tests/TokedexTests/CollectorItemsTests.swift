@@ -94,12 +94,12 @@ final class CollectorItemsTests: XCTestCase {
                 XCTAssertNil(kind.shopPrice)
                 XCTAssertFalse(kind.isAchievement)
             } else if kind.isFusionItem {
-                // Used up and never an achievement; the plain fusion egg comes with a graduation and the legendary one
-                // from the fusion dungeon, the others are sold once fusions open.
+                // Used up and never an achievement; the plain fusion egg comes with a graduation, the legendary one and
+                // the Super Splicers from the fusion dungeon (Killian, 2026-12-14), the others are sold once fusions open.
                 XCTAssertNil(kind.unlock)
                 XCTAssertFalse(kind.isAchievement)
                 XCTAssertFalse(kind.isPassive, "\(kind) is used up")
-                XCTAssertEqual(kind.shopPrice == nil, [.fusionEgg, .legendaryFusionEgg].contains(kind), "\(kind)")
+                XCTAssertEqual(kind.shopPrice == nil, [.fusionEgg, .legendaryFusionEgg, .superSplicers].contains(kind), "\(kind)")
             } else if kind.isDungeonItem {
                 // Found in dungeons, never an achievement; only the Great and Ultra Balls are sold (R12 B), and the
                 // Mint (2026-11-09).
