@@ -3964,7 +3964,14 @@ final class CompanionStore {
         guard canUseDungeonEgg(id), let egg = state.dungeons.eggs.first(where: { $0.id == id }) else { return false }
         state.dungeons.eggs.removeAll { $0.id == id }
         replaceActiveWithEgg(price: 0, tier: nil, type: nil)
-        state.eggFromDungeon = egg
+        if let fusion = egg.fusion {
+            state.eggIsFusion = true
+            state.pendingHatchID = fusion.head
+            state.pendingFusionPartner = FusionPartner(speciesID: fusion.body, form: nil, isHead: false)
+            state.pendingShiny = egg.isShiny
+        } else {
+            state.eggFromDungeon = egg
+        }
         save()
         AppLog.write("dungeon egg used: line \(egg.baseID) shiny=\(egg.isShiny)")
         return true

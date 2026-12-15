@@ -366,8 +366,7 @@ struct ExpeditionLootIcons: View {
             }
             ForEach(loot.eggs) { egg in
                 SpriteView(speciesID: nil, size: 16, egg: egg.eggKind)
-                    .hoverTip(DungeonEggTitle.text(egg.baseID, l: l, language: language,
-                                                   secret: egg.isSecret == true, names: displayStore.names))
+                    .hoverTip(DungeonEggTitle.text(egg, l: l, language: language, names: displayStore.names))
             }
         }
         .task(id: loot.eggs.map(\.baseID)) { await DungeonEggTitle.loadNames(loot.eggs, store: displayStore, provider: provider) }
@@ -432,7 +431,7 @@ struct ExpeditionLootStrip: View {
                     }
                 }
                 ForEach(e.loot.eggs) { egg in
-                    chip(name: DungeonEggTitle.text(egg.baseID, l: l, language: store.language, secret: egg.isSecret == true), count: 1,
+                    chip(name: DungeonEggTitle.text(egg, l: l, language: store.language), count: 1,
                          fresh: fresh.flatMap { $0.loot.eggs.contains(egg) ? $0.floor : nil }) {
                         SpriteView(speciesID: nil, size: 20, egg: egg.eggKind)
                     }
@@ -717,7 +716,8 @@ struct ExpeditionLootTiles: View {
                 tile {
                     SpriteView(speciesID: nil, size: 26, egg: egg.eggKind)
                 } name: {
-                    DungeonEggTitle(speciesID: egg.baseID, l: l, language: store.language, secret: egg.isSecret == true)
+                    DungeonEggTitle(speciesID: egg.baseID, l: l, language: store.language, secret: egg.isSecret == true,
+                                    fusion: egg.fusion)
                 } count: {
                     if egg.isShiny { Image(systemName: "sparkles") } else { Text("×1") }
                 }

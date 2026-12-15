@@ -203,7 +203,7 @@ extension CompanionStore {
         }
         let news = hatchNews
         let claimable = Set(eventEggs.map(\.egg))
-        let dungeonEggs = state.dungeons.eggs.filter { canUseDungeonEgg($0.id, onReturn: true) }
+        let dungeonEggs = state.dungeons.eggs.filter { $0.fusion == nil && canUseDungeonEgg($0.id, onReturn: true) }
         let costumeEggs = state.costumeEggs.filter { canUseCostumeEgg($0.id, onReturn: true) }
         let wearerEggs = state.wearerEggs.filter { canUseWearerEgg($0.id, onReturn: true) }
         var best: OakRelease?
@@ -437,7 +437,7 @@ extension CompanionStore {
         case .wearerEgg(let egg, _)?: sent = egg.id
         default: break
         }
-        let dungeon = state.dungeons.eggs.filter { $0.id != sent && newOdds($0, index: index, news: news) >= odds }.count
+        let dungeon = state.dungeons.eggs.filter { $0.fusion == nil && $0.id != sent && newOdds($0, index: index, news: news) >= odds }.count
         let costume = state.costumeEggs.filter { $0.id != sent && newOdds($0, news: news) >= odds }.count
         let wearer = state.wearerEggs.filter { $0.id != sent && newOdds($0) >= odds }.count
         return dungeon + costume + wearer + ItemKind.allCases.filter { !$0.isRetired }.reduce(0) { sum, kind in

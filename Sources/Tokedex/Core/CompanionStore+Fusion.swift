@@ -43,6 +43,10 @@ extension CompanionStore {
     /// English, a syllable near the middle otherwise.
     func fusionName(_ key: FusionKey, language: AppLanguage) -> String? {
         guard let head = speciesName(key.head, language), let body = speciesName(key.body, language) else { return nil }
+        return Self.fusionName(key, language: language, head: head, body: body)
+    }
+
+    static func fusionName(_ key: FusionKey, language: AppLanguage, head: String, body: String) -> String {
         if language == .en {
             return FusionRules.name(head: head, body: body, headSplit: FusionData.englishSplits[key.head],
                                     bodySplit: FusionData.englishSplits[key.body])
