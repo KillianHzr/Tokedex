@@ -46,10 +46,7 @@ struct DungeonsView: View {
 
     @ViewBuilder
     private func legacyDungeons(_ l: L) -> some View {
-        // The villains' hideouts first while they keep something (issue #180), the most precious first.
-        ForEach(store.villainStashes, id: \.team) { stash in
-            HideoutCard(store: store, team: stash.team) { nav.dungeonTeam = stash.team.hideoutID }
-        }
+        hideoutCards
         // The daily and weekly dungeons first, side by side: what they give changes with the day and the week.
         challengeCards
         ForEach(shown.filter { !$0.fusesItsPokemon }, id: \.self) { id in
@@ -65,20 +62,18 @@ struct DungeonsView: View {
         }
     }
 
-    /// The challenges first, then a group a region with its hideouts and places (Q45), folded like the Pokédex's regions.
+    /// The hideouts first, as in the Legacy Dungeons (Dylan, 2026-12-15), then the challenges, then a group a region with
+    /// its places (Q45), folded like the Pokédex's regions.
     @ViewBuilder
     private func newDungeons(_ l: L) -> some View {
+        hideoutCards
         SectionTitle(text: l.dungeonChallengesTitle, systemImage: "flag.fill")
         challengeCards
         ForEach(DungeonRegion.allCases, id: \.self) { region in
             regionHeader(region, l).padding(.top, 6)
             if nav.unfoldedRegions.contains(region) {
                 ForEach(DungeonCatalog.listed(in: region, store: store), id: \.self) { id in
-                    if let team = id.villain {
-                        HideoutCard(store: store, team: team) { nav.dungeonTeam = id }
-                    } else {
-                        DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
-                    }
+                    DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
                 }
             }
         }
@@ -106,6 +101,13 @@ struct DungeonsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// The villains' hideouts while they keep something (issue #180), the most precious first.
+    private var hideoutCards: some View {
+        ForEach(store.villainStashes, id: \.team) { stash in
+            HideoutCard(store: store, team: stash.team) { nav.dungeonTeam = stash.team.hideoutID }
+        }
     }
 
     private var challengeCards: some View {

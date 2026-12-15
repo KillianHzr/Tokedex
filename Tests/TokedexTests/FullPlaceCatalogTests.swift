@@ -172,12 +172,7 @@ final class FullPlaceCatalogTests: XCTestCase {
         XCTAssertEqual(place("hallOfOrigin").rules, [])
     }
 
-    func testTheHideoutsKeepTheirIdentifiersAndJoinTheRegionOfTheirTeam() {
-        XCTAssertEqual(VillainTeam.rocket.region, .kanto)
-        XCTAssertEqual(VillainTeam.magma.region, .hoenn)
-        XCTAssertEqual(VillainTeam.aqua.region, .hoenn)
-        XCTAssertEqual(VillainTeam.galactic.region, .sinnoh)
-        XCTAssertEqual(VillainTeam.skull.region, .alola)
+    func testTheHideoutsKeepTheirIdentifiers() {
         XCTAssertEqual(DungeonID.rocketHideout.rawValue, "rocketHideout")
     }
 
@@ -245,15 +240,20 @@ final class FullPlaceCatalogTests: XCTestCase {
 
     // MARK: The list
 
-    func testTheListShowsEveryPlaceUnderItsRegionByTierAndTheHideoutsUnderTheirs() throws {
-        let s = try store { $0.inventory[ItemKind.treasureMap.rawValue] = 1 }
+    func testTheListShowsEveryPlaceUnderItsRegionByTierAndNoHideout() throws {
+        let s = try store {
+            $0.inventory[ItemKind.treasureMap.rawValue] = 1
+            $0.dungeons.stashes = [VillainStash(team: .rocket, items: ["rareCandy": 3]),
+                                   VillainStash(team: .magma, items: ["mint": 3])]
+        }
         let ids = DungeonRegion.allCases.flatMap { DungeonCatalog.listed(in: $0, store: s) }
         XCTAssertEqual(ids.filter { $0.isPlace }.count, 116)
+        XCTAssertFalse(ids.contains { $0.villain != nil }, "the hideouts stand at the top of the tab")
         let kanto = DungeonCatalog.listed(in: .kanto, store: s).compactMap { id in id.isPlace ? DungeonCatalog.dungeon(id).tier : nil }
         XCTAssertEqual(kanto, kanto.sorted())
     }
 
-    /// A region's folded header counts the places it lists and those won; a hideout comes and goes, so it is not one.
+    /// A region's folded header counts the places it lists and those won.
     func testARegionsHeaderCountsItsPlacesAndThoseWon() throws {
         let s = try store {
             $0.dungeons.wins["place.viridianForest"] = 2
@@ -261,10 +261,9 @@ final class FullPlaceCatalogTests: XCTestCase {
             $0.dungeons.stashes = [VillainStash(team: .rocket, items: ["rareCandy": 3])]
         }
         let kanto = DungeonCatalog.listed(in: .kanto, store: s)
-        XCTAssertTrue(kanto.contains { $0.villain == .rocket })
         let progress = DungeonCatalog.progress(in: .kanto, store: s)
         XCTAssertEqual(progress.won, 2)
-        XCTAssertEqual(progress.listed, kanto.filter { $0.villain == nil }.count)
+        XCTAssertEqual(progress.listed, kanto.count)
         XCTAssertEqual(DungeonCatalog.progress(in: .johto, store: s).won, 0)
     }
 

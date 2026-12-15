@@ -518,15 +518,14 @@ enum DungeonCatalog {
     /// What the new dungeons' list shows under a region: its hideouts, then its places by tier.
     @MainActor
     static func listed(in region: DungeonRegion, store: CompanionStore) -> [DungeonID] {
-        let hideouts = store.villainStashes.map(\.team).filter { $0.region == region }.map(\.hideoutID)
         let labs = FusionLab.all.filter { $0.region == region }.map { DungeonID(fusionLab: $0.id) }
-        return hideouts + placesByRegion[region, default: []].filter(store.isListed) + labs.filter(store.isListed)
+        return placesByRegion[region, default: []].filter(store.isListed) + labs.filter(store.isListed)
     }
 
-    /// What a region's header counts: the places it lists, hideouts aside, and those won.
+    /// What a region's header counts: the places it lists and those won.
     @MainActor
     static func progress(in region: DungeonRegion, store: CompanionStore) -> (won: Int, listed: Int) {
-        let places = listed(in: region, store: store).filter { $0.villain == nil }
+        let places = listed(in: region, store: store)
         return (places.filter { store.dungeonProgress.wins($0) > 0 }.count, places.count)
     }
 
