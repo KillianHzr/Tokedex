@@ -194,7 +194,7 @@ final class FusionCandyTests: XCTestCase {
         let tabs = s.shopTabs
         let fusions = try XCTUnwrap(tabs.first { $0.tab == .fusions })
         let sold = fusions.sections.flatMap(\.entries)
-        XCTAssertEqual(Set(sold), Set([ItemKind.uncommonFusionEgg, .rareFusionEgg, .superSplicers, .dnaReverser, .fusionCandy]
+        XCTAssertEqual(Set(sold), Set([ItemKind.uncommonFusionEgg, .rareFusionEgg, .dnaReverser, .fusionCandy]
             .map { ShopEntry.item($0) }))
         for tab in tabs where tab.tab != .fusions {
             XCTAssertFalse(tab.sections.flatMap(\.entries).contains { entry in

@@ -2588,13 +2588,26 @@ final class CompanionStore {
     /// The species the Super Splicers may pick: graduated, and listed by Infinite Fusion.
     var superSplicersChoices: [Int] { graduatedSpeciesIDs.filter(FusionCatalog.contains).sorted() }
 
+    /// What the Super Splicers cost for this fusion, as the Shop's prices are scaled (`SuperSplicers.fusionPrice`).
+    func superSplicersPrice(head: Int, body: Int) -> Int {
+        PokemonBalance.scaled(SuperSplicers.fusionPrice(head: head, body: body), by: shopDifficulty)
+    }
+
+    /// Whether the wallet covers the Super Splicers' price for this fusion.
+    func canAffordSuperSplicers(head: Int, body: Int) -> Bool {
+        availableTokens >= superSplicersPrice(head: head, body: body)
+    }
+
     /// The Super Splicers: the Pokémon raised is sent off for an egg of exactly this fusion, its head raised (it
-    /// evolves), its body the partner.
+    /// evolves), its body the partner. The tokens are paid as a purchase pays them; refused, with the item kept, when
+    /// the wallet is short.
     @discardableResult
     func useSuperSplicers(head: Int, body: Int) -> Bool {
         let choices = Set(superSplicersChoices)
         guard fusionsOpen, itemCount(.superSplicers) > 0, choices.contains(head), choices.contains(body),
+              canAffordSuperSplicers(head: head, body: body),
               canSendOffActive(onReturn: false) || state.active == nil else { return false }
+        state.spentTokens += superSplicersPrice(head: head, body: body)
         state.inventory[ItemKind.superSplicers.rawValue] = itemCount(.superSplicers) - 1
         if state.active != nil { replaceActiveWithEgg(price: 0, tier: nil, type: nil) }
         state.eggIsFusion = true
@@ -5003,12 +5016,14 @@ final class CompanionStore {
             state.active?.rarity = FusionDraw.rarity(raised: line.rarity, partnerID: fusionPartner.speciesID)
             // The luck screen and the catch log replay Pokémon eggs: a fusion's hatch is not one of theirs.
             state.active?.hatch = nil
-            recordActiveFusion()
         }
         state.active?.costume = costumeEgg?.code
         state.active?.fromFossilEgg = fromFossilEgg
         state.active?.fromLegendaryBossEgg = fromLegendaryBossEgg
         state.active?.raising = RaisingRecord(hatchedAt: clock())
+        // After the raise's hatch date is set: the entry's first date must not come before it, or Home reads the
+        // fusion as a duplicate (`activeFusionIsNew`).
+        if fusionPartner != nil { recordActiveFusion() }
         state.active?.fromStoneEgg = typeGuarantee != nil && event == nil
         state.active?.fromRarityEgg = fromRarityEgg
         state.active?.hatch = HatchRecord(egg: hatchEgg, rollItems: rollItems ?? draw.items, hatchItems: draw.items,

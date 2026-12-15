@@ -574,11 +574,11 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
         case .greatBall: return 750_000_000
         case .ultraBall: return 1_500_000_000
         // Fusions (Killian, 2026-12-09): the guaranteed fusion eggs at a third of the Pokémon eggs' (83M and 133M as
-        // the players see them), as everything of a fusion costs a third; the Super Splicers 250M, the DNA Reverser
-        // 100M. The plain and legendary fusion eggs are not sold.
+        // the players see them), as everything of a fusion costs a third; the DNA Reverser 100M. The plain and
+        // legendary fusion eggs are not sold, nor the Super Splicers since 2026-12-14 (a dungeon drop, priced when
+        // used: `SuperSplicers.fusionPrice`).
         case .uncommonFusionEgg: return FreshEgg.price(guaranteeing: .uncommon) / PokemonBalance.fusionSpeedup
         case .rareFusionEgg: return FreshEgg.price(guaranteeing: .rare) / PokemonBalance.fusionSpeedup
-        case .superSplicers: return 2_500_000_000
         case .dnaReverser: return 1_000_000_000
         case .fusionCandy: return FusionCandy.price
         default: return nil

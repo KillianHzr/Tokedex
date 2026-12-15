@@ -169,9 +169,35 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertFalse(s.useDnaReverser(), "none left")
     }
 
+    /// Home's "New" badge through the real hatch: with a clock that moves on every read, the fusion dex entry written
+    /// at the hatch must not predate the raise's hatch date (it once did, so every fusion read as a duplicate).
+    /// Each read moves 10 s, past the tolerance kept for old saves, so only the hatch order keeps it green.
+    func testAFusionJustHatchedIsNewOnHome() async throws {
+        var st = CompanionState()
+        st.installBaselineSet = true
+        st.lastDate = "2026-12-09"
+        st.dex = graduated(513)
+        st.hatchMode = .fusion
+        charmanderEgg(&st)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("fusion-\(UUID().uuidString).json")
+        try JSONEncoder().encode(st).write(to: url)
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        var ticks = 0
+        let base = date
+        let s = CompanionStore(provider: FusionProvider(), clock: { ticks += 1; return base.addingTimeInterval(Double(ticks) * 10) },
+                               fileURL: url, rng: SeededRNG(seed: 7))
+        s.setEggUsageForTesting(s.eggHatchThreshold)
+        await s.hatchIfNeeded()
+        XCTAssertEqual(s.state.active?.fusionKey, FusionKey(head: 4, body: 2))
+        XCTAssertEqual(s.activeFusionIsNew, true)
+    }
+
     /// The Super Splicers: an egg of exactly the fusion picked, its head raised.
     func testTheSuperSplicersHatchTheFusionPicked() async throws {
-        let s = try store { st in st.inventory[ItemKind.superSplicers.rawValue] = 1 }
+        let s = try store { st in
+            st.inventory[ItemKind.superSplicers.rawValue] = 1
+            st.usedSinceInstall = 10_000_000_000
+        }
         XCTAssertFalse(s.useSuperSplicers(head: 4, body: 999), "a species not graduated or not in Infinite Fusion")
         XCTAssertTrue(s.useSuperSplicers(head: 4, body: 25))
         s.setEggUsageForTesting(s.eggHatchThreshold)
@@ -180,15 +206,16 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertEqual(s.itemCount(.superSplicers), 0)
     }
 
-    /// The Shop sells the fusion items once fusions are open, at the prices Killian validated (2026-12-09).
+    /// The Shop sells the fusion items once fusions are open, at the prices Killian validated (2026-12-09), except the
+    /// Super Splicers, which only dungeons drop since 2026-12-14.
     func testTheShopSellsFusionItemsOnceOpen() throws {
-        let fusion: Set<ItemKind> = [.uncommonFusionEgg, .rareFusionEgg, .superSplicers, .dnaReverser]
+        let fusion: Set<ItemKind> = [.uncommonFusionEgg, .rareFusionEgg, .dnaReverser]
         XCTAssertEqual(Set(try store(species: 513).purchasableItems).intersection(fusion), fusion)
         XCTAssertTrue(Set(try store(species: 512).purchasableItems).isDisjoint(with: fusion))
         let s = try store()
         XCTAssertEqual(s.price(of: .uncommonFusionEgg), 83_333_333)
         XCTAssertEqual(s.price(of: .rareFusionEgg), 133_333_333)
-        XCTAssertEqual(s.price(of: .superSplicers), 250_000_000)
+        XCTAssertNil(s.price(of: .superSplicers), "never sold: a dungeon drop")
         XCTAssertEqual(s.price(of: .dnaReverser), 100_000_000)
         XCTAssertNil(ItemKind.legendaryFusionEgg.shopPrice, "found in the fusion dungeon only")
         // Used up, not kept for good: a Use button in the Bag, sold again while one is held.
@@ -196,8 +223,72 @@ final class FusionFlowTests: XCTestCase {
                      .dnaReverser, .fusionCandy] {
             XCTAssertFalse(kind.isPassive, "\(kind)")
         }
-        let holding = try store { st in st.inventory[ItemKind.superSplicers.rawValue] = 1 }
-        XCTAssertTrue(holding.purchasableItems.contains(.superSplicers))
+        let holding = try store { st in st.inventory[ItemKind.uncommonFusionEgg.rawValue] = 1 }
+        XCTAssertTrue(holding.purchasableItems.contains(.uncommonFusionEgg))
+    }
+
+    /// The Super Splicers are never bought, however rich the player (Killian, 2026-12-14).
+    func testTheSuperSplicersAreNeverSold() throws {
+        let rich = try store { st in
+            st.usedSinceInstall = 1_000_000_000_000_000
+            st.inventory[ItemKind.superSplicers.rawValue] = 1
+        }
+        XCTAssertFalse(rich.purchasableItems.contains(.superSplicers))
+        XCTAssertFalse(rich.canBuy(.superSplicers))
+        XCTAssertFalse(rich.buy(.superSplicers))
+        XCTAssertEqual(rich.itemCount(.superSplicers), 1)
+        XCTAssertNil(ItemKind.superSplicers.shopPrice)
+    }
+
+    /// A species of the Pokédex whose line has this rarity (all of 1...513 are graduated here).
+    private func species(of rarity: Rarity) throws -> Int {
+        try XCTUnwrap((1...513).first { SpeciesInfo.lineRarity(of: $0) == rarity }, "\(rarity)")
+    }
+
+    /// Choosing a fusion with the Super Splicers costs tokens by its rarer half's rarity, as the players see them (x0.1):
+    /// 100M, 250M, 400M, 600M (a guaranteed egg's price of that rarity, the legendary one capped).
+    func testTheSuperSplicersCostByTheFusionsRarity() throws {
+        let common = try species(of: .common), uncommon = try species(of: .uncommon)
+        let rare = try species(of: .rare), legendary = try species(of: .legendary)
+        let s = try store()
+        XCTAssertEqual(s.superSplicersPrice(head: common, body: common), 100_000_000)
+        XCTAssertEqual(s.superSplicersPrice(head: common, body: uncommon), 250_000_000)
+        XCTAssertEqual(s.superSplicersPrice(head: rare, body: common), 400_000_000)
+        XCTAssertEqual(s.superSplicersPrice(head: common, body: legendary), 600_000_000, "legendary by the body alone")
+        XCTAssertEqual(s.superSplicersPrice(head: legendary, body: common), 600_000_000)
+    }
+
+    /// The use spends exactly the price: a common pair, a legendary pair, a legendary body under a common head.
+    func testTheSuperSplicersSpendTheirPrice() throws {
+        let common = try species(of: .common), legendary = try species(of: .legendary)
+        for (head, body, price) in [(common, common, 100_000_000), (legendary, legendary, 600_000_000),
+                                    (common, legendary, 600_000_000)] {
+            let s = try store { st in
+                st.usedSinceInstall = 5_000_000_000
+                st.inventory[ItemKind.superSplicers.rawValue] = 1
+            }
+            XCTAssertTrue(s.canAffordSuperSplicers(head: head, body: body))
+            XCTAssertTrue(s.useSuperSplicers(head: head, body: body), "\(head) + \(body)")
+            XCTAssertEqual(s.availableTokens, 5_000_000_000 - price, "\(head) + \(body)")
+            XCTAssertEqual(s.itemCount(.superSplicers), 0)
+        }
+    }
+
+    /// One token short: refused, the item and the tokens are kept, and the saved state does not move.
+    func testTheSuperSplicersAreRefusedOneTokenShort() throws {
+        let common = try species(of: .common), legendary = try species(of: .legendary)
+        let s = try store { st in
+            st.usedSinceInstall = 600_000_000 - 1
+            st.inventory[ItemKind.superSplicers.rawValue] = 1
+        }
+        XCTAssertFalse(s.canAffordSuperSplicers(head: common, body: legendary))
+        XCTAssertFalse(s.useSuperSplicers(head: common, body: legendary))
+        XCTAssertEqual(s.itemCount(.superSplicers), 1)
+        XCTAssertEqual(s.availableTokens, 600_000_000 - 1)
+        XCTAssertNil(s.state.pendingFusionPartner)
+        // The cheaper common pair is within reach with the same balance.
+        XCTAssertTrue(s.useSuperSplicers(head: common, body: common))
+        XCTAssertEqual(s.availableTokens, 600_000_000 - 1 - 100_000_000)
     }
 
     /// Rare Candies do nothing for a fusion; Fusion Candies do (Killian, 2026-12-09).

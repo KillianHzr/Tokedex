@@ -543,11 +543,17 @@ extension CompanionStore {
             // A shiny boss is recovered shiny, even a basic one already caught (the owner, 2026-12-04): its own egg,
             // shiny, in place of the duplicate's tier egg (`recoversShiny`).
             if recoversShiny(reward: reward, species: species, isShiny: expedition.boss.isShiny) { expedition.bossReward = nil }
-            // One time in a hundred, a secret boss (the owner, 2026-11-10): in the boss's place, or after Arceus.
-            let secretsLeft = !SecretBosses.left(id, caught: state.dungeons.secretsCaught).isEmpty
-            let secret = SecretBosses.draw(id, seed: seed, caught: state.dungeons.secretsCaught,
-                                           owned: { self.state.ownsSpecies($0.speciesID, form: $0.form) })
-            if secretsLeft { expedition.note(.secretBoss, odds: 1 / Double(SecretBosses.odds), hit: secret != nil) }
+            // A secret boss: one met and not caught is one of the dungeon's bosses (the owner, 2026-12-14, `poolDraw`),
+            // the others come one time in a hundred (the owner, 2026-11-10): in the boss's place, or after Arceus.
+            let (met, caught) = (state.dungeons.secretsMet, state.dungeons.secretsCaught)
+            let owned: (ExpeditionBoss) -> Bool = { self.state.ownsSpecies($0.speciesID, form: $0.form) }
+            let pooled = SecretBosses.poolDraw(id, seed: seed, regularBosses: dungeon.bosses.count, met: met, caught: caught,
+                                               owned: owned)
+            let secret = pooled ?? SecretBosses.draw(id, seed: seed, caught: caught, met: met, owned: owned)
+            // The luck is the one in a hundred, rolled while a secret never met is left; a pool draw is no luck.
+            if pooled == nil, !SecretBosses.unmet(id, met: met, caught: caught).isEmpty {
+                expedition.note(.secretBoss, odds: 1 / Double(SecretBosses.odds), hit: secret != nil)
+            }
             // The boss's shiny roll at the departure (`ExpeditionEngine.start`): no luck when it came shiny for its egg,
             // or when a secret took its place.
             if id != .ruinsOfAlph, !forcedShiny, secret.map({ $0.after }) ?? true {
@@ -807,9 +813,11 @@ extension CompanionStore {
     func mayMeetALegendary(_ id: DungeonID, boss: BattleForm?) -> Bool {
         if id.isChallenge { return boss.map { SpeciesInfo.lineRarity(of: $0.speciesID) == .legendary } ?? false }
         // Not one whose egg was won: it gives the loot only, with no throw.
-        return dungeonInfo(id).bosses.contains {
+        if dungeonInfo(id).bosses.contains(where: {
             SpeciesInfo.lineRarity(of: $0) == .legendary && bossReward($0) != .lootOnly
-        }
+        }) { return true }
+        // A secret met and not caught is one of its bosses now (the owner, 2026-12-14): a legendary, with its throws.
+        return !SecretBosses.inPool(id, met: state.dungeons.secretsMet, caught: state.dungeons.secretsCaught).isEmpty
     }
 
     /// Lets the boss go without throwing again: the expedition ends, won.

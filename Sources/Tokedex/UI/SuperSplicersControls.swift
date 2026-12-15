@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The Super Splicers' choice: 2 Pokémon among the species graduated that Infinite Fusion lists, the fusion
-/// shown as it will hatch, then the egg in exchange for the Pokémon raised (`CompanionStore.useSuperSplicers`).
+/// shown as it will hatch with its token price, then the egg in exchange for the Pokémon raised
+/// (`CompanionStore.useSuperSplicers`).
 @MainActor
 struct SuperSplicersControls: View {
     let store: CompanionStore
@@ -31,11 +32,20 @@ struct SuperSplicersControls: View {
                 }
                 if let picking { picker(picking) }
                 if let head, let body_ {
+                    // The price of the pair (its rarer half's rarity sets it), and what the wallet lacks when it is short.
+                    let price = store.superSplicersPrice(head: head, body: body_)
+                    let affordable = store.canAffordSuperSplicers(head: head, body: body_)
+                    HStack(spacing: 4) {
+                        Text(l.shopPriceLabel).foregroundStyle(.tertiary)
+                        Text(TokenFormatter.compact(price)).foregroundStyle(.secondary)
+                    }
+                    .font(.caption2).monospacedDigit()
                     ReleaseForEggControls(store: store, nav: nav,
                                           detail: store.fusionName(FusionKey(head: head, body: body_), language: store.language) ?? "",
                                           actionTitle: l.useItem,
-                                          isAvailable: store.state.active == nil || store.canSendOffActive(onReturn: false),
-                                          unavailableText: l.useNeedsPokemon,
+                                          isAvailable: affordable && (store.state.active == nil || store.canSendOffActive(onReturn: false)),
+                                          unavailableText: affordable ? l.useNeedsPokemon
+                                              : l.shopMissing(TokenFormatter.compact(max(0, price - store.availableTokens))),
                                           confirmText: l.stoneConfirm(store.displayName, l.itemName(.superSplicers))) {
                         store.useSuperSplicers(head: head, body: body_)
                     }
