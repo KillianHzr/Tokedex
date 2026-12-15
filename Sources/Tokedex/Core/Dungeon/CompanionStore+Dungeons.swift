@@ -526,7 +526,8 @@ extension CompanionStore {
         changeBag(.treasureMap, by: -mapsToEnter(id))
         changeBag(.legendaryKey, by: -keysToEnter(id))
         let context = ExpeditionContext(tier: dungeon.tier, shinyDenominator: Int(shinyDenominator), now: currentDate,
-                                        ownedUnownForms: ownedUnownForms(for: dungeon))
+                                        ownedUnownForms: ownedUnownForms(for: dungeon),
+                                        ownedFusions: dungeon.id.isFusionLab ? Set(state.fusionDex.map(\.key)) : [])
         let seed = drawSeed() ^ UInt64(state.dungeons.departures + 1)
         settleChallengeBosses()
         // A hideout's boss is its leader's ace (`VillainTeam.leaderTeam`), with two more at the end.
@@ -752,7 +753,7 @@ extension CompanionStore {
     func hasCaughtBoss(_ speciesID: Int, form: PokemonForm? = nil) -> Bool {
         guard SpeciesInfo.lineRarity(of: speciesID) == .legendary else {
             return state.registeredSpeciesIDs.contains(speciesID)
-                || state.dungeons.eggs.contains { $0.sourceSpeciesID == speciesID && $0.isSecret != true }
+                || state.dungeons.eggs.contains { $0.sourceSpeciesID == speciesID && $0.isSecret != true && $0.fusion == nil }
         }
         return state.ownsSpecies(speciesID, form: form)
             || state.dungeons.eggs.contains { isEgg($0, of: speciesID, form: form) }
@@ -776,7 +777,7 @@ extension CompanionStore {
     }
 
     func isEgg(_ egg: DungeonEgg, of speciesID: Int, form: PokemonForm?) -> Bool {
-        egg.sourceSpeciesID == speciesID && egg.isSecret != true
+        egg.sourceSpeciesID == speciesID && egg.isSecret != true && egg.fusion == nil
             && PokemonForm.resolved(speciesID: speciesID, form: egg.form) == PokemonForm.resolved(speciesID: speciesID, form: form)
     }
 
@@ -1145,7 +1146,7 @@ extension CompanionStore {
         _ = grantRareCandies(loot.candies)
         for (key, count) in loot.items { if let kind = ItemKind(rawValue: key) { changeBag(kind, by: count) } }
         // A Legendary Fusion Egg is the Cinnabar Lab's fused boss caught (Mewtwo's Gene).
-        noteFusionBossesCaught(loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0)
+        noteFusionBossesCaught((loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0) + loot.eggs.filter { $0.fusion != nil }.count)
         // An expedition set off before berries and Revives were read live took its stock out of the Bag: what it did
         // not use goes back. One read live never took any out, so nothing is returned (it ends after a step that
         // already settled the Bag; one abandoned before any step keeps its Bag untouched).

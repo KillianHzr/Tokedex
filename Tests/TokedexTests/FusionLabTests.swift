@@ -245,7 +245,7 @@ final class FusionLabTests: XCTestCase {
 
     // MARK: A fused boss counts only at home
 
-    func testAWonAndCaughtRunLeavesNoBossOfAnySpeciesBehindButTheFusionEgg() throws {
+    func testAWonAndCaughtRunLeavesNoBossOfAnySpeciesBehindButTheFusionsEgg() throws {
         let s = try store { $0.dex.removeAll { self.birds.contains($0.finalID) } }
         var (e, context) = started()
         walk(&e, context)
@@ -265,11 +265,9 @@ final class FusionLabTests: XCTestCase {
         XCTAssertTrue(progress.bossesBeaten.allSatisfy { !$0.hasPrefix(lab.rawValue) })
         XCTAssertTrue((progress.bossesCaught ?? []).allSatisfy { !$0.hasPrefix(lab.rawValue) })
         XCTAssertEqual(progress.lastResult?.caught, true)
-        let eggs = s.itemCount(.legendaryFusionEgg)
-        XCTAssertGreaterThan(eggs, 0)
-        XCTAssertEqual(progress.lastResult?.loot.items[ItemKind.legendaryFusionEgg.rawValue], eggs)
-        XCTAssertEqual(s.state.fusionBossesCaught, eggs)
-        XCTAssertTrue(progress.eggs.isEmpty)
+        XCTAssertEqual(s.itemCount(.legendaryFusionEgg), 0)
+        XCTAssertEqual(progress.eggs.map(\.fusion), [fusion])
+        XCTAssertEqual(s.state.fusionBossesCaught, 1)
     }
 
     func testAnAbandonedRunIsAnAbandonedRun() throws {

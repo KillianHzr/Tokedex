@@ -341,5 +341,5 @@ extension CompanionStore {
 
 extension DungeonEgg {
     /// How it is drawn: the Secret Egg for a secret boss's, else its Pokémon's own look or its type's.
-    var eggKind: EggKind { isSecret == true ? .secret : .dungeon(sourceSpeciesID) }
+    var eggKind: EggKind { isSecret == true ? .secret : fusion != nil ? .fusion : .dungeon(sourceSpeciesID) }
 }

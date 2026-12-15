@@ -2097,7 +2097,7 @@ struct CompanionState: Codable, Sendable, Equatable {
             }
         }
         self.dungeons.legendaryEggsWon.forEach(mark)
-        for egg in self.dungeons.eggs + [eggFromDungeon].compactMap({ $0 }) where egg.isSecret != true && egg.form == nil {
+        for egg in self.dungeons.eggs + [eggFromDungeon].compactMap({ $0 }) where egg.isSecret != true && egg.form == nil && egg.fusion == nil {
             mark(egg.sourceSpeciesID)
         }
         for entry in dex {
