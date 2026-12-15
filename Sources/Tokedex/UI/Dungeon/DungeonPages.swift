@@ -105,6 +105,7 @@ struct DungeonDetailScreen: View {
     let onPrepare: () -> Void
     @State private var showsOdds = false
     @State private var showsAllWild = false
+    @State private var otherFusionsSeed: UInt64?
 
     /// The wild Pokémon shown before "See all".
     private static let wildShown = 16
@@ -384,7 +385,37 @@ struct DungeonDetailScreen: View {
         }
     }
 
+    private func fusionWild(_ lab: FusionLab, _ l: L) -> some View {
+        let fusions = otherFusionsSeed.map(lab.otherFusions) ?? lab.firstFusions
+        return VStack(alignment: .leading, spacing: 8) {
+            title(l.dungeonDetailWild, trailing: l.fusionCount(lab.possibleFusions))
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 4) {
+                ForEach(fusions, id: \.self) { fusion in
+                    FusionSpriteView(key: fusion, size: 32)
+                        .frame(width: 32, height: 32)
+                        .hoverTip(store.fusionName(fusion, language: store.language))
+                }
+            }
+            Button {
+                otherFusionsSeed = UInt64.random(in: .min ... .max)
+            } label: {
+                Text(l.dungeonOtherFusions).font(.caption.weight(.semibold)).foregroundStyle(Design.actionColor)
+            }
+            .buttonStyle(.plain)
+        }
+        .designCard()
+    }
+
+    @ViewBuilder
     private func wild(_ dungeon: Dungeon, _ l: L) -> some View {
+        if id.isFusionLab, let lab = FusionLab.all.first(where: { DungeonID(fusionLab: $0.id) == id }) {
+            fusionWild(lab, l)
+        } else {
+            speciesWild(dungeon, l)
+        }
+    }
+
+    private func speciesWild(_ dungeon: Dungeon, _ l: L) -> some View {
         let shown = showsAllWild ? dungeon.wild : Array(dungeon.wild.prefix(Self.wildShown))
         return VStack(alignment: .leading, spacing: 8) {
             title(l.dungeonDetailWild, trailing: "\(dungeon.wild.count)")

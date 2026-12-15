@@ -83,7 +83,7 @@ final class FusionLabEggTests: XCTestCase {
         let s = try store()
         let fusion = try capture(in: s, id: lab)
         let eggs = s.dungeonProgress.eggs
-        XCTAssertEqual(eggs.compactMap(\.fusion), [fusion], "the first victory doubles the items, not the boss's own egg")
+        XCTAssertEqual(eggs.filter { $0.id.hasPrefix("fusion-") }.compactMap(\.fusion), [fusion], "the first victory doubles the items, not the boss's own egg")
         XCTAssertEqual(s.itemCount(.legendaryFusionEgg), 0)
         XCTAssertEqual(s.dungeonProgress.lastResult?.loot.eggs, eggs)
         XCTAssertEqual(s.dungeonProgress.lastResult?.loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0, 0)
@@ -96,8 +96,9 @@ final class FusionLabEggTests: XCTestCase {
             fusions.append(try capture(in: s, id: lab, seed: seed))
             s.changeBag(.masterBall, by: 6)
         }
-        XCTAssertEqual(s.dungeonProgress.eggs.compactMap(\.fusion), fusions)
-        XCTAssertEqual(Set(s.dungeonProgress.eggs.filter { $0.fusion != nil }.map(\.id)).count, 3)
+        let bossEggs = s.dungeonProgress.eggs.filter { $0.id.hasPrefix("fusion-") }
+        XCTAssertEqual(bossEggs.compactMap(\.fusion), fusions)
+        XCTAssertEqual(Set(bossEggs.map(\.id)).count, 3)
     }
 
     func testTheEggIsNoPokedexNorLegendaryEggEntry() throws {

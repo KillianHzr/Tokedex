@@ -50,7 +50,7 @@ enum DungeonLuck {
             case .trap, .spring, .lost:
                 eventFloors.insert(entry.floor)
                 checkedFloors.insert(entry.floor)
-            case .shiny(let species, let caught):
+            case .shiny(let species, let caught, _):
                 eventFloors.insert(entry.floor)
                 checkedFloors.insert(entry.floor)
                 meetings += 1

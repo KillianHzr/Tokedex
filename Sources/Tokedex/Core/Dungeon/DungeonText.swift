@@ -379,6 +379,10 @@ extension L {
     var dungeonDetailWild: String {
         t("야생 포켓몬", "Wild Pokémon", "やせいのポケモン", "Pokémon salvajes", "Pokémon sauvages", "Pokémon selvagens", "Wilde Pokémon", "Дикие покемоны")
     }
+    var dungeonOtherFusions: String {
+        t("다른 퓨전", "Other fusions", "ほかのフュージョン", "Otras fusiones", "Autres fusions", "Outras fusões", "Andere Fusionen", "Другие слияния")
+    }
+    func fusionCount(_ count: Int) -> String { count.formatted(.number.locale(lang.displayLocale)) }
     func dungeonDetailBosses(met: Int, of total: Int) -> String {
         t("보스: \(total)마리 중 \(met)마리 만남", "Bosses: \(met) met of \(total)", "ボス：\(total)体中\(met)体と出会った",
           "Jefes: \(met) vistos de \(total)", "Boss : \(met) rencontrés sur \(total)", "Chefes: \(met) vistos de \(total)",

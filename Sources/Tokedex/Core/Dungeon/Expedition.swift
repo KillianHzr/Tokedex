@@ -72,8 +72,9 @@ enum ExpeditionLogKind: Codable, Sendable, Equatable {
     case trap(percent: Int, item: String?)
     case spring(percent: Int)
     case center
-    case lost(speciesID: Int, percent: Int, loot: ExpeditionLoot)
-    case shiny(speciesID: Int, caught: Bool)
+    /// `body`: the other half of the fusion a Fusion Dungeon's Pokémon is.
+    case lost(speciesID: Int, percent: Int, loot: ExpeditionLoot, body: Int? = nil)
+    case shiny(speciesID: Int, caught: Bool, body: Int? = nil)
     /// The dice of a branch (Q14 C) and the path it took.
     case branch(roll: Int, risky: Bool)
     /// #141 (DyRize's idea, the owner's rule of 2026-11-06): a secret passage, the next floor skipped unpaid, or a
@@ -546,6 +547,7 @@ enum ExpeditionEngine {
             append(&e, .spring(percent: 50), context: context)
         case .lost:
             let species = dungeon.wild.isEmpty ? 25 : dungeon.wild[random.below(dungeon.wild.count)]
+            let body = dungeon.id.isFusionLab ? fusionOfWild(head: species, in: dungeon.wild, random: &random).body : nil
             let percent = 10 + random.below(11)
             for i in e.team.indices where !e.team[i].isFainted {
                 e.team[i].spec.hp = max(1, e.team[i].spec.hp - e.team[i].spec.stats.hp * percent / 100)
@@ -558,18 +560,19 @@ enum ExpeditionEngine {
                 loot.add(table[random.below(table.count)])
             }
             e.loot.add(loot)
-            append(&e, .lost(speciesID: species, percent: percent, loot: loot), context: context)
+            append(&e, .lost(speciesID: species, percent: percent, loot: loot, body: body), context: context)
         case .shiny:
             let species = dungeon.wild.isEmpty ? 25 : dungeon.wild[random.below(dungeon.wild.count)]
+            let fusion = dungeon.id.isFusionLab ? fusionOfWild(head: species, in: dungeon.wild, random: &random) : nil
             let odds = captureOdds(SpeciesInfo.lineRarity(of: species))
             let caught = Double(random.below(1000)) / 1000 < odds
             e.note(.shinyCatch, odds: perMilleOdds(odds), hit: caught)
             if caught {
                 let base = SpeciesInfo.baseID(of: species)
-                e.loot.eggs.append(DungeonEgg(id: "egg-\(e.seed)-\(e.floor)", baseID: base, form: nil, isShiny: true,
-                                              sourceSpeciesID: species))
+                e.loot.eggs.append(DungeonEgg(id: "egg-\(e.seed)-\(e.floor)", baseID: fusion == nil ? base : species, form: nil,
+                                              isShiny: true, sourceSpeciesID: species, isSecret: nil, fusion: fusion))
             }
-            append(&e, .shiny(speciesID: species, caught: caught), rare: true, context: context)
+            append(&e, .shiny(speciesID: species, caught: caught, body: fusion?.body), rare: true, context: context)
         case .center, .boss:
             break
         }

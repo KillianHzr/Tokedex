@@ -124,10 +124,10 @@ enum ExpeditionLogText {
             return item.flatMap(ItemKind.init(rawValue:)).map { l.dungeonLogTrapItem(l.itemName($0)) } ?? l.dungeonLogTrap(percent: percent)
         case .spring(let percent): return l.dungeonLogSpring(percent: percent)
         case .center: return l.dungeonLogCenter
-        case .lost(_, let percent, let loot):
+        case .lost(_, let percent, let loot, _):
             let found = items(loot)
             return l.dungeonLogLost(percent: percent) + (found.isEmpty ? "" : " · \(found)")
-        case .shiny(_, let caught): return l.dungeonLogShiny(caught: caught)
+        case .shiny(_, let caught, _): return l.dungeonLogShiny(caught: caught)
         case .secretPassage(let skipped, let loot):
             return (skipped ? l.dungeonLogSecretSkip(entry.floor + 1) : l.dungeonLogSecretRoom)
                 + (loot.map { " · " + items($0) } ?? "")

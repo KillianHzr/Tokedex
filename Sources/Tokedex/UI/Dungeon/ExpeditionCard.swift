@@ -243,12 +243,12 @@ struct ExpeditionLogRow: View {
             line("drop.fill", l.dungeonLogSpring(percent: percent))
         case .center:
             line("cross.case.fill", l.dungeonLogCenter)
-        case .lost(let species, let percent, let loot):
-            sprite(species)
+        case .lost(let species, let percent, let loot, let body):
+            sprite(species, fusion: body.map { FusionKey(head: species, body: $0) })
             line(nil, l.dungeonLogLost(percent: percent))
             ExpeditionLootIcons(loot: loot, l: l, language: store.language)
-        case .shiny(let species, let caught):
-            sprite(species, shiny: true)
+        case .shiny(let species, let caught, let body):
+            sprite(species, shiny: true, fusion: body.map { FusionKey(head: species, body: $0) })
             line("sparkles", l.dungeonLogShiny(caught: caught))
         case .secretPassage(let skipped, let loot):
             line("door.left.hand.open", skipped ? l.dungeonLogSecretSkip(entry.floor + 1) : l.dungeonLogSecretRoom)
@@ -399,7 +399,7 @@ struct ExpeditionLootStrip: View {
         var loot = ExpeditionLoot()
         for entry in e.log where entry.floor == floor {
             switch entry.kind {
-            case .chest(let found), .lost(_, _, let found), .secretPassage(_, let found?): loot.add(found)
+            case .chest(let found), .lost(_, _, let found, _), .secretPassage(_, let found?): loot.add(found)
             default: break
             }
         }
