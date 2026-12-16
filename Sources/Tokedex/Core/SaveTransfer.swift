@@ -279,6 +279,8 @@ enum SaveTransfer {
         }
         let battleForms = Set((BattleForms.all + BattleForms.extras).map(\.form.rawValue))
         p.battleFormChoice = p.battleFormChoice.filter { battleForms.contains($0.value) }
+        let typeForms = Set(PokemonForm.switchableTypeSpecies.flatMap { PokemonForm.forms(speciesID: $0).map(\.rawValue) })
+        p.typeFormChoice = p.typeFormChoice.filter { typeForms.contains($0.value) }
         // An expedition already over waits for nothing that would close it, and a boss the app does not know would give an
         // egg that never opens: neither travels (it locked the dungeons, or the Pokémon raised).
         if let e = p.expedition, case .finished = e.phase { p.expedition = nil }

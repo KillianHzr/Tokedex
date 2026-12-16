@@ -340,7 +340,13 @@ extension CompanionStore {
                 : state.eggFromDungeon.map { DungeonEggTitle.text($0.baseID, l: l, language: language, secret: $0.isSecret == true) }
                 ?? l.eggName(nil)
         case .costume(let month): l.costumeEggName(month)
-        case .fusion: l.fusionEggName
+        // Named as its Bag item: the Uncommon, Rare or Legendary Fusion Egg its look shows; a spliced one stays the plain
+        // name, which tells nothing of what it holds.
+        case .fusion:
+            state.eggSpliced == nil
+                ? ItemKind.allCases.first { $0.fusionEggTier != nil && $0.fusionEggTier == state.eggTier }.map(l.itemName)
+                    ?? l.fusionEggName
+                : l.fusionEggName
         }
     }
 }

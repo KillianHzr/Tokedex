@@ -17,7 +17,14 @@ enum DungeonTeamBuilder {
         let ivs = armored ? Array(repeating: 31, count: 6) : entry.profile.map { p in
             [p.ivs.hp, p.ivs.attack, p.ivs.defense, p.ivs.specialAttack, p.ivs.specialDefense, p.ivs.speed]
         } ?? Array(repeating: 15, count: 6)
-        let ability = battleForm == nil ? entry.profile?.abilityName : nil
+        var ability = battleForm == nil ? entry.profile?.abilityName : nil
+        // A form that changes its type may have other abilities than the form it hatched in (Ogerpon's masks, Calyrex's
+        // riders): the profile's ability stays only where the form has it, else the form's own first (`BattlerSpec.make`).
+        if let chosen = ability, PokemonForm.switchableTypeSpecies.contains(entry.finalID),
+           let data = SpeciesBattleTable.data(speciesID: entry.finalID, form: entry.form),
+           !data.abilities.contains(where: { $0.slug == chosen }) {
+            ability = nil
+        }
         guard var spec = BattlerSpec.make(id: entry.id, speciesID: entry.finalID, form: entry.form, level: 100, ivs: ivs,
                                           evs: armored ? Array(repeating: 252, count: 6) : [],
                                           nature: entry.nature, ability: ability, isShiny: entry.isShiny),
@@ -31,7 +38,8 @@ enum DungeonTeamBuilder {
         spec.gender = entry.profile.flatMap { profile in
             profile.gender ?? SpeciesInfo.all[entry.finalID]?.genderRate.map(profile.drawnGender)
         }
-        let chosen = (loop ?? []).filter { MoveTable.move($0) != nil }
+        let foreign = foreignFormMoves(speciesID: entry.finalID, form: entry.form)
+        let chosen = (loop ?? []).filter { MoveTable.move($0) != nil && !foreign.contains($0) }
         spec.moves = chosen.isEmpty
             ? MoveSuggester.suggest(data, stats: spec.stats, types: spec.types,
                                     learnable: entry.profile?.moves.map(\.name) ?? [], unlocked: unlocked, theme: theme,
@@ -39,6 +47,20 @@ enum DungeonTeamBuilder {
             : Array(chosen.prefix(4))
         if spec.moves.isEmpty { spec.moves = ["struggle"] }
         return spec
+    }
+
+    /// The moves another form of a species that changes its type has in its pool and this one does not (Heat Rotom's
+    /// Overheat in Wash form, Hoopa's Hyperspace Fury, Calyrex's riders' signature moves): a loop chosen in one form does
+    /// not follow the Pokémon into another. Only a pool the forms do not share (Arceus's forms all have the species').
+    static func foreignFormMoves(speciesID: Int, form: PokemonForm?) -> Set<String> {
+        guard PokemonForm.switchableTypeSpecies.contains(speciesID),
+              let own = SpeciesBattleTable.data(speciesID: speciesID, form: form) else { return [] }
+        var others = Set<String>()
+        for other in PokemonForm.forms(speciesID: speciesID) {
+            guard let data = SpeciesBattleTable.data(speciesID: speciesID, form: other), data.pokemonID != own.pokemonID else { continue }
+            others.formUnion(data.pool)
+        }
+        return others.subtracting(own.pool)
     }
 
     /// A graduated fusion at level 100 with its IVs, nature and ability; its loop the one chosen for it, else the one the
@@ -191,12 +213,21 @@ enum DungeonTeamBuilder {
         func add(_ indices: some Sequence<Int>) {
             for i in indices where !bench.contains(i) { bench.append(i) }
         }
+        // The forms of one Pokémon (an Arceus's 18) share their stats: they would fill the bench and starve the swaps. The
+        // power axis keeps one form of each, the others two.
+        func varied(_ indices: [Int], by score: [Double], per: Int) -> [Int] {
+            var seen: [String: Int] = [:]
+            return best(indices, by: score).filter { i in
+                seen[admitted[i].candidate.entryID, default: 0] += 1
+                return seen[admitted[i].candidate.entryID]! <= per
+            }
+        }
         let all = Array(admitted.indices)
-        add(best(all, by: withBosses).prefix(benchSize))
-        add(best(all, by: theme).prefix(benchSize))
-        add(best(all, by: power).prefix(benchSize))
+        add(varied(all, by: withBosses, per: 2).prefix(benchSize))
+        add(varied(all, by: theme, per: 2).prefix(benchSize))
+        add(varied(all, by: power, per: 1).prefix(benchSize))
         if groups.count > 1 {
-            for g in Set(seedGroups).sorted() { add(best(groups[g], by: withBosses).prefix(benchSize / 2)) }
+            for g in Set(seedGroups).sorted() { add(varied(groups[g], by: withBosses, per: 2).prefix(benchSize / 2)) }
         }
         for team in teams { add(team) }
         return (teams.map { $0.map { admitted[$0] } }, bench.map { admitted[$0] })
