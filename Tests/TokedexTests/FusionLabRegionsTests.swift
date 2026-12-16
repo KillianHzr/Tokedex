@@ -95,13 +95,13 @@ final class FusionLabRegionsTests: XCTestCase {
         let expected: [DungeonRegion: [AppLanguage: String]] = [
             .kanto: [.fr: "Laboratoire de Cramois'Île", .en: "Cinnabar Lab", .de: "Zinnoberinsel-Labor",
                      .es: "Laboratorio de Isla Canela", .ja: "グレンラボラトリー", .ko: "Cinnabar Lab", .pt: "Cinnabar Lab", .ru: "Cinnabar Lab"],
-            .johto: [.fr: "Laboratoire du Professeur Orme", .en: "Professor Elm's Laboratory", .de: "Professor Linds Labor",
-                     .es: "Laboratorio del profesor Elm", .ja: "ウツギポケモンけんきゅうじょ", .ko: "Professor Elm's Laboratory",
-                     .pt: "Professor Elm's Laboratory", .ru: "Professor Elm's Laboratory"],
+            .johto: [.fr: "Laboratoire du Prof. Orme", .en: "Prof. Elm's Laboratory", .de: "Prof. Linds Labor",
+                     .es: "Laboratorio del Profesor Elm", .ja: "ウツギポケモンけんきゅうじょ", .ko: "Prof. Elm's Laboratory",
+                     .pt: "Prof. Elm's Laboratory", .ru: "Prof. Elm's Laboratory"],
             .hoenn: [.fr: "Devon SARL", .en: "Devon Corporation", .de: "Devon Corporation", .es: "Devon S. A.",
                      .ja: "デボンコーポレーション", .pt: "Corporação Devon", .ko: "Devon Corporation", .ru: "Devon Corporation"],
-            .sinnoh: [.fr: "Laboratoire du Professeur Sorbier", .en: "Pokémon Research Lab", .de: "Pokémon-Labor",
-                      .es: "Laboratorio del profesor Serbal", .ja: "ポケモン研究所", .ko: "Pokémon Research Lab",
+            .sinnoh: [.fr: "Laboratoire du Prof. Sorbier", .en: "Pokémon Research Lab", .de: "Pokémon-Labor",
+                      .es: "Laboratorio del Profesor Serbal", .ja: "ポケモン研究所", .ko: "Pokémon Research Lab",
                       .pt: "Pokémon Research Lab", .ru: "Pokémon Research Lab"],
             .unova: [.fr: "Labo P2", .en: "P2 Laboratory", .de: "P2-Labor", .es: "Laboratorio P+P", .ja: "Ｐ２ラボ",
                      .ko: "P2 Laboratory", .pt: "P2 Laboratory", .ru: "P2 Laboratory"]
