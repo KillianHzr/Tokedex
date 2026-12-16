@@ -192,18 +192,145 @@ final class FusionFlowTests: XCTestCase {
         XCTAssertEqual(s.activeFusionIsNew, true)
     }
 
-    /// The Super Splicers: an egg of exactly the fusion picked, its head raised.
-    func testTheSuperSplicersHatchTheFusionPicked() async throws {
+    /// A Pokémon raised, for what needs one to be sent off.
+    private func raising(_ st: inout CompanionState) {
+        st.active = MonState(baseID: 10, pathIDs: [10], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 1)
+    }
+
+    /// The Super Splicers give an egg of the Bag: charged, the item used, and neither the Pokémon raised nor the egg
+    /// incubating is touched (Killian, 2026-12-15).
+    func testTheSuperSplicersPutAnEggInTheBagAndTouchNothingRaised() throws {
         let s = try store { st in
+            self.raising(&st)
             st.inventory[ItemKind.superSplicers.rawValue] = 1
             st.usedSinceInstall = 10_000_000_000
         }
+        let raised = s.state.active
         XCTAssertFalse(s.useSuperSplicers(head: 4, body: 999), "a species not graduated or not in Infinite Fusion")
         XCTAssertTrue(s.useSuperSplicers(head: 4, body: 25))
+        XCTAssertEqual(s.state.active, raised, "the Pokémon raised stays")
+        XCTAssertEqual(s.state.splicedEggs.map { [$0.head, $0.body] }, [[4, 25]])
+        XCTAssertEqual(s.itemCount(.superSplicers), 0)
+        XCTAssertEqual(s.state.spentTokens, s.superSplicersPrice(head: 4, body: 25))
+        XCTAssertFalse(s.state.eggIsFusion)
+        XCTAssertNil(s.state.pendingHatchID)
+        XCTAssertNil(s.state.pendingFusionPartner)
+        XCTAssertNil(s.state.eggSpliced)
+    }
+
+    func testTheSuperSplicersLeaveTheEggIncubatingAsItIs() throws {
+        let s = try store { st in
+            st.inventory[ItemKind.superSplicers.rawValue] = 1
+            st.usedSinceInstall = 10_000_000_000
+            st.eggUsage = 1234
+            st.eggTier = .rare
+            st.eggIsFusion = true
+            st.pendingHatchID = 7
+            st.pendingFusionPartner = FusionPartner(speciesID: 2, form: nil, isHead: true)
+        }
+        XCTAssertTrue(s.useSuperSplicers(head: 4, body: 25))
+        XCTAssertEqual(s.state.eggUsage, 1234)
+        XCTAssertEqual(s.state.eggTier, .rare)
+        XCTAssertEqual(s.state.pendingHatchID, 7)
+        XCTAssertEqual(s.state.pendingFusionPartner, FusionPartner(speciesID: 2, form: nil, isHead: true))
+        XCTAssertEqual(s.state.splicedEggs.count, 1)
+        XCTAssertNil(s.state.eggSpliced, "the egg incubating is not the spliced one")
+    }
+
+    /// Used from the Bag like the other eggs that hold a known Pokémon: the Pokémon raised is sent off, the egg hatches
+    /// exactly its fusion, and what it held is never named before.
+    func testASplicedEggHatchesExactlyItsFusionFromTheBag() async throws {
+        let s = try store { st in
+            self.raising(&st)
+            st.inventory[ItemKind.superSplicers.rawValue] = 1
+            st.usedSinceInstall = 10_000_000_000
+        }
+        XCTAssertTrue(s.useSuperSplicers(head: 4, body: 25))
+        let egg = try XCTUnwrap(s.state.splicedEggs.first)
+        XCTAssertTrue(s.canUseSplicedEgg(egg.id))
+        XCTAssertFalse(s.useSplicedEgg("unknown"))
+        XCTAssertTrue(s.useSplicedEgg(egg.id))
+        XCTAssertTrue(s.state.splicedEggs.isEmpty, "used up")
+        XCTAssertNil(s.state.active, "the Pokémon raised was sent off")
+        XCTAssertEqual(s.state.eggSpliced, egg)
+        XCTAssertEqual(s.eggKind, .fusion(.types(head: 4, body: 25)), "drawn as its two types")
+        XCTAssertEqual(s.incubatingEggName, s.l.fusionEggName, "named as a fusion egg, nothing else")
         s.setEggUsageForTesting(s.eggHatchThreshold)
         await s.hatchIfNeeded()
         XCTAssertEqual(s.state.active?.fusionKey, FusionKey(head: 4, body: 25))
+        XCTAssertNil(s.state.eggSpliced)
         XCTAssertEqual(s.itemCount(.superSplicers), 0)
+    }
+
+    func testASplicedEggNeedsAPokemonRaisedToBeUsed() throws {
+        let s = try store { st in
+            st.splicedEggs = [SplicedEgg(id: "e1", head: 4, body: 25)]
+        }
+        XCTAssertNil(s.state.active)
+        XCTAssertFalse(s.canUseSplicedEgg("e1"), "an egg incubates: there is no Pokémon to send off")
+        XCTAssertFalse(s.useSplicedEgg("e1"))
+        XCTAssertEqual(s.state.splicedEggs.count, 1)
+    }
+
+    /// Home's choice of what the eggs make never rewrites the spliced egg incubating (it is not an ordinary egg).
+    func testHomesChoiceLeavesASplicedEggIncubating() throws {
+        let s = try store(mode: .fusion) { st in
+            self.raising(&st)
+            st.splicedEggs = [SplicedEgg(id: "e1", head: 4, body: 25)]
+        }
+        XCTAssertTrue(s.useSplicedEgg("e1"))
+        s.setHatchMode(.pokemon)
+        XCTAssertTrue(s.state.eggIsFusion)
+        XCTAssertEqual(s.state.pendingHatchID, 4)
+        XCTAssertEqual(s.state.pendingFusionPartner?.speciesID, 25)
+        XCTAssertNotNil(s.state.eggSpliced)
+    }
+
+    /// A Fusion Egg of a rarity incubates drawn with that rarity's egg on its left.
+    func testAFusionEggOfARarityIncubatesWithItsLook() throws {
+        let s = try store { st in
+            self.raising(&st)
+            st.inventory[ItemKind.uncommonFusionEgg.rawValue] = 1
+            st.inventory[ItemKind.rareFusionEgg.rawValue] = 1
+        }
+        XCTAssertTrue(s.useFusionEgg(.uncommonFusionEgg))
+        XCTAssertEqual(s.eggKind, .fusion(.tier(.uncommon)))
+        XCTAssertEqual(s.incubatingEggName, s.l.itemName(.uncommonFusionEgg), "named as its Bag item")
+        XCTAssertEqual(try store(edit: charmanderEgg).eggKind, .fusion(.standard))
+    }
+
+    func testSplicedEggsSurviveTheSaveAndOldSavesHaveNone() throws {
+        var st = CompanionState()
+        st.splicedEggs = [SplicedEgg(id: "e1", head: 4, body: 25), SplicedEgg(id: "e2", head: 6, body: 146)]
+        st.eggSpliced = SplicedEgg(id: "e3", head: 1, body: 7)
+        let data = try JSONEncoder().encode(st)
+        let back = try JSONDecoder().decode(CompanionState.self, from: data)
+        XCTAssertEqual(back.splicedEggs, st.splicedEggs)
+        XCTAssertEqual(back.eggSpliced, st.eggSpliced)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [String: Any])
+        json["splicedEggs"] = nil
+        json["eggSpliced"] = nil
+        let old = try JSONDecoder().decode(CompanionState.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old.splicedEggs, [])
+        XCTAssertNil(old.eggSpliced)
+    }
+
+    /// An imported save's spliced eggs are checked: a species Infinite Fusion does not list hatches nothing, and an
+    /// incubating one without its pre-roll or beside a Pokémon raised is dropped.
+    func testAnImportedSaveKeepsOnlyValidSplicedEggs() {
+        var st = CompanionState()
+        st.splicedEggs = [SplicedEgg(id: "ok", head: 4, body: 25), SplicedEgg(id: "bad", head: 4, body: 99_999)]
+        st.eggSpliced = SplicedEgg(id: "inc", head: 4, body: 25)
+        var clean = SaveTransfer.sanitized(st)
+        XCTAssertEqual(clean.splicedEggs.map(\.id), ["ok"])
+        XCTAssertNil(clean.eggSpliced, "no pre-roll for it")
+        st.eggIsFusion = true
+        st.pendingHatchID = 4
+        st.pendingFusionPartner = FusionPartner(speciesID: 25, form: nil, isHead: false)
+        clean = SaveTransfer.sanitized(st)
+        XCTAssertEqual(clean.eggSpliced?.id, "inc")
+        st.active = MonState(baseID: 10, pathIDs: [10], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 1)
+        XCTAssertNil(SaveTransfer.sanitized(st).eggSpliced, "no egg beside a Pokémon being raised")
     }
 
     /// The Shop sells the fusion items once fusions are open, at the prices Killian validated (2026-12-09), except the

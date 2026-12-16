@@ -183,6 +183,7 @@ enum SaveTransfer {
             s.eggFromDungeon = nil
             s.eggFromCostume = nil
             s.eggFromWearer = nil
+            s.eggSpliced = nil
         }
         if let egg = s.eggFromDungeon, !isHatchable(egg) { s.eggFromDungeon = nil }
         // A Costume Egg this version has no costume for would hatch a plain Pokémon: its costume is dropped with it.
@@ -194,6 +195,13 @@ enum SaveTransfer {
             s.advent = advent
         }
         s.wearerEggs.removeAll { $0.form == nil }
+        // The Super Splicers' eggs hold a fusion Infinite Fusion lists: one of species it does not know would hatch
+        // nothing. The incubating one also needs the pre-roll that made it (head raised, body the partner).
+        s.splicedEggs.removeAll { !FusionCatalog.contains($0.head) || !FusionCatalog.contains($0.body) }
+        if let egg = s.eggSpliced,
+           !(s.eggIsFusion && s.pendingHatchID == egg.head && s.pendingFusionPartner?.speciesID == egg.body) {
+            s.eggSpliced = nil
+        }
         if s.eggFromWearer?.form == nil { s.eggFromWearer = nil }
         s.migrateLegacyBadgeClaims()
         s.pendingForm = PokemonForm.resolved(baseID: s.pendingHatchID ?? 0, form: s.pendingForm)

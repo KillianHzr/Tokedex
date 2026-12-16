@@ -1835,6 +1835,10 @@ struct CompanionState: Codable, Sendable, Equatable {
     var costumeEggTokens = 0
     var wearerEggs: [WearerEgg] = []
     var eggFromWearer: WearerEgg?
+    /// The eggs the Super Splicers made, waiting in the Bag, and the one in incubation (`SplicedEgg`): its pre-roll is
+    /// `pendingHatchID` and `pendingFusionPartner`, and it is drawn from its types until it hatches.
+    var splicedEggs: [SplicedEgg] = []
+    var eggSpliced: SplicedEgg?
     /// The incubating egg is a fusion egg (`HatchMode.fusion`), and the partner its pre-roll drew.
     var eggIsFusion = false
     var pendingFusionPartner: FusionPartner?
@@ -2034,6 +2038,8 @@ struct CompanionState: Codable, Sendable, Equatable {
         costumeEggTokens = c.lenient(Int.self, forKey: .costumeEggTokens, default: 0)
         wearerEggs = c.lenient([WearerEgg].self, forKey: .wearerEggs, default: [])
         eggFromWearer = c.lenientOptional(WearerEgg.self, forKey: .eggFromWearer)
+        splicedEggs = c.lenient([SplicedEgg].self, forKey: .splicedEggs, default: [])
+        eggSpliced = c.lenientOptional(SplicedEgg.self, forKey: .eggSpliced)
         eggIsFusion = c.lenient(Bool.self, forKey: .eggIsFusion, default: false)
         pendingFusionPartner = c.lenientOptional(FusionPartner.self, forKey: .pendingFusionPartner)
         hatchMode = c.lenient(HatchMode.self, forKey: .hatchMode, default: .pokemon)

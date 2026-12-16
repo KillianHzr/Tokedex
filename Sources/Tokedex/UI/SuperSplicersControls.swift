@@ -1,8 +1,8 @@
 import SwiftUI
 
-/// The Super Splicers' choice: 2 Pokémon among the species graduated that Infinite Fusion lists, the fusion
-/// shown as it will hatch with its token price, then the egg in exchange for the Pokémon raised
-/// (`CompanionStore.useSuperSplicers`).
+/// The Super Splicers' choice: 2 Pokémon among the species graduated that Infinite Fusion lists and the token price,
+/// then an egg of their fusion in the Bag (`CompanionStore.useSuperSplicers`). The fusion itself is never drawn nor
+/// named: it stays a surprise until the egg hatches (Killian, 2026-12-15).
 @MainActor
 struct SuperSplicersControls: View {
     let store: CompanionStore
@@ -11,6 +11,8 @@ struct SuperSplicersControls: View {
     @State private var body_: Int?
     @State private var picking: Slot?
     @State private var search = ""
+    @State private var confirming = false
+    @State private var failed = false
 
     private enum Slot { case head, body }
     private static let cell: CGFloat = 40
@@ -26,9 +28,6 @@ struct SuperSplicersControls: View {
                     Image(systemName: "plus").foregroundStyle(.secondary)
                     slot(body_, .body)
                     Spacer()
-                    if let head, let body_ {
-                        FusionSpriteView(key: FusionKey(head: head, body: body_), size: 48)
-                    }
                 }
                 if let picking { picker(picking) }
                 if let head, let body_ {
@@ -40,15 +39,35 @@ struct SuperSplicersControls: View {
                         Text(TokenFormatter.compact(price)).foregroundStyle(.secondary)
                     }
                     .font(.caption2).monospacedDigit()
-                    ReleaseForEggControls(store: store, nav: nav,
-                                          detail: store.fusionName(FusionKey(head: head, body: body_), language: store.language) ?? "",
-                                          actionTitle: l.useItem,
-                                          isAvailable: affordable && (store.state.active == nil || store.canSendOffActive(onReturn: false)),
-                                          unavailableText: affordable ? l.useNeedsPokemon
-                                              : l.shopMissing(TokenFormatter.compact(max(0, price - store.availableTokens))),
-                                          confirmText: l.stoneConfirm(store.displayName, l.itemName(.superSplicers))) {
-                        store.useSuperSplicers(head: head, body: body_)
+                    if confirming {
+                        HStack(spacing: 8) {
+                            Text(l.superSplicersConfirm).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                            Spacer()
+                            Button(l.use) {
+                                if store.useSuperSplicers(head: head, body: body_) {
+                                    self.head = nil
+                                    self.body_ = nil
+                                } else {
+                                    failed = true
+                                }
+                                confirming = false
+                            }
+                            .buttonStyle(.pill(prominent: true))
+                            Button(l.cancel) { confirming = false }
+                                .buttonStyle(.borderless).controlSize(.small)
+                        }
+                    } else if affordable {
+                        HStack {
+                            Text(l.splicedEggHint).font(.caption2).foregroundStyle(.tertiary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Spacer()
+                            Button(l.useItem) { confirming = true }.buttonStyle(.pill())
+                        }
+                    } else {
+                        Text(l.shopMissing(TokenFormatter.compact(max(0, price - store.availableTokens))))
+                            .font(.caption2).foregroundStyle(.tertiary)
                     }
+                    ActionFailedNote(failed: $failed, text: l.actionFailed)
                 } else {
                     Text(l.superSplicersPick).font(.caption2).foregroundStyle(.tertiary)
                 }
@@ -86,6 +105,7 @@ struct SuperSplicersControls: View {
                         Button {
                             if which == .head { head = id } else { body_ = id }
                             picking = nil
+                            confirming = false
                             search = ""
                         } label: {
                             SpriteView(speciesID: id, size: Self.cell - 4, sameScale: true)

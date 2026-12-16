@@ -51,13 +51,15 @@ struct BagView: View {
         let costumeEggs = store.costumeEggStacks
         let wearerEggs = store.state.wearerEggs
         let specialEggs = eggs.count + costumeEggs.count + wearerEggs.count
-        if owned.isEmpty && specialEggs == 0 && chestFound == nil {
+        // The Super Splicers' eggs are in the Fusions tab, with the other fusion items.
+        let splicedEggs = store.state.splicedEggs
+        if owned.isEmpty && specialEggs == 0 && splicedEggs.isEmpty && chestFound == nil {
             emptyState
         } else {
             // The chest's banner stays on the dungeons' tab it was opened from, even when it held the last item there.
             let sections = Section.allCases.filter { s in
                 owned.contains { Section.of($0.kind) == s } || (s == .raising && specialEggs > 0)
-                    || (s == .dungeons && chestFound != nil)
+                    || (s == .dungeons && chestFound != nil) || (s == .fusions && !splicedEggs.isEmpty)
             }
             let current = sections.contains(nav.bagSection) ? nav.bagSection : sections[0]
             let items = owned.filter { Section.of($0.kind) == current }
@@ -67,6 +69,7 @@ struct BagView: View {
                     PillPicker(selection: Binding(get: { current }, set: { nav.bagSection = $0 }),
                                options: sections.map { s in
                                    let count = owned.filter { Section.of($0.kind) == s }.count + (s == .raising ? specialEggs : 0)
+                                       + (s == .fusions ? splicedEggs.count : 0)
                                    return (s, Self.showsCounts(tabs: sections.count) ? "\(title(s)) \(count)" : title(s))
                                })
                 }
@@ -99,6 +102,9 @@ struct BagView: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 8) {
                             if current == .dungeons, let found = chestFound { chestBanner(found) }
+                            if current == .fusions {
+                                ForEach(splicedEggs) { egg in SplicedEggCard(store: store, nav: nav, egg: egg) }
+                            }
                             let sorted: [(kind: ItemKind, count: Int)] = items.sorted {
                                 CompanionStore.bagOrdered($0.kind, $1.kind)
                             }

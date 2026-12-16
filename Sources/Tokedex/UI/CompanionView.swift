@@ -37,7 +37,7 @@ struct ItemIconView: View {
         case .furfrouTrims, .vivillonPatterns, .unownLetters: .tier(.rare)
         case .fossilEgg: .fossil
         // Every fusion egg is the fusion egg drawn.
-        case _ where kind.isFusionEgg: .fusion
+        case _ where kind.isFusionEgg: .fusion(.tier(kind.fusionEggTier))
         // #135's achievements: the egg they give, when they give one.
         case _ where kind.moreFormsSpecies != nil:
             kind.achievementRewards.contains { $0.kind == .rareEgg } ? .tier(.rare)

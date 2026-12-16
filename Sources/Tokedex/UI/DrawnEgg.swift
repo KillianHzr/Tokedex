@@ -62,8 +62,9 @@ enum EggKind: Hashable, Sendable {
     case dungeon(Int)
     /// The Secret Egg, every secret boss's (`SecretBosses`): one look for all, whatever it holds.
     case secret
-    /// A fusion egg (`FusionEggArt`).
-    case fusion
+    /// A fusion egg (`FusionEggArt`), its halves as its look says: a Fusion Egg of a rarity wears that rarity's egg on
+    /// its left half, the Super Splicers' egg two type eggs.
+    case fusion(FusionEggLook)
     /// A Costume Egg (`CostumeEgg`), by its month: drawn as its season's event egg (`costumeLook`).
     case costume(Int)
 
@@ -308,7 +309,7 @@ enum EggRenderer {
 extension CompanionStore {
     /// The egg being incubated: the Type: Null Egg's, or what it guarantees.
     var eggKind: EggKind {
-        if state.active == nil, state.eggIsFusion { return .fusion }
+        if state.active == nil, state.eggIsFusion { return .fusion(fusionEggLook) }
         if state.active == nil, state.eggFromTypeNullEgg { return .typeNull }
         if state.active == nil, state.eggFromBirthdayEgg { return .birthday }
         if state.active == nil, let event = state.eggEvent { return .event(event) }
@@ -317,6 +318,11 @@ extension CompanionStore {
         if state.active == nil, let egg = state.eggFromCostume { return .costume(egg.month) }
         if state.active == nil, let egg = state.eggFromWearer { return .dungeon(egg.speciesID) }
         return EggKind(tier: eggGuarantee, type: eggTypeGuarantee)
+    }
+
+    /// How the fusion egg incubating is drawn: the Super Splicers' egg its two types, a Fusion Egg its rarity's.
+    var fusionEggLook: FusionEggLook {
+        state.eggSpliced?.look ?? .tier(state.eggTier)
     }
 
     /// The egg being incubated, named as the Bag names it: a stone's egg is a Pokémon Egg, its type on its badge.
@@ -334,7 +340,13 @@ extension CompanionStore {
                 : state.eggFromDungeon.map { DungeonEggTitle.text($0.baseID, l: l, language: language, secret: $0.isSecret == true) }
                 ?? l.eggName(nil)
         case .costume(let month): l.costumeEggName(month)
-        case .fusion: l.fusionEggName
+        // Named as its Bag item: the Uncommon, Rare or Legendary Fusion Egg its look shows; a spliced one stays the plain
+        // name, which tells nothing of what it holds.
+        case .fusion:
+            state.eggSpliced == nil
+                ? ItemKind.allCases.first { $0.fusionEggTier != nil && $0.fusionEggTier == state.eggTier }.map(l.itemName)
+                    ?? l.fusionEggName
+                : l.fusionEggName
         }
     }
 }
