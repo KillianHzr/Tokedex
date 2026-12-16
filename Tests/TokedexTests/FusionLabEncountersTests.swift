@@ -96,7 +96,7 @@ final class FusionLabEncountersTests: XCTestCase {
                     XCTAssertEqual(egg?.isShiny, true)
                     XCTAssertEqual(egg?.baseID, head)
                     XCTAssertEqual(egg?.sourceSpeciesID, head)
-                    XCTAssertEqual(egg?.eggKind, .fusion)
+                    XCTAssertEqual(egg?.eggKind, egg?.fusion.map { .fusion(.types(head: $0.head, body: $0.body)) })
                     XCTAssertEqual(egg?.isLegendary, false)
                 } else {
                     missed += 1
@@ -157,7 +157,7 @@ final class FusionLabEncountersTests: XCTestCase {
         let kept = try XCTUnwrap(s.dungeonProgress.eggs.first { $0.id == egg.id })
         XCTAssertEqual(kept.fusion, egg.fusion)
         XCTAssertEqual(kept.isShiny, true)
-        XCTAssertEqual(kept.eggKind, .fusion)
+        XCTAssertEqual(kept.eggKind, kept.fusion.map { .fusion(.types(head: $0.head, body: $0.body)) })
         XCTAssertEqual(s.dungeonProgress.lastResult?.loot.eggs.first { $0.id == egg.id }, egg)
         XCTAssertEqual(s.state.fusionBossesCaught, 1, "only the boss's egg counts as a boss caught")
     }

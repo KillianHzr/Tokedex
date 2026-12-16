@@ -137,7 +137,7 @@ final class FusionLabEggTests: XCTestCase {
     func testTheEggIsNamedByItsFusionAndDrawnAsAFusionEgg() async throws {
         let key = FusionKey(head: 146, body: 150)
         let egg = DungeonEgg(id: "f", baseID: 146, form: nil, isShiny: false, sourceSpeciesID: 146, isSecret: nil, fusion: key)
-        XCTAssertEqual(egg.eggKind, .fusion)
+        XCTAssertEqual(egg.eggKind, .fusion(.types(head: 146, body: 150)), "the Super Splicers' egg of its two types")
         XCTAssertFalse(egg.isLegendary)
         let store = PokemonNameDisplayStore()
         for species in [146, 150] { _ = await store.load(PokemonNameResource(kind: .pokemonSpecies, name: String(species)), provider: SpeciesNames()) }
