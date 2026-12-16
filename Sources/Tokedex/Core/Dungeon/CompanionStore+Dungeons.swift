@@ -292,7 +292,77 @@ extension CompanionStore {
         if let form {
             guard wears(entry, form), state.dungeons.battleForms.contains(form.key) else { return false }
         }
-        changeDungeons { $0.battleFormChoice[entryID] = form?.form.rawValue }
+        changeDungeons {
+            $0.battleFormChoice[entryID] = form?.form.rawValue
+            if form != nil { $0.typeFormChoice[entryID] = nil }
+        }
+        persist()
+        return true
+    }
+
+    /// Whether the team screen offers this Pokémon a form to fight in: a battle form won, or a type form of its Pokédex.
+    func hasFormChoice(_ entry: DexEntry) -> Bool {
+        entry.fusion == nil && (!wonBattleForms(for: entry).isEmpty || !typeForms(for: entry).isEmpty)
+    }
+
+    /// Back to its usual form, whichever kind it wore.
+    @discardableResult
+    func setUsualForm(for entryID: String) -> Bool {
+        guard !isExploring(entryID) else { return false }
+        changeDungeons {
+            $0.battleFormChoice[entryID] = nil
+            $0.typeFormChoice[entryID] = nil
+        }
+        persist()
+        return true
+    }
+
+    // MARK: Type forms (Arceus's Plates, Silvally's Memories, Rotom's appliances...)
+
+    /// The forms a graduated Pokémon can fight in that change its type: the forms of its species in the Pokédex other than
+    /// its own, whose types differ (an Arceus's Plates, a Rotom's appliances), for a species whose forms the games change
+    /// outside a battle (`PokemonForm.switchableTypeSpecies`). Never a fusion, nor a Pokémon sent off.
+    func typeForms(for entry: DexEntry) -> [PokemonForm] {
+        let species = entry.finalID
+        guard entry.fusion == nil, !entry.isReleased, PokemonForm.switchableTypeSpecies.contains(species) else { return [] }
+        // Its own form is the one it hatched in, read from the Pokédex: a candidate may already be wearing another.
+        let own = PokemonForm.resolved(speciesID: species, form: state.dex.first { $0.id == entry.id }?.form ?? entry.form)
+        let ownTypes = PokemonTypeData.types(forSpeciesID: species, form: own)
+        let battleOnly = PokemonForm.battleOnlyTypeForms[species] ?? []
+        return collectedFormsSorted(speciesID: species).filter { form in
+            form != own && !battleOnly.contains(form) && SpeciesBattleTable.data(speciesID: species, form: form) != nil
+                && PokemonTypeData.types(forSpeciesID: species, form: form) != ownTypes
+        }
+    }
+
+    private func collectedFormsSorted(speciesID: Int) -> [PokemonForm] {
+        state.collectedForms(speciesID: speciesID).sorted {
+            PokemonForm.sortOrder($0, speciesID: speciesID) < PokemonForm.sortOrder($1, speciesID: speciesID)
+        }
+    }
+
+    /// The type form a graduated Pokémon fights in, chosen on the team screen; nil for its usual form, or one the
+    /// Pokédex no longer gives.
+    func typeFormChoice(for entry: DexEntry) -> PokemonForm? {
+        guard state.dungeons.typeFormChoice[entry.id] != nil else { return nil }
+        return typeFormChoice(for: entry, among: typeForms(for: entry))
+    }
+
+    /// `typeFormChoice(for:)` against the forms `typeForms(for:)` gave, read once for a view that needs both.
+    func typeFormChoice(for entry: DexEntry, among forms: [PokemonForm]) -> PokemonForm? {
+        state.dungeons.typeFormChoice[entry.id].map { PokemonForm($0) }.flatMap { forms.contains($0) ? $0 : nil }
+    }
+
+    /// Never used up: a Pokémon takes a form of its Pokédex that changes its type, or goes back to its usual one with
+    /// nil; not while it explores. It puts a battle form chosen aside.
+    @discardableResult
+    func setTypeForm(_ form: PokemonForm?, for entryID: String) -> Bool {
+        guard !isExploring(entryID), let entry = state.dex.first(where: { $0.id == entryID }) else { return false }
+        if let form, !typeForms(for: entry).contains(form) { return false }
+        changeDungeons {
+            $0.typeFormChoice[entryID] = form?.rawValue
+            if form != nil { $0.battleFormChoice[entryID] = nil }
+        }
         persist()
         return true
     }
@@ -315,13 +385,17 @@ extension CompanionStore {
         _ = state.dex.count
         _ = state.graduatedFusions.count
         _ = state.dungeons.battleFormChoice.count
+        _ = state.dungeons.typeFormChoice.count
         if let cached = dungeonCandidatesCache { return cached }
         let candidates = state.dex.filter { !$0.isReleased && SpeciesBattleTable.data(speciesID: $0.finalID, form: $0.form) != nil }
             .map { entry in
                 // In the battle form chosen for it: the team, its rules and its battles see its Mega.
-                guard let form = battleFormChoice(for: entry) else { return entry }
                 var shown = entry
-                shown.form = form.form
+                if let form = battleFormChoice(for: entry) {
+                    shown.form = form.form
+                } else if let form = typeFormChoice(for: entry) {
+                    shown.form = form
+                }
                 return shown
             }
             // The graduated fusions fight too (`GraduatedFusion.teamEntry`).
@@ -397,12 +471,13 @@ extension CompanionStore {
 
     /// What "Compose for me" runs off the main thread: the starting teams and the bench, as they would set off, a
     /// challenge's boss, and the Bag's berries and Revives the team would take along. Each Pokémon is weighed in its
-    /// usual form and in each battle form won for it, whatever form it was given (the owner, 2026-12-08).
-    func composeChoice(for id: DungeonID) -> DungeonTeamBuilder.ComposeChoice {
+    /// usual form and in each battle form won for it, whatever form it was given (the owner, 2026-12-08), and in each type
+    /// form of its Pokédex (`typeForms`, 2026-12-16) unless `typeForms` is false (Oak's advice, which sets battle forms only).
+    func composeChoice(for id: DungeonID, typeForms: Bool = true) -> DungeonTeamBuilder.ComposeChoice {
         let (size, rules) = teamRules(id)
         let dungeon = dungeonInfo(id)
         let boss = challengeBoss(id).map { ExpeditionBoss(speciesID: $0.speciesID, form: $0.form, isShiny: false) }
-        let start = DungeonTeamBuilder.searchStart(composeForms(id), dungeon: dungeon, size: size, rules: rules, boss: boss)
+        let start = DungeonTeamBuilder.searchStart(composeForms(id, typeForms: typeForms), dungeon: dungeon, size: size, rules: rules, boss: boss)
         let teams = start.teams.map { $0.map { ExpeditionMember(entryID: $0.candidate.entryID, spec: $0.spec) } }
         let bench = start.bench.map {
             DungeonTeamBuilder.ComposeChoice.Pick(candidate: $0.candidate,
@@ -412,14 +487,23 @@ extension CompanionStore {
                      rules: rules)
     }
 
-    private func composeForms(_ id: DungeonID) -> [(candidate: DungeonCandidate, spec: BattlerSpec)] {
+    func composeForms(_ id: DungeonID, typeForms withTypeForms: Bool = true) -> [(candidate: DungeonCandidate, spec: BattlerSpec)] {
         let targets = moveTargets(id)
         let usual = Dictionary(state.dex.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return dungeonCandidates.compactMap { usual[$0.id] }
-            .flatMap { entry in
-                [entry] + wonBattleForms(for: entry).map { form in
+        // A graduated fusion is not in the Pokédex's list: it joins as it is, in no other form.
+        return dungeonCandidates.compactMap { $0.fusion != nil ? $0 : usual[$0.id] }
+            .flatMap { entry -> [DexEntry] in
+                if entry.fusion != nil { return [entry] }
+                // Without the type forms (Oak's advice), the one chosen stays as the Pokémon's usual form.
+                var base = entry
+                if !withTypeForms, let chosen = typeFormChoice(for: entry) { base.form = chosen }
+                return [base] + wonBattleForms(for: entry).map { form in
                     var worn = entry
                     worn.form = form.form
+                    return worn
+                } + (withTypeForms ? typeForms(for: entry) : []).map { form in
+                    var worn = entry
+                    worn.form = form
                     return worn
                 }
             }
@@ -429,10 +513,18 @@ extension CompanionStore {
     /// The team "Compose for me" kept goes in the forms it was weighed in, the usual one included.
     func wearForms(of members: [ExpeditionMember]) {
         let worn = members.filter { !isExploring($0.entryID) }
+        // Read before the progress is changed: the Pokédex and the progress are one state.
+        let chosen = worn.map { member -> (id: String, battle: String?, type: String?) in
+            let battle = BattleForms.form(speciesID: member.spec.speciesID, form: member.spec.form)
+            let type = battle != nil ? nil : state.dex.first { $0.id == member.entryID }.flatMap { entry in
+                typeForms(for: entry).first { $0 == member.spec.form }
+            }
+            return (member.entryID, battle?.form.rawValue, type?.rawValue)
+        }
         changeDungeons { progress in
-            for member in worn {
-                progress.battleFormChoice[member.entryID] =
-                    BattleForms.form(speciesID: member.spec.speciesID, form: member.spec.form)?.form.rawValue
+            for member in chosen {
+                progress.battleFormChoice[member.id] = member.battle
+                progress.typeFormChoice[member.id] = member.type
             }
         }
         persist()

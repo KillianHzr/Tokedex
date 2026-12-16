@@ -275,7 +275,7 @@ struct DungeonTeamScreen: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    if entry.fusion == nil, !store.wonBattleForms(for: entry).isEmpty {
+                    if store.hasFormChoice(entry) {
                         BattleFormChooser(store: store, entry: entry)
                     }
                     LoopEditor(store: store, entry: entry, dungeon: dungeon, editingSlot: $editingSlot)
@@ -365,7 +365,7 @@ struct DungeonTeamScreen: View {
     /// The team, each member's battle form and loop: what the estimate depends on.
     private var estimateKey: [String] {
         team.map { id in
-            "\(id)|\(store.dungeonProgress.battleFormChoice[id] ?? "")|\((store.dungeonProgress.moveLoops[id] ?? []).joined(separator: ","))"
+            "\(id)|\(store.dungeonProgress.battleFormChoice[id] ?? "")|\(store.dungeonProgress.typeFormChoice[id] ?? "")|\((store.dungeonProgress.moveLoops[id] ?? []).joined(separator: ","))"
         } + [shownBoss?.key ?? ""]
     }
 
@@ -658,27 +658,37 @@ private struct CandidateRow: View {
         }.joined(separator: " · ")
     }
 
-    /// The battle form it fights in, chosen from the list (the owner, 2026-11-10): a Pokémon that is not shiny joins
-    /// the Hall of Origin as its Mega or its Gigantamax. Only for a species with a form won.
+    /// The form it fights in, chosen from the list (the owner, 2026-11-10): a Pokémon that is not shiny joins the Hall of
+    /// Origin as its Mega or its Gigantamax; an Arceus fights in its Plates' types (2026-12-16). Only for a species with
+    /// a battle form won or a type form in the Pokédex.
     @ViewBuilder
     private func formMenu(_ l: L) -> some View {
-        let forms = store.wonBattleForms(for: entry)
-        if !forms.isEmpty {
-            let current = store.battleFormChoice(for: entry)
+        // Each read scans the Pokédex: once per row and render.
+        let forms = entry.fusion == nil ? store.wonBattleForms(for: entry) : [], typeForms = store.typeForms(for: entry)
+        if !forms.isEmpty || !typeForms.isEmpty {
+            let current = store.battleFormChoice(for: entry), currentType = store.typeFormChoice(for: entry, among: typeForms)
             Menu {
-                Button { store.setBattleForm(nil, for: entry.id) } label: { Self.menuLine(l.battleFormUsual, on: current == nil) }
+                Button { store.setUsualForm(for: entry.id) } label: {
+                    Self.menuLine(l.battleFormUsual, on: current == nil && currentType == nil)
+                }
                 ForEach(forms, id: \.key) { form in
                     Button { store.setBattleForm(form, for: entry.id) } label: {
                         Self.menuLine(Self.formName(form, store), on: current == form)
                     }
                 }
+                ForEach(typeForms, id: \.rawValue) { form in
+                    Button { store.setTypeForm(form, for: entry.id) } label: {
+                        Self.menuLine(BattleFormChooser.typeFormName(form, of: entry, store), on: currentType == form && current == nil)
+                    }
+                }
             } label: {
-                Text(current.map { Self.formName($0, store) } ?? l.battleFormUsual).lineLimit(1)
+                Text(current.map { Self.formName($0, store) } ?? currentType.map { BattleFormChooser.typeFormName($0, of: entry, store) }
+                     ?? l.battleFormUsual).lineLimit(1)
             }
             .menuStyle(.button)
             .controlSize(.mini)
             .font(.caption2.weight(.semibold))
-            .tint(current == nil ? nil : Design.actionColor)
+            .tint(current == nil && currentType == nil ? nil : Design.actionColor)
             .fixedSize()
             .disabled(store.isExploring(entry.id))
             .hoverTip(l.battleFormPickTitle)
@@ -758,8 +768,11 @@ struct LoopEditor: View {
             FusionDetailView.learnableMoves(head: store.pokemonDetails(speciesID: key.head, form: key.headForm),
                                             body: store.pokemonDetails(speciesID: key.body, form: key.bodyForm)).map(\.name)
         } ?? store.pokemonDetails(speciesID: entry.finalID, form: entry.form)?.moves.map(\.name) ?? []
+        // A move of another of its type forms' pools is not offered (Heat Rotom's Overheat as a Wash one), unless this form
+        // learns it.
+        let foreign = DungeonTeamBuilder.foreignFormMoves(speciesID: entry.finalID, form: entry.form).subtracting(learnable)
         let options = Array(Set((data?.pool ?? []) + learnable + loop)).compactMap(MoveTable.move)
-            .filter { !loop.contains($0.slug) && !$0.isZOrMax }
+            .filter { !loop.contains($0.slug) && !$0.isZOrMax && !foreign.contains($0.slug) }
             .sorted { ($0.isDamaging ? $0.power : -1, $1.slug) > ($1.isDamaging ? $1.power : -1, $0.slug) }
         let unlocked = store.dungeonProgress.unlockedMoves
         return ScrollView {
@@ -852,7 +865,8 @@ struct BattleReplayScreen: View {
     }
 }
 
-/// The form a team member fights in: its usual one or a battle form its species won, never used up (2026-11-02).
+/// The form a team member fights in: its usual one, a battle form its species won or a form of its Pokédex that changes its
+/// type, never used up (2026-11-02).
 @MainActor
 struct BattleFormChooser: View {
     let store: CompanionStore
@@ -861,23 +875,36 @@ struct BattleFormChooser: View {
     var body: some View {
         let l = store.l
         let chosen = store.battleFormChoice(for: entry)
+        let typeForms = store.typeForms(for: entry)
+        let chosenType = store.typeFormChoice(for: entry, among: typeForms)
         VStack(alignment: .leading, spacing: 4) {
             Text(l.battleFormPickTitle).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
             // On one line when they fit, else one under the other: "Mega (Curly Form)" thrice does not.
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 6) { options(chosen, l) }
-                VStack(alignment: .leading, spacing: 3) { options(chosen, l) }
+                HStack(spacing: 6) { options(chosen, typeForms, chosenType, l) }
+                VStack(alignment: .leading, spacing: 3) { options(chosen, typeForms, chosenType, l) }
             }
         }
     }
 
+    /// A type form's name, as the Pokédex shows it (Fire Plate's Arceus, Wash Rotom).
+    static func typeFormName(_ form: PokemonForm, of entry: DexEntry, _ store: CompanionStore) -> String {
+        PokemonForm.label(speciesID: entry.finalID, form: form, language: store.language) ?? form.rawValue.capitalized
+    }
+
     @ViewBuilder
-    private func options(_ chosen: BattleForm?, _ l: L) -> some View {
-        option(l.battleFormUsual, selected: chosen == nil) { store.setBattleForm(nil, for: entry.id) }
+    private func options(_ chosen: BattleForm?, _ typeForms: [PokemonForm], _ chosenType: PokemonForm?, _ l: L) -> some View {
+        option(l.battleFormUsual, selected: chosen == nil && chosenType == nil) { store.setUsualForm(for: entry.id) }
         ForEach(store.wonBattleForms(for: entry), id: \.key) { form in
             // Its own form named when the species has several (Tatsugiri, Urshifu, Toxtricity).
             option(PokemonForm.label(speciesID: form.speciesID, form: form.form, language: store.language) ?? l.battleFormLabel(form),
                    selected: chosen == form) { store.setBattleForm(form, for: entry.id) }
+        }
+        // A form that changes its type: the Plates of an Arceus, the appliances of a Rotom.
+        ForEach(typeForms, id: \.rawValue) { form in
+            option(Self.typeFormName(form, of: entry, store), selected: chosen == nil && chosenType == form) {
+                store.setTypeForm(form, for: entry.id)
+            }
         }
     }
 
