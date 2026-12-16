@@ -10,7 +10,7 @@ extension L {
         case .aqua: t("아쿠아단", "Team Aqua", "アクア団", "Equipo Aqua", "Team Aqua", "Equipe Aqua", "Team Aqua", "Команда Аква")
         case .galactic: t("갤럭시단", "Team Galactic", "ギンガ団", "Equipo Galaxia", "Team Galaxie", "Equipe Galáctica",
                           "Team Galaktik", "Команда Галактика")
-        case .rocket, .rocketJohto:
+        case .rocket:
             t("로켓단", "Team Rocket", "ロケット団", "Team Rocket", "Team Rocket", "Equipe Rocket", "Team Rocket", "Команда R")
         case .plasma: t("플라스마단", "Team Plasma", "プラズマ団", "Equipo Plasma", "Team Plasma", "Equipe Plasma", "Team Plasma",
                         "Команда Плазма")
@@ -30,7 +30,6 @@ extension L {
         case .aqua: t("아강", "Archie", "アオギリ", "Aquiles", "Arthur", "Archie", "Adrian", "Арчи")
         case .galactic: t("태홍", "Cyrus", "アカギ", "Helio", "Hélio", "Cyrus", "Zyrus", "Сайрус")
         case .rocket: t("비주기", "Giovanni", "サカキ", "Giovanni", "Giovanni", "Giovanni", "Giovanni", "Джованни")
-        case .rocketJohto: t("아테나", "Ariana", "アテナ", "Atenea", "Ariane", "Ariana", "Athena", "Ariana")
         case .plasma: t("게치스", "Ghetsis", "ゲーチス", "Ghechis", "Ghetis", "Ghetsis", "G-Cis", "Гетсис")
         case .flare: t("플라드리", "Lysandre", "フラダリ", "Lysson", "Lysandre", "Lysandre", "Flordelis", "Лисандр")
         case .aether: t("루자미네", "Lusamine", "ルザミーネ", "Samina", "Elsa-Mina", "Samina", "Samantha", "Лузамин")
@@ -139,9 +138,6 @@ extension L {
                           "Team Galactic HQ", "Team Galaktik-Hauptquartier", "Team Galactic HQ")
         case .rocket: t("로켓단아지트", "Team Rocket Hideout", "ロケットだんアジト", "Guarida Rocket", "Repaire Rocket",
                         "Team Rocket Hideout", "Rocket-Versteck", "Team Rocket Hideout")
-        // The games name both Rocket hideouts alike in these three languages: the town tells them apart.
-        case .rocketJohto: t("로켓단아지트 (황토마을)", "Team Rocket HQ", "ロケットだんアジト（チョウジタウン）", "Escondite Team Rocket",
-                             "Repaire Rocket d'Acajou", "Team Rocket HQ", "Rocket-Versteck (Mahagonia)", "Team Rocket HQ")
         case .plasma: t("N의 성", "N's Castle", "Nのしろ", "Palacio de N", "Palais de N", "Castelo do N", "Schloss von N", "N's Castle")
         case .flare: t("플라드리 래버러토리", "Lysandre Labs", "フラダリラボ", "Laboratorios Lysson", "Labos Lysandre",
                        "Laboratórios Lysandre", "Labor von Flordelis", "Lysandre Labs")

@@ -6,7 +6,7 @@ import Foundation
 enum VillainTeam: String, Codable, Sendable, CaseIterable {
     /// One team for each organization of the games (Q87): the five first stay as saved, Team Rocket of Johto is the one
     /// under its Admins, Team Star keeps one hideout for its five bases.
-    case skull, magma, aqua, galactic, rocket, rocketJohto, plasma, flare, aether, macroCosmos, star
+    case skull, magma, aqua, galactic, rocket, plasma, flare, aether, macroCosmos, star
 
     /// Q94: the tier by threat, Team Rocket of Kanto alone at the top.
     var tier: DungeonTier {
@@ -15,7 +15,7 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .magma: .t2
         case .aqua: VillainRoster.current == .eleven ? .t2 : .t3
         case .aether, .macroCosmos: .t3
-        case .galactic, .plasma, .rocketJohto, .flare: .t4
+        case .galactic, .plasma, .flare: .t4
         case .rocket: .t5
         }
     }
@@ -38,7 +38,6 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aqua: [.water, .dark]
         case .galactic: [.poison, .steel]
         case .rocket: [.poison, .normal]
-        case .rocketJohto: [.poison, .dark]
         case .plasma: [.dark, .ghost]
         case .flare: [.fire, .dark]
         case .aether: [.fairy, .psychic]
@@ -55,7 +54,6 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aqua: [262, 319, 342, 73, 42, 279]
         case .galactic: [435, 454, 432, 437, 42, 426]
         case .rocket: [20, 24, 42, 89, 110, 97]
-        case .rocketJohto: [19, 41, 109, 42, 23, 88]
         case .plasma: [505, 510, 551, 568, 504, 559]
         case .flare: [42, 510, 559, 453, 262, 317]
         case .aether: [233, 210, 466, 508, 97, 80]
@@ -73,7 +71,6 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aqua: VillainRoster.current == .eleven ? [319, 169, 382] : [319, 342, 73]
         case .galactic: VillainRoster.current == .eleven ? [461, 430, 483] : [461, 430, 130]
         case .rocket: VillainRoster.current == .eleven ? [53, 34, 150] : [150, 53, 34]
-        case .rocketJohto: [45, 24, 198]
         case .plasma: [635, 625, 646]
         case .flare: [130, 668, 717]
         case .aether: [350, 36, 793]
@@ -89,7 +86,6 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aqua: .aquaHideout
         case .galactic: .galacticHideout
         case .rocket: .rocketHideout
-        case .rocketJohto: .rocketJohtoHideout
         case .plasma: .plasmaHideout
         case .flare: .flareHideout
         case .aether: .aetherHideout
@@ -126,7 +122,6 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aqua: (0.16, 0.45, 0.90)
         case .galactic: (0.38, 0.58, 0.72)
         case .rocket: (0.86, 0.16, 0.20)
-        case .rocketJohto: (0.70, 0.18, 0.34)
         case .plasma: (0.45, 0.32, 0.68)
         case .flare: (0.92, 0.26, 0.38)
         case .aether: (0.70, 0.60, 0.88)
@@ -150,8 +145,6 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
             "villain-magma-leader": base + "6/65/latest/20210426062636/Magno_Masters.png",
             "villain-galactic-leader": base + "a/ad/latest/20200929193057/Helio_Masters.png",
             "villain-skull-leader": base + "3/3b/latest/20200323132750/Guzm%C3%A1n_Masters.png",
-            "villain-rocketJohto-grunt": rocketGrunt,
-            "villain-rocketJohto-leader": base + "b/b5/latest/20220427064243/Atenea_Masters.png",
             "villain-plasma-grunt": base + "9/94/latest/20221027063526/Recluta_del_Equipo_Plasma_masculino_Masters.png",
             "villain-plasma-leader": base + "c/c7/latest/20210426062450/Ghechis_Masters.png",
             "villain-flare-grunt": base + "c/c0/latest/20221226063717/Recluta_del_Team_Flare_%28hombre%29_Masters.png",

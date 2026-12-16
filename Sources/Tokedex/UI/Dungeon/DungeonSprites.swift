@@ -367,7 +367,6 @@ enum DungeonSprites {
         case .aqua: aquaHideout
         case .galactic: galacticHideout
         case .rocket: rocketHideout
-        case .rocketJohto: rocketJohtoHideout
         case .plasma: plasmaHideout
         case .flare: flareHideout
         case .aether: aetherHideout
@@ -517,30 +516,6 @@ enum DungeonSprites {
         canvas.polygon([(lx, ly), (lx + cos(a - 0.12) * 22, ly + sin(a - 0.12) * 22), (lx + cos(a + 0.12) * 22, ly + sin(a + 0.12) * 22)],
                        rgb(0xFFF4C0).mixed(with: .white, 0.3), shade: false)
         canvas.ball(lx, ly, 1.4, rgb(0xFFF4C0), gloss: 0.8)
-    }
-
-    /// Team Rocket's Mahogany hideout: a small souvenir shop, a red R on its sign, a hatch in the ground beside it with a
-    /// red light blinking, the lake's water behind.
-    static func rocketJohtoHideout(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 40
-        s.ground({ x, z in x <= 1 ? 1 : 2 }, top: { x, z, y in
-            y == 0 ? water(x, z, phase, rgb(0x2E6A9A)) : rgb(0x6E8A4A).mixed(with: rgb(0x5A7440), h(x, z, 141))
-        }, side: rgb(0x3E4E2E))
-        for x in 3...5 { for z in 3...5 { for y in 2...3 {
-            s.add(x, y, z, rgb(0xB89A6A).mixed(with: rgb(0x9A7E52), h(x + y, z, 142)),
-                  left: y == 2 && z == 5 && x == 4 ? rgb(0x4A2E1A) : nil)
-        } } }
-        s.box(3...5, 4...4, 3...5, rgb(0xA83A36))
-        s.add(2, 2, 6, rgb(0x2A2A32), left: sin(phase * 4) > 0 ? rgb(0xFF3A2A) : rgb(0x7A1A1A))
-        s.draw(&canvas)
-        let (rx, ry) = s.point(4, 4.5, 5.6)
-        let red = rgb(0xE8262E)
-        canvas.line(rx - 1.4, ry - 2.5, rx - 1.4, ry + 2.5, width: 1.1, red)
-        canvas.path([(rx - 1.4, ry - 2.5), (rx + 1, ry - 2.2), (rx + 1.4, ry - 0.8), (rx + 0.8, ry), (rx - 1.4, ry)], width: 1.1, red)
-        canvas.line(rx, ry, rx + 1.6, ry + 2.5, width: 1.1, red)
-        canvas.outline(rgb(0x1A140E))
     }
 
     /// Team Plasma's N's Castle: a grey stone keep with two towers, a blue spire, banners hanging, a pale mist over the

@@ -184,7 +184,7 @@ struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
     /// keeps what it stole; they count for no tier, medal nor list.
     static let skullHideout = legacyCase("skullHideout"), magmaHideout = legacyCase("magmaHideout"),
                aquaHideout = legacyCase("aquaHideout"), galacticHideout = legacyCase("galacticHideout"),
-               rocketHideout = legacyCase("rocketHideout"), rocketJohtoHideout = legacyCase("rocketJohtoHideout"),
+               rocketHideout = legacyCase("rocketHideout"),
                plasmaHideout = legacyCase("plasmaHideout"), flareHideout = legacyCase("flareHideout"),
                aetherHideout = legacyCase("aetherHideout"), macroCosmosHideout = legacyCase("macroCosmosHideout"),
                starHideout = legacyCase("starHideout")
@@ -196,7 +196,7 @@ struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
                                          .dragonsDen, .powerPlant, .seafoamIslands, .ceruleanCave, .mtCoronet,
                                          .ruinsOfAlph, .hallOfOrigin]
     static let sharedIDs: [DungeonID] = [.daily, .weekly, .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout,
-                                         .rocketHideout, .rocketJohtoHideout, .plasmaHideout, .flareHideout, .aetherHideout,
+                                         .rocketHideout, .plasmaHideout, .flareHideout, .aetherHideout,
                                          .macroCosmosHideout, .starHideout, .cinnabarLab]
 
     /// Every dungeon of every catalog: the Legacy Dungeons, the shared ones, then the new places and Fusion Dungeons.
@@ -225,7 +225,6 @@ struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
         case .aquaHideout: .aqua
         case .galacticHideout: .galactic
         case .rocketHideout: .rocket
-        case .rocketJohtoHideout: .rocketJohto
         case .plasmaHideout: .plasma
         case .flareHideout: .flare
         case .aetherHideout: .aether

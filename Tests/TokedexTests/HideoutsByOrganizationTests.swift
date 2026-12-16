@@ -48,11 +48,11 @@ final class HideoutsByOrganizationTests: XCTestCase {
 
     // MARK: Teams, identifiers, tiers
 
-    func testTheFiveTeamsAndTheirHideoutsKeepTheirStoredValuesAndSixJoin() throws {
+    func testTheFiveTeamsAndTheirHideoutsKeepTheirStoredValuesAndFiveJoin() throws {
         XCTAssertEqual(VillainTeam.allCases.map(\.rawValue),
-                       ["skull", "magma", "aqua", "galactic", "rocket", "rocketJohto", "plasma", "flare", "aether", "macroCosmos", "star"])
+                       ["skull", "magma", "aqua", "galactic", "rocket", "plasma", "flare", "aether", "macroCosmos", "star"])
         XCTAssertEqual(VillainTeam.allCases.map { $0.hideoutID.rawValue },
-                       ["skullHideout", "magmaHideout", "aquaHideout", "galacticHideout", "rocketHideout", "rocketJohtoHideout",
+                       ["skullHideout", "magmaHideout", "aquaHideout", "galacticHideout", "rocketHideout",
                         "plasmaHideout", "flareHideout", "aetherHideout", "macroCosmosHideout", "starHideout"])
         for team in VillainTeam.allCases {
             XCTAssertEqual(DungeonID(rawValue: team.hideoutID.rawValue), team.hideoutID)
@@ -65,7 +65,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
     func testTheTiersFollowTheThreat() {
         let expected: [DungeonTier: Set<VillainTeam>] = [
             .t1: [.skull, .star], .t2: [.magma, .aqua], .t3: [.aether, .macroCosmos],
-            .t4: [.galactic, .plasma, .rocketJohto, .flare], .t5: [.rocket],
+            .t4: [.galactic, .plasma, .flare], .t5: [.rocket],
         ]
         for tier in DungeonTier.allCases { XCTAssertEqual(Set(VillainTeam.teams(for: tier)), expected[tier], "\(tier)") }
         for team in VillainTeam.allCases { XCTAssertEqual(DungeonCatalog.dungeon(team.hideoutID).tier, team.tier, "\(team)") }
@@ -109,7 +109,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
 
     func testTheHideoutCardShowsTheLeadersLegendaryElseTheirAce() {
         let bosses: [VillainTeam: Int] = [
-            .skull: 768, .magma: 383, .aqua: 382, .galactic: 483, .rocket: 150, .rocketJohto: 45, .plasma: 646, .flare: 717,
+            .skull: 768, .magma: 383, .aqua: 382, .galactic: 483, .rocket: 150, .plasma: 646, .flare: 717,
             .aether: 793, .macroCosmos: 890, .star: 700,
         ]
         for team in VillainTeam.allCases {
@@ -138,7 +138,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
     func testTheirPokemonComeFromTheGames() throws {
         let leaders: [VillainTeam: [Int]] = [
             .skull: [768, 168, 127], .magma: [323, 169, 383], .aqua: [319, 169, 382], .galactic: [461, 430, 483],
-            .rocket: [53, 34, 150], .rocketJohto: [45, 24, 198], .plasma: [635, 625, 646], .flare: [130, 668, 717],
+            .rocket: [53, 34, 150], .plasma: [635, 625, 646], .flare: [130, 668, 717],
             .aether: [350, 36, 793], .macroCosmos: [879, 601, 890], .star: [700, 197, 134],
         ]
         for team in VillainTeam.allCases {
@@ -169,17 +169,6 @@ final class HideoutsByOrganizationTests: XCTestCase {
         XCTAssertEqual(armored, 200, accuracy: 80, "one chest in a hundred at the Kanto hideout")
     }
 
-    func testTheKantoRocketIsTheOnlyOneNeverCaught() throws {
-        let clock = Clock(Date(timeIntervalSince1970: 1_800_000_000))
-        let s = try store(at: fileURL(), dex: [150, 384, 248, 445, 149, 376].map(graduated), clock: clock) {
-            $0.dungeons.stashes = [VillainStash(team: .rocketJohto, items: ["masterBall": 1])]
-            $0.dungeons.ambushes = [VillainAmbush(id: "x", team: .rocketJohto, item: "masterBall", count: 1, at: clock.date, seed: 7,
-                                                  grunts: [19, 41, 109])]
-        }
-        XCTAssertEqual(s.defendAgainstAmbush("x") != nil, true)
-        XCTAssertNotNil(s.villainAmbushes.first?.battle, "Team Rocket of Johto is fought")
-    }
-
     // MARK: Q98, portraits
 
     func testEveryTeamHasItsPortraits() {
@@ -187,7 +176,6 @@ final class HideoutsByOrganizationTests: XCTestCase {
             XCTAssertNotNil(VillainTeam.portraitURLs[team.leaderPortrait], "\(team)")
             for seed in UInt64(0)..<12 { XCTAssertNotNil(VillainTeam.portraitURLs[team.gruntPortrait(seed: seed)], "\(team) \(seed)") }
         }
-        XCTAssertTrue(VillainTeam.portraitURLs["villain-rocketJohto-leader"]?.hasSuffix("/Atenea_Masters.png") == true, "Ariana, not Lisia")
         XCTAssertTrue(VillainTeam.portraitURLs["villain-macroCosmos-grunt"]?.hasSuffix("/Olivia_Masters.png") == true, "Liv")
         XCTAssertTrue(VillainTeam.portraitURLs["villain-star-leader"]?.hasSuffix("/Noa_Masters.png") == true, "Penny")
     }
@@ -223,8 +211,6 @@ final class HideoutsByOrganizationTests: XCTestCase {
                         "Team Galactic HQ", "Team Galaktik-Hauptquartier", "Team Galactic HQ"),
             .rocket: ("로켓단아지트", "Team Rocket Hideout", "ロケットだんアジト", "Guarida Rocket", "Repaire Rocket", "Team Rocket Hideout",
                       "Rocket-Versteck", "Team Rocket Hideout"),
-            .rocketJohto: ("로켓단아지트 (황토마을)", "Team Rocket HQ", "ロケットだんアジト（チョウジタウン）", "Escondite Team Rocket",
-                           "Repaire Rocket d'Acajou", "Team Rocket HQ", "Rocket-Versteck (Mahagonia)", "Team Rocket HQ"),
             .plasma: ("N의 성", "N's Castle", "Nのしろ", "Palacio de N", "Palais de N", "Castelo do N", "Schloss von N", "N's Castle"),
             .flare: ("플라드리 래버러토리", "Lysandre Labs", "フラダリラボ", "Laboratorios Lysson", "Labos Lysandre", "Laboratórios Lysandre",
                      "Labor von Flordelis", "Lysandre Labs"),
@@ -244,12 +230,13 @@ final class HideoutsByOrganizationTests: XCTestCase {
         }
     }
 
-    func testTheWhatsNewOfTheOpeningAnnouncesTheElevenHideouts() throws {
+    func testTheWhatsNewOfTheOpeningAnnouncesTheTenHideouts() throws {
         let day = try XCTUnwrap(Changelog.days.first { $0.date == "2027-01-01" })
         let entry = try XCTUnwrap(day.entries.first { $0.id == "2027-01-01-villain-hideouts" })
         let texts = AppLanguage.allCases.map { entry.text(L($0)) }
         XCTAssertEqual(Set(texts).count, AppLanguage.allCases.count)
-        XCTAssertTrue(entry.text(L(.fr)).hasPrefix("Les Teams de méchants passent de cinq à onze"))
+        XCTAssertTrue(entry.text(L(.fr)).hasPrefix("Les Teams de méchants passent de cinq à dix"))
+        for text in texts { XCTAssertFalse(["Johto", "Джото", "ジョウト", "성도", "Kanto", "Канто", "カントー", "관동"].contains { text.contains($0) }, text) }
         XCTAssertTrue(entry.text(L(.fr)).contains("revient dans ton Sac"))
         XCTAssertTrue(entry.text(L(.fr)).hasSuffix("Les objets de fusion peuvent maintenant être volés eux aussi."))
     }
@@ -263,7 +250,6 @@ final class HideoutsByOrganizationTests: XCTestCase {
 
     func testTeamsAndLeadersAreNamedInEveryLanguage() {
         let teams: [VillainTeam: Words] = [
-            .rocketJohto: ("로켓단", "Team Rocket", "ロケット団", "Team Rocket", "Team Rocket", "Equipe Rocket", "Team Rocket", "Команда R"),
             .plasma: ("플라스마단", "Team Plasma", "プラズマ団", "Equipo Plasma", "Team Plasma", "Equipe Plasma", "Team Plasma", "Команда Плазма"),
             .flare: ("플레어단", "Team Flare", "フレア団", "Team Flare", "Team Flare", "Equipe Flare", "Team Flare", "Команда Пламя"),
             .aether: ("에테르재단", "Aether Foundation", "エーテル財団", "Fundación Æther", "Fondation Æther", "Fundação Aether",
@@ -273,7 +259,6 @@ final class HideoutsByOrganizationTests: XCTestCase {
             .star: ("스타단", "Team Star", "スター団", "Team Star", "Team Star", "Equipe Star", "Team Star", "Team Star"),
         ]
         let leaders: [VillainTeam: Words] = [
-            .rocketJohto: ("아테나", "Ariana", "アテナ", "Atenea", "Ariane", "Ariana", "Athena", "Ariana"),
             .plasma: ("게치스", "Ghetsis", "ゲーチス", "Ghechis", "Ghetis", "Ghetsis", "G-Cis", "Гетсис"),
             .flare: ("플라드리", "Lysandre", "フラダリ", "Lysson", "Lysandre", "Lysandre", "Flordelis", "Лисандр"),
             .aether: ("루자미네", "Lusamine", "ルザミーネ", "Samina", "Elsa-Mina", "Samina", "Samantha", "Лузамин"),
@@ -301,7 +286,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
             }
         }
         XCTAssertEqual(L(.fr).villainAmbushTitle(.aether), "Vol : Fondation Æther !")
-        XCTAssertEqual(L(.fr).villainWaitsAtTheEnd(.rocketJohto), "Ariane t'attend au bout avec trois Pokémon.")
+        XCTAssertEqual(L(.fr).villainWaitsAtTheEnd(.plasma), "Ghetis t'attend au bout avec trois Pokémon.")
         XCTAssertEqual(L(.en).villainWaitsAtTheEnd(.star), "Cassiopeia waits at the end with three Pokémon.")
     }
 
@@ -316,7 +301,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
             XCTAssertFalse(seen.contains(data), "\(team) drawn as another")
             seen.append(data)
         }
-        XCTAssertEqual(seen.count, 11)
+        XCTAssertEqual(seen.count, 10)
     }
 
     // MARK: Saves

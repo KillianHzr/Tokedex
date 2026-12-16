@@ -13,7 +13,7 @@ final class HideoutsOpeningTests: XCTestCase {
     private let fusionItems: [ItemKind] = [.fusionCandy, .fusionEgg, .uncommonFusionEgg, .dnaReverser, .rareFusionEgg,
                                            .legendaryFusionEgg, .superSplicers]
     private let original: [VillainTeam] = [.skull, .magma, .aqua, .galactic, .rocket]
-    private let added: [VillainTeam] = [.rocketJohto, .plasma, .flare, .aether, .macroCosmos, .star]
+    private let added: [VillainTeam] = [.plasma, .flare, .aether, .macroCosmos, .star]
 
     private func graduated(_ id: Int) -> DexEntry {
         var entry = DexEntry(baseID: SpeciesInfo.baseID(of: id), finalID: id, chainOrder: [id], rarity: .common,
@@ -73,7 +73,7 @@ final class HideoutsOpeningTests: XCTestCase {
         clock.date = at(opening)
         tick(s)
         XCTAssertEqual(VillainRoster.current, .eleven)
-        XCTAssertEqual(Set(VillainTeam.teams(for: .t4)), [.galactic, .plasma, .rocketJohto, .flare])
+        XCTAssertEqual(Set(VillainTeam.teams(for: .t4)), [.galactic, .plasma, .flare])
     }
 
     // MARK: Before the opening, the five of 7fbf2c7
