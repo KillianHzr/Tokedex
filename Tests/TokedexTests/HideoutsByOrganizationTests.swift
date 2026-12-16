@@ -109,8 +109,8 @@ final class HideoutsByOrganizationTests: XCTestCase {
 
     func testTheHideoutCardShowsTheLeadersLegendaryElseTheirAce() {
         let bosses: [VillainTeam: Int] = [
-            .skull: 768, .magma: 383, .aqua: 382, .galactic: 483, .rocket: 150, .plasma: 646, .flare: 717,
-            .aether: 793, .macroCosmos: 890, .star: 700,
+            .skull: 768, .magma: 383, .aqua: 382, .galactic: 483, .rocket: 150, .plasma: 644, .flare: 717,
+            .aether: 350, .macroCosmos: 879, .star: 700,
         ]
         for team in VillainTeam.allCases {
             XCTAssertEqual(DungeonCatalog.dungeon(team.hideoutID).bosses, [bosses[team]!], "\(team)")
@@ -138,8 +138,8 @@ final class HideoutsByOrganizationTests: XCTestCase {
     func testTheirPokemonComeFromTheGames() throws {
         let leaders: [VillainTeam: [Int]] = [
             .skull: [768, 168, 127], .magma: [323, 169, 383], .aqua: [319, 169, 382], .galactic: [461, 430, 483],
-            .rocket: [53, 34, 150], .plasma: [635, 625, 646], .flare: [130, 668, 717],
-            .aether: [350, 36, 793], .macroCosmos: [879, 601, 890], .star: [700, 197, 134],
+            .rocket: [53, 34, 150], .plasma: [635, 625, 644], .flare: [130, 668, 717],
+            .aether: [350, 36, 429], .macroCosmos: [879, 589, 601], .star: [700, 197, 134],
         ]
         for team in VillainTeam.allCases {
             XCTAssertEqual(team.leaderTeam, leaders[team], "\(team)")

@@ -71,10 +71,10 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aqua: VillainRoster.current == .eleven ? [319, 169, 382] : [319, 342, 73]
         case .galactic: VillainRoster.current == .eleven ? [461, 430, 483] : [461, 430, 130]
         case .rocket: VillainRoster.current == .eleven ? [53, 34, 150] : [150, 53, 34]
-        case .plasma: [635, 625, 646]
+        case .plasma: [635, 625, 644]
         case .flare: [130, 668, 717]
-        case .aether: [350, 36, 793]
-        case .macroCosmos: [879, 601, 890]
+        case .aether: [350, 36, 429]
+        case .macroCosmos: [879, 589, 601]
         case .star: [700, 197, 134]
         }
     }
