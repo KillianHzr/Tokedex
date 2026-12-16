@@ -607,7 +607,7 @@ struct ExpeditionResultCard: View {
         let reached = r.log.contains { if case .bossReached(let species, _, _, _) = $0.kind { species == r.boss.speciesID } else { false } }
         let missed = ExpeditionResultGuide.missedCapture(r)
         // A hideout's leader in its own look (Giovanni's armored Mewtwo), as the prize above shows it.
-        let leaderForm = r.villain.flatMap { team in team.leaderTeam.first == r.boss.speciesID ? team.leaderForms[0] : nil }
+        let leaderForm = r.villain.flatMap { team in team.leaderTeam[team.bossIndex] == r.boss.speciesID ? team.leaderForms[team.bossIndex] : nil }
         // Not reached: a boss's icon, never its face (the owner, 2026-11-16).
         let look = ExpeditionFloorCards.bossLook(dungeon: r.dungeon, reachedHere: reached)
         var boss = r.boss

@@ -452,8 +452,8 @@ final class VillainTests: XCTestCase {
     func testTheLeaderComesWithThree() throws {
         var random = BattleRandom(seed: 3)
         let giovanni = VillainRules.leaderSpecs(.rocket, tier: .t5, random: &random)
-        XCTAssertEqual(giovanni.map(\.speciesID), [150, 53, 34], "Mewtwo, Persian and Nidoking (the owner)")
-        XCTAssertEqual(giovanni.first?.form, ArmoredMewtwo.form, "Team Rocket's armored Mewtwo")
+        XCTAssertEqual(giovanni.map(\.speciesID), [53, 34, 150], "Persian, Nidoking and Mewtwo last (Q111)")
+        XCTAssertEqual(giovanni.last?.form, ArmoredMewtwo.form, "Team Rocket's armored Mewtwo")
         let plain = try XCTUnwrap(BattlerSpec.make(id: "m", speciesID: 150, level: 100))
         let armored = try XCTUnwrap(BattlerSpec.make(id: "m", speciesID: 150, form: ArmoredMewtwo.form, level: 100))
         XCTAssertEqual(armored.stats, plain.stats, "Mewtwo's own battle data")

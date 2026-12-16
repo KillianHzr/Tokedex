@@ -532,9 +532,9 @@ extension CompanionStore {
                                         ownedFusions: dungeon.id.isFusionLab ? Set(state.fusionDex.map(\.key)) : [])
         let seed = drawSeed() ^ UInt64(state.dungeons.departures + 1)
         settleChallengeBosses()
-        // A hideout's boss is its leader's ace (`VillainTeam.leaderTeam`), with two more at the end.
+        // A hideout's boss is its leader's legendary or ace (`VillainTeam.bossIndex`), all three fought at the end.
         let challenge = challengeBoss(id).map { ExpeditionBoss(speciesID: $0.speciesID, form: $0.form, isShiny: false) }
-            ?? id.villain.map { ExpeditionBoss(speciesID: $0.leaderTeam[0], form: $0.leaderForms[0], isShiny: false) }
+            ?? id.villain.map { ExpeditionBoss(speciesID: $0.leaderTeam[$0.bossIndex], form: $0.leaderForms[$0.bossIndex], isShiny: false) }
             ?? (id == .ruinsOfAlph ? DungeonCatalog.alphBoss(from: alphBossPool, seed: seed) : nil)
         let started = ExpeditionEngine.start(dungeon: dungeon, team: members, rules: rules, teamSize: size, seed: seed,
                                              cost: dungeonCost(id), berries: [:],

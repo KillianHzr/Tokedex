@@ -72,7 +72,7 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .magma: VillainRoster.current == .eleven ? [323, 169, 383] : [323, 169, 262]
         case .aqua: VillainRoster.current == .eleven ? [319, 169, 382] : [319, 342, 73]
         case .galactic: VillainRoster.current == .eleven ? [461, 430, 483] : [461, 430, 130]
-        case .rocket: [150, 53, 34]
+        case .rocket: VillainRoster.current == .eleven ? [53, 34, 150] : [150, 53, 34]
         case .rocketJohto: [45, 24, 198]
         case .plasma: [635, 625, 646]
         case .flare: [130, 668, 717]
@@ -99,7 +99,15 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
     }
 
     /// The leader's three as they stand: Giovanni's Mewtwo in its armor (the owner, 2026-11-10), the others as usual.
-    var leaderForms: [PokemonForm?] { self == .rocket ? [ArmoredMewtwo.form, nil, nil] : [nil, nil, nil] }
+    var leaderForms: [PokemonForm?] {
+        guard self == .rocket else { return [nil, nil, nil] }
+        return VillainRoster.current == .eleven ? [nil, nil, ArmoredMewtwo.form] : [ArmoredMewtwo.form, nil, nil]
+    }
+
+    /// The leader's Pokémon shown as the hideout's boss: their legendary, else their ace (Q111).
+    var bossIndex: Int {
+        leaderTeam.firstIndex { SpeciesGoal.legendaries.contains($0) || SpeciesGoal.ultraBeasts.contains($0) } ?? 0
+    }
 
     var leaderPortrait: String { "villain-\(rawValue)-leader" }
 
@@ -398,12 +406,12 @@ enum VillainRules {
     }
 
     /// The hideout as a dungeon: its tier's floors and team size, no rule, the team's Pokémon on its floors, its
-    /// leader's ace as the boss (the other two join it, `leaderSpecs`).
+    /// leader's legendary or ace as the boss (`bossIndex`; all three fight, `leaderSpecs`).
     static func hideout(_ team: VillainTeam) -> Dungeon {
         let tier = team.tier
         let size = tier == .t1 ? 3 : tier == .t2 ? 4 : 6
         return Dungeon(id: team.hideoutID, tier: tier, teamSize: size, rules: [], themeTypes: team.themeTypes,
-                       wild: team.grunts, bosses: [team.leaderTeam[0]], unlocks: [],
+                       wild: team.grunts, bosses: [team.leaderTeam[team.bossIndex]], unlocks: [],
                        name: { $0.villainHideoutName(team) }, scene: DungeonScene(draw: DungeonSprites.hideout(team), still: 0))
     }
 }

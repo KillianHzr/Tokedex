@@ -107,6 +107,19 @@ final class HideoutsByOrganizationTests: XCTestCase {
 
     // MARK: Pokémon
 
+    func testTheHideoutCardShowsTheLeadersLegendaryElseTheirAce() {
+        let bosses: [VillainTeam: Int] = [
+            .skull: 768, .magma: 383, .aqua: 382, .galactic: 483, .rocket: 150, .rocketJohto: 45, .plasma: 646, .flare: 717,
+            .aether: 793, .macroCosmos: 890, .star: 700,
+        ]
+        for team in VillainTeam.allCases {
+            XCTAssertEqual(DungeonCatalog.dungeon(team.hideoutID).bosses, [bosses[team]!], "\(team)")
+            XCTAssertEqual(team.leaderTeam[team.bossIndex], bosses[team], "\(team)")
+        }
+        XCTAssertEqual(VillainTeam.rocket.leaderForms, [nil, nil, ArmoredMewtwo.form])
+        XCTAssertEqual(VillainTeam.rocket.leaderForms[VillainTeam.rocket.bossIndex], ArmoredMewtwo.form)
+    }
+
     func testOnlyGiovannisLegendaryKeepsItsFullHP() {
         for team in VillainTeam.allCases {
             var leaderRandom = BattleRandom(seed: 5), bossRandom = BattleRandom(seed: 5)
@@ -116,7 +129,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
             }
             XCTAssertEqual(leader.count, 3, "\(team)")
             for (i, spec) in leader.enumerated() {
-                let expected = team == .rocket && i == 0 ? full[i].stats.hp : max(1, full[i].stats.hp * 2 / 3)
+                let expected = team == .rocket && spec.speciesID == 150 ? full[i].stats.hp : max(1, full[i].stats.hp * 2 / 3)
                 XCTAssertEqual(spec.stats.hp, expected, "\(team) \(spec.speciesID)")
             }
         }
@@ -125,7 +138,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
     func testTheirPokemonComeFromTheGames() throws {
         let leaders: [VillainTeam: [Int]] = [
             .skull: [768, 168, 127], .magma: [323, 169, 383], .aqua: [319, 169, 382], .galactic: [461, 430, 483],
-            .rocket: [150, 53, 34], .rocketJohto: [45, 24, 198], .plasma: [635, 625, 646], .flare: [130, 668, 717],
+            .rocket: [53, 34, 150], .rocketJohto: [45, 24, 198], .plasma: [635, 625, 646], .flare: [130, 668, 717],
             .aether: [350, 36, 793], .macroCosmos: [879, 601, 890], .star: [700, 197, 134],
         ]
         for team in VillainTeam.allCases {
@@ -136,7 +149,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
             XCTAssertTrue((team.grunts + team.leaderTeam).allSatisfy { SpeciesBattleTable.data(speciesID: $0, form: nil) != nil }, "\(team)")
         }
         XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 382], "Archie: Sharpedo, Crobat and Kyogre, no Crawdaunt nor Tentacruel")
-        XCTAssertEqual(VillainTeam.rocket.leaderTeam, [150, 53, 34], "Giovanni keeps Mewtwo, Persian and Nidoking")
+        XCTAssertEqual(VillainTeam.rocket.leaderTeam, [53, 34, 150], "Giovanni keeps Persian, Nidoking and Mewtwo, his legendary last")
     }
 
     // MARK: Q95, the armor

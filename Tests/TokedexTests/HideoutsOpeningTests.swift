@@ -107,6 +107,14 @@ final class HideoutsOpeningTests: XCTestCase {
         XCTAssertEqual(VillainTeam.galactic.leaderTeam, [461, 430, 130])
     }
 
+    func testBeforeTheOpeningGiovanniLeadsWithMewtwo() throws {
+        _ = try store(clock: Clock(at(eve)))
+        XCTAssertEqual(VillainTeam.rocket.leaderTeam, [150, 53, 34])
+        XCTAssertEqual(VillainTeam.rocket.leaderForms, [ArmoredMewtwo.form, nil, nil])
+        XCTAssertEqual(DungeonCatalog.dungeon(VillainTeam.rocket.hideoutID).bosses, [150])
+        XCTAssertEqual(DungeonCatalog.dungeon(VillainTeam.magma.hideoutID).bosses, [323])
+    }
+
     func testFromTheOpeningArthurTakesHisTeamFromTheGames() throws {
         _ = try store(clock: Clock(at(opening)))
         XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 382])

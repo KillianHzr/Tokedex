@@ -195,7 +195,7 @@ struct ExpeditionResultGuide: View {
         let missed = Self.missedCapture(r)
         let color = missed ? CollectionStatsScreen.left : r.villain.map(\.color) ?? DungeonCard.colors(r.dungeon)[0]
         let form = r.battleForm.flatMap { BattleForms.form(key: $0) }
-        let villainForm = r.villain.flatMap { team in team.leaderTeam.first == r.boss.speciesID ? team.leaderForms[0] : nil }
+        let villainForm = r.villain.flatMap { team in team.leaderTeam[team.bossIndex] == r.boss.speciesID ? team.leaderForms[team.bossIndex] : nil }
         return VStack(spacing: 4) {
             Group {
                 if let egg = Self.egg(r) {
