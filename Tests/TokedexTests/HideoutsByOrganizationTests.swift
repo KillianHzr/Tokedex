@@ -107,11 +107,26 @@ final class HideoutsByOrganizationTests: XCTestCase {
 
     // MARK: Pokémon
 
+    func testOnlyGiovannisLegendaryKeepsItsFullHP() {
+        for team in VillainTeam.allCases {
+            var leaderRandom = BattleRandom(seed: 5), bossRandom = BattleRandom(seed: 5)
+            let leader = VillainRules.leaderSpecs(team, tier: team.tier, random: &leaderRandom)
+            let full = zip(team.leaderTeam, team.leaderForms).compactMap {
+                ExpeditionEngine.bossSpec(ExpeditionBoss(speciesID: $0, form: $1, isShiny: false), tier: team.tier, random: &bossRandom)
+            }
+            XCTAssertEqual(leader.count, 3, "\(team)")
+            for (i, spec) in leader.enumerated() {
+                let expected = team == .rocket && i == 0 ? full[i].stats.hp : max(1, full[i].stats.hp * 2 / 3)
+                XCTAssertEqual(spec.stats.hp, expected, "\(team) \(spec.speciesID)")
+            }
+        }
+    }
+
     func testTheirPokemonComeFromTheGames() throws {
         let leaders: [VillainTeam: [Int]] = [
-            .skull: [768, 168, 127], .magma: [323, 169, 262], .aqua: [319, 169, 262], .galactic: [461, 430, 130],
-            .rocket: [150, 53, 34], .rocketJohto: [45, 24, 198], .plasma: [635, 563, 625], .flare: [130, 668, 620],
-            .aether: [350, 36, 429], .macroCosmos: [879, 589, 601], .star: [700, 197, 134],
+            .skull: [768, 168, 127], .magma: [323, 169, 383], .aqua: [319, 169, 382], .galactic: [461, 430, 483],
+            .rocket: [150, 53, 34], .rocketJohto: [45, 24, 198], .plasma: [635, 625, 646], .flare: [130, 668, 717],
+            .aether: [350, 36, 793], .macroCosmos: [879, 601, 890], .star: [700, 197, 134],
         ]
         for team in VillainTeam.allCases {
             XCTAssertEqual(team.leaderTeam, leaders[team], "\(team)")
@@ -120,7 +135,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
             XCTAssertEqual(Set(team.leaderTeam).count, 3, "\(team)")
             XCTAssertTrue((team.grunts + team.leaderTeam).allSatisfy { SpeciesBattleTable.data(speciesID: $0, form: nil) != nil }, "\(team)")
         }
-        XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 262], "Archie: Sharpedo, Crobat, Mightyena, no Crawdaunt nor Tentacruel")
+        XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 382], "Archie: Sharpedo, Crobat and Kyogre, no Crawdaunt nor Tentacruel")
         XCTAssertEqual(VillainTeam.rocket.leaderTeam, [150, 53, 34], "Giovanni keeps Mewtwo, Persian and Nidoking")
     }
 

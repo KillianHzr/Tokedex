@@ -101,9 +101,15 @@ final class HideoutsOpeningTests: XCTestCase {
         XCTAssertEqual(VillainTeam.skull.leaderTeam, [768, 168, 127])
     }
 
+    func testBeforeTheOpeningMaxieAndCyrusHaveNoLegendary() throws {
+        _ = try store(clock: Clock(at(eve)))
+        XCTAssertEqual(VillainTeam.magma.leaderTeam, [323, 169, 262])
+        XCTAssertEqual(VillainTeam.galactic.leaderTeam, [461, 430, 130])
+    }
+
     func testFromTheOpeningArthurTakesHisTeamFromTheGames() throws {
         _ = try store(clock: Clock(at(opening)))
-        XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 262])
+        XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 382])
         XCTAssertEqual(VillainTeam.aqua.tier, .t2)
     }
 

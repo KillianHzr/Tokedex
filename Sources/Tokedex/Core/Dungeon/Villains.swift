@@ -69,15 +69,15 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
     var leaderTeam: [Int] {
         switch self {
         case .skull: [768, 168, 127]
-        case .magma: [323, 169, 262]
-        case .aqua: VillainRoster.current == .eleven ? [319, 169, 262] : [319, 342, 73]
-        case .galactic: [461, 430, 130]
+        case .magma: VillainRoster.current == .eleven ? [323, 169, 383] : [323, 169, 262]
+        case .aqua: VillainRoster.current == .eleven ? [319, 169, 382] : [319, 342, 73]
+        case .galactic: VillainRoster.current == .eleven ? [461, 430, 483] : [461, 430, 130]
         case .rocket: [150, 53, 34]
         case .rocketJohto: [45, 24, 198]
-        case .plasma: [635, 563, 625]
-        case .flare: [130, 668, 620]
-        case .aether: [350, 36, 429]
-        case .macroCosmos: [879, 589, 601]
+        case .plasma: [635, 625, 646]
+        case .flare: [130, 668, 717]
+        case .aether: [350, 36, 793]
+        case .macroCosmos: [879, 601, 890]
         case .star: [700, 197, 134]
         }
     }
@@ -380,7 +380,7 @@ enum VillainRules {
     }
 
     /// The leader's three at the hideout's end, each a boss of its tier at two thirds of a lone boss's HP (three in a row),
-    /// their legendary as one (`ExpeditionEngine.bossSpec`).
+    /// Giovanni's legendary as one (`ExpeditionEngine.bossSpec`).
     static func leaderSpecs(_ team: VillainTeam, tier: DungeonTier, random: inout BattleRandom) -> [BattlerSpec] {
         var specs: [BattlerSpec] = []
         for (i, id) in team.leaderTeam.enumerated() {
@@ -388,7 +388,7 @@ enum VillainRules {
             guard var spec = ExpeditionEngine.bossSpec(ExpeditionBoss(speciesID: id, form: form, isShiny: false), tier: tier,
                                                        random: &random) else { continue }
             spec.id = "leader-\(i)-\(id)"
-            if !(SpeciesInfo.all[id]?.isLegendary ?? false) {
+            if !(team.tier == .t5 && SpeciesInfo.all[id]?.isLegendary ?? false) {
                 spec.stats.hp = max(1, spec.stats.hp * 2 / 3)
                 spec.hp = spec.stats.hp
             }
