@@ -66,6 +66,28 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-16", entries: [
+            .fixed("2026-12-16-compose-fusions") { l in
+                l.t("\"\(l.dungeonComposeForMe)\"이 이제 졸업한 퓨전도 팀 후보로 따져 봐요.",
+                    "\"\(l.dungeonComposeForMe)\" now weighs your graduated fusions too.",
+                    "「\(l.dungeonComposeForMe)」が卒業したフュージョンも候補に入れるようになりました。",
+                    "\"\(l.dungeonComposeForMe)\" ahora también tiene en cuenta tus fusiones graduadas.",
+                    "\"\(l.dungeonComposeForMe)\" prend maintenant aussi en compte tes fusions diplômées.",
+                    "\"\(l.dungeonComposeForMe)\" agora também considera suas fusões formadas.",
+                    "\"\(l.dungeonComposeForMe)\" berücksichtigt jetzt auch deine abgeschlossenen Fusionen.",
+                    "\"\(l.dungeonComposeForMe)\" теперь учитывает и ваши выпущенные слияния.")
+            },
+            .new("2026-12-16-type-forms-in-battle") { l in
+                l.t("모습을 바꾸면 타입이 달라지는 포켓몬(아르세우스와 플레이트, 실버디, 로토무, 춤추새, 오거폰 등)이 이제 도감에 있는 어떤 모습으로든 싸울 수 있어요. 팀 화면에서 고르면 되고, \"자동 편성\"도 모습마다 시험해 봐요.",
+                    "Pokémon whose forms change their type (Arceus and its Plates, Silvally, Rotom, Oricorio, Ogerpon and more) can now fight in any form your Pokédex has. Pick it on the team screen; \"Compose for me\" tries each one.",
+                    "すがたを変えるとタイプが変わるポケモン（アルセウスとプレート、シルヴァディ、ロトム、オドリドリ、オーガポンなど）が、図鑑にあるどのすがたでも戦えるようになりました。チーム画面で選べて、「おまかせ編成」もすがたごとに試します。",
+                    "Los Pokémon cuyas formas cambian su tipo (Arceus y sus Tablas, Silvally, Rotom, Oricorio, Ogerpon y más) ahora pueden combatir en cualquier forma que tenga tu Pokédex. Elígela en la pantalla del equipo; \"Componer por mí\" prueba cada una.",
+                    "Les Pokémon dont les formes changent le type (Arceus et ses Plaques, Silvallié, Rotom, Plumeline, Ogerpon et d'autres) peuvent maintenant combattre sous n'importe quelle forme de ton Pokédex. Choisis-la sur l'écran d'équipe ; \"Composer pour moi\" les essaie toutes.",
+                    "Os Pokémon cujas formas mudam o tipo (Arceus e suas Placas, Silvally, Rotom, Oricorio, Ogerpon e mais) agora podem lutar em qualquer forma que sua Pokédex tenha. Escolha na tela da equipe; \"Montar para mim\" testa cada uma.",
+                    "Pokémon, deren Formen den Typ ändern (Arceus und seine Tafeln, Amigento, Rotom, Choreogel, Ogerpon und mehr), können jetzt in jeder Form kämpfen, die dein Pokédex hat. Wähle sie im Teambildschirm; \"Für mich zusammenstellen\" probiert jede aus.",
+                    "Покемоны, формы которых меняют тип (Арсеус и его пластины, Сильвалли, Ротом, Орикорио, Огерпон и другие), теперь могут сражаться в любой форме из вашего покедекса. Выберите её на экране команды; \"Собрать за меня\" пробует каждую.")
+            },
+        ]),
         ChangelogDay(date: "2026-12-15", entries: [
             .fixed("2026-12-15-fusion-egg-name") { l in
                 let egg = l.itemName(.rareFusionEgg)

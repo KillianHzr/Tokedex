@@ -97,6 +97,9 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     var battleFormsWonAt: [String: Date] = [:]
     /// The battle form each graduated Pokémon fights in, by Pokédex entry; none for its usual form.
     var battleFormChoice: [String: String] = [:]
+    /// The form each graduated Pokémon fights in when it is one whose forms change its type (`PokemonForm.switchableTypeSpecies`:
+    /// an Arceus in its Fire Plate), by Pokédex entry; none for its usual form. A battle form chosen wins over it.
+    var typeFormChoice: [String: String] = [:]
     /// The day (`yyyy-MM-dd`) and the week (`yyyy-Www`) whose challenge was tried: one try each.
     var dailyTried: String?
     var weeklyTried: String?
@@ -152,6 +155,7 @@ struct DungeonProgress: Codable, Sendable, Equatable {
         // Only the forms this build knows: one a later build added waits, unread, for that build.
         battleForms = c.lenient(Set<String>.self, forKey: .battleForms, default: []).filter { BattleForms.form(key: $0) != nil }
         battleFormChoice = c.lenient([String: String].self, forKey: .battleFormChoice, default: [:])
+        typeFormChoice = c.lenient([String: String].self, forKey: .typeFormChoice, default: [:])
         dailyTried = c.lenientOptional(String.self, forKey: .dailyTried)
         weeklyTried = c.lenientOptional(String.self, forKey: .weeklyTried)
         challengeDraws = c.lenient([String: String].self, forKey: .challengeDraws, default: [:])

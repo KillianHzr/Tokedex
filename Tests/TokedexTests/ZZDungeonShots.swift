@@ -681,6 +681,27 @@ final class ZZDungeonShotsTests: XCTestCase {
         }(), { nav in nav.achievementFocus = .discoveryMedal; nav.tab = .achievements }, 1400))
         scenarios.append(("team", { var s = base(); withDex(&s); return s }(),
                           { nav in nav.tab = .dungeons; nav.dungeonTeam = .viridianForest }, 1500))
+        // 2026-12-16: forms that change a type are chosen on the team screen: Arceus in its Fire Plate form, Rotom as Wash.
+        scenarios.append(("team-typeforms", {
+            var s = base()
+            let names: [Int: [String: String]] = [493: ["en": "Arceus", "fr": "Arceus", "de": "Arceus"],
+                                                  479: ["en": "Rotom", "fr": "Motisma", "de": "Rotom"]]
+            func entry(_ id: Int, _ key: String, form: String?, released: Bool = false) -> DexEntry {
+                var e = DexEntry(baseID: id, finalID: id, chainOrder: [id], rarity: .common, caughtAt: now)
+                e.id = key
+                e.form = form.map { PokemonForm($0) }
+                e.profile = PokemonProfile.generate(seed: UInt64(id))
+                e.names = [id: names[id] ?? [:]]
+                e.namesVersion = DexEntry.currentNamesVersion
+                e.releasedAt = released ? now : nil
+                return e
+            }
+            s.dex = [entry(493, "arceus", form: "normal"), entry(479, "rotom", form: "normal"),
+                      entry(479, "rotom-wash", form: "wash", released: true)]
+            s.claimedAchievements = Set([PokemonType.fire, .water, .electric].map { "\($0.badgeItem.rawValue)@x" })
+            s.dungeons.typeFormChoice = ["arceus": "fire", "rotom": "wash"]
+            return s
+        }(), { nav in nav.tab = .dungeons; nav.dungeonTeam = .viridianForest }, 620))
         scenarios.append(("team-daily", {
             var s = base(); withDex(&s)
             s.dungeons.wins = ["victoryRoad": 1]

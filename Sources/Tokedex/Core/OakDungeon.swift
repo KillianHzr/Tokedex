@@ -32,6 +32,7 @@ struct OakDungeonOdds {
         let loops: [String: [String]]
         let moves: Set<String>
         let choices: [String: String]
+        let typeChoices: [String: String]
         let won: Set<String>
         let boss: BattleForm?
         let forms: [String: BattleForm]
@@ -188,7 +189,7 @@ extension CompanionStore {
     private func oakInputs(_ id: DungeonID, worn: [String: BattleForm]) -> OakDungeonOdds.Inputs {
         OakDungeonOdds.Inputs(
             dex: state.dex, loops: state.dungeons.moveLoops, moves: state.dungeons.unlockedMoves,
-            choices: state.dungeons.battleFormChoice, won: state.dungeons.battleForms, boss: challengeBoss(id), forms: worn,
+            choices: state.dungeons.battleFormChoice, typeChoices: state.dungeons.typeFormChoice, won: state.dungeons.battleForms, boss: challengeBoss(id), forms: worn,
             bag: [ItemKind.oranBerry, .sitrusBerry, .revive, .maxRevive].map(itemCount), caught: state.dungeons.bossesCaught)
     }
 
@@ -196,7 +197,8 @@ extension CompanionStore {
         let inputs = oakInputs(id, worn: [:])
         if let done = oakSearches[id], done.inputs == inputs { return done }
         guard oakSearchTasks[id]?.inputs != inputs else { return nil }
-        let choice = composeChoice(for: id), search = oakComposeSearch
+        // Oak advises battle forms only: a type form the player has not chosen is not part of his team.
+        let choice = composeChoice(for: id, typeForms: false), search = oakComposeSearch
         let task = Task { [weak self] in
             let members = await BattleEngine.offMain { search(choice) }
             guard let self, self.oakSearchTasks[id]?.inputs == inputs else { return }

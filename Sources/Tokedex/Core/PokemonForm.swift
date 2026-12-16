@@ -506,6 +506,16 @@ struct PokemonForm: RawRepresentable, Codable, Hashable, Sendable {
 
     static let unlockSources: [Int: UnlockSource] = [493: .gymBadge, 773: .legendaryType]
 
+    /// The species whose forms the games let a Pokémon change into outside a battle, and whose types then differ: they
+    /// are chosen by form in the dungeons and weighed by form in "Compose for me" (the owner, 2026-12-16): Rotom, Shaymin,
+    /// Arceus, Hoopa, Oricorio, Silvally, Necrozma (Dusk Mane, Dawn Wings), Zacian and Zamazenta (Crowned), Calyrex's
+    /// riders, Ogerpon's masks. Regional forms (an Alolan Tauros) are other individuals, a fixed form (Wormadam, Urshifu)
+    /// is born with its Pokémon, and a change made in battle (Castform, Meloetta, Darmanitan's Zen Mode) is the battle's.
+    static let switchableTypeSpecies: Set<Int> = [479, 492, 493, 720, 741, 773, 800, 888, 889, 898, 1017]
+
+    /// The forms of those species that are a transformation in battle, not a change made outside it.
+    static let battleOnlyTypeForms: [Int: Set<PokemonForm>] = [800: [PokemonForm("ultra")]]
+
     /// Type: Null, the base of Silvally's line: the egg the last Memory leads to hatches it.
     static let typeNullSpeciesID = 772
 
