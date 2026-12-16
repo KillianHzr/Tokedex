@@ -223,6 +223,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
         XCTAssertEqual(Set(texts).count, AppLanguage.allCases.count)
         XCTAssertTrue(entry.text(L(.fr)).hasPrefix("Les Teams de méchants passent de cinq à onze"))
         XCTAssertTrue(entry.text(L(.fr)).contains("revient dans ton Sac"))
+        XCTAssertTrue(entry.text(L(.fr)).hasSuffix("Les objets de fusion peuvent maintenant être volés eux aussi."))
     }
 
     func testNoTwoHideoutsShareANameInAnyLanguage() {
