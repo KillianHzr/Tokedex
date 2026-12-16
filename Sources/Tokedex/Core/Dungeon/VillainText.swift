@@ -127,7 +127,8 @@ extension L {
     /// The hideout carries the name of its place in the games (Q96); Team Star's five bases are one hideout. Portuguese and
     /// Russian take the English name where the games have none.
     func villainHideoutName(_ team: VillainTeam) -> String {
-        switch team {
+        if VillainRoster.current == .original { return teamHideoutName(team) }
+        return switch team {
         case .skull: t("수상한 저택", "Shady House", "いかがわしきやしき", "Mansión Misteriosa", "Manoir Chelou", "Shady House", "Lottervilla",
                        "Shady House")
         case .magma: t("마그마단아지트", "Team Magma Hideout", "マグマだんアジト", "Guarida Magma", "Planque Magma", "Team Magma Hideout",
@@ -148,12 +149,12 @@ extension L {
                         "Æther-Paradies", "Элизиум Этер")
         case .macroCosmos: t("로즈타워", "Rose Tower", "ローズタワー", "Torre Rose", "Shehroz Tower", "Torre Rossi", "Rose Tower",
                              "Rose Tower")
-        case .star: starHideoutName
+        case .star: teamHideoutName(.star)
         }
     }
 
-    private var starHideoutName: String {
-        let n = villainTeamName(.star)
+    private func teamHideoutName(_ team: VillainTeam) -> String {
+        let n = villainTeamName(team)
         return t("\(n) 아지트", "\(n) Hideout", "\(n)のアジト", "Guarida: \(n)", "Repaire de la \(n)", "Esconderijo: \(n)",
                  "Versteck: \(n)", "Логово: \(n)")
     }

@@ -65,6 +65,7 @@ extension CompanionStore {
     /// return strike at once and take from it, before it can be used; it tips the item chosen inside the drawn tier
     /// (`VillainRules.target(_:runLoot:random:)`), the team still coming by its weight.
     func settleVillainAmbush(runLoot: ExpeditionLoot? = nil) {
+        VillainRoster.current = .at(currentDate)
         let day = challengePeriod(.daily)
         guard state.dungeons.villainDay != day else { return }
         if state.dungeons.villainWaiting == nil {

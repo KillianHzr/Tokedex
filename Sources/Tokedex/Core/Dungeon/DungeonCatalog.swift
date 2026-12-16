@@ -312,7 +312,7 @@ enum DungeonCatalog {
 
     private static let byID = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
-    static func dungeon(_ id: DungeonID) -> Dungeon { byID[id]! }
+    static func dungeon(_ id: DungeonID) -> Dungeon { id.villain.map(VillainRules.hideout) ?? byID[id]! }
 
     private static func secret(_ species: Int, _ form: String? = nil) -> ExpeditionBoss {
         ExpeditionBoss(speciesID: species, form: form.map { PokemonForm($0) }, isShiny: false)

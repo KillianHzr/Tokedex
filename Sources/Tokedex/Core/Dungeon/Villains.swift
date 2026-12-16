@@ -12,7 +12,8 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
     var tier: DungeonTier {
         switch self {
         case .skull, .star: .t1
-        case .magma, .aqua: .t2
+        case .magma: .t2
+        case .aqua: VillainRoster.current == .eleven ? .t2 : .t3
         case .aether, .macroCosmos: .t3
         case .galactic, .plasma, .rocketJohto, .flare: .t4
         case .rocket: .t5
@@ -20,7 +21,9 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
     }
 
     /// The teams that go for an item of this tier.
-    static func teams(for tier: DungeonTier) -> [VillainTeam] { allCases.filter { $0.tier == tier } }
+    static func teams(for tier: DungeonTier) -> [VillainTeam] {
+        allCases.filter { $0.tier == tier && VillainRoster.current.teams.contains($0) }
+    }
 
     /// The team that goes for an item of this tier: one of its tier's, all alike (Q88).
     static func team(for tier: DungeonTier, random: inout BattleRandom) -> VillainTeam {
@@ -67,7 +70,7 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         switch self {
         case .skull: [768, 168, 127]
         case .magma: [323, 169, 262]
-        case .aqua: [319, 169, 262]
+        case .aqua: VillainRoster.current == .eleven ? [319, 169, 262] : [319, 342, 73]
         case .galactic: [461, 430, 130]
         case .rocket: [150, 53, 34]
         case .rocketJohto: [45, 24, 198]
@@ -206,6 +209,15 @@ enum VillainRules {
         case .rareEgg, .goldCapsule, .legendaryKey, .fossilEgg: return .t3
         case .masterBall, .legendaryEgg, .typeNullEgg, .birthdayEgg, .wishingPiece: return .t4
         default: break
+        }
+        if VillainRoster.current == .eleven {
+            switch kind {
+            case .fusionCandy: return .t1
+            case .fusionEgg, .uncommonFusionEgg, .dnaReverser: return .t2
+            case .rareFusionEgg: return .t3
+            case .legendaryFusionEgg, .superSplicers: return .t4
+            default: break
+            }
         }
         if kind.stoneType != nil { return .t2 }
         if EventEgg(item: kind) != nil { return .t3 }

@@ -4,6 +4,8 @@ import XCTest
 /// Ticket 35 (Q86 to Q99): one hideout for each organization of the games, eleven in all.
 @MainActor
 final class HideoutsByOrganizationTests: XCTestCase {
+    override func setUp() { VillainRoster.current = .eleven }
+
     private final class Clock: @unchecked Sendable { var date: Date; init(_ date: Date) { self.date = date } }
 
     private func graduated(_ id: Int) -> DexEntry {

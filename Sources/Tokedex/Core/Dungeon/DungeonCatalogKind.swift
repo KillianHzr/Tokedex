@@ -80,6 +80,8 @@ extension CompanionStore {
     /// fixes the catalog on its first read (Q8); from the closing day on, moves the player as the toggle does, once no
     /// expedition holds them on the Legacy Dungeons (Q9).
     func settleDungeonDates() {
+        VillainRoster.current = .at(currentDate)
+        if newDungeonsAreOpen { returnUniqueItemsFromHideouts() }
         if newDungeonsAreOpen, state.dungeons.catalog == nil {
             let kind = firstCatalog
             changeDungeons { $0.catalog = kind }

@@ -6,6 +6,8 @@ import XCTest
 /// the item's tier and its leader's three (Giovanni with Mewtwo and Persian at the top).
 @MainActor
 final class VillainTests: XCTestCase {
+    override func setUp() { VillainRoster.current = .eleven }
+
     private final class Clock: @unchecked Sendable { var date: Date; init(_ date: Date) { self.date = date } }
 
     private func graduated(_ id: Int) -> DexEntry {
@@ -485,6 +487,7 @@ final class VillainTests: XCTestCase {
         let s = try store(dex: strong, clock: Clock(try date(10, hour: 12))) { $0.dungeons.wins[DungeonID.skullHideout.rawValue] = 3 }
         XCTAssertFalse(s.isMet(.wonTier(.t1)))
         XCTAssertFalse(s.isDungeonOpen(.skullHideout), "no stash, no hideout")
+        VillainRoster.current = .eleven
         XCTAssertEqual(VillainTeam.allCases.map { DungeonCatalog.dungeon($0.hideoutID).tier }, VillainTeam.allCases.map(\.tier))
     }
 
