@@ -20,6 +20,8 @@ extension L {
         case .macroCosmos: t("매크로코스모스", "Macro Cosmos", "マクロコスモス", "Macrocosmos", "Macro Cosmos", "Macro Cosmos",
                              "Macro Cosmos", "Macro Cosmos")
         case .star: t("스타단", "Team Star", "スター団", "Team Star", "Team Star", "Equipe Star", "Team Star", "Team Star")
+        case .missFortunes: t("송죽매", "Miss Fortunes", "ショウチクバイ", "Tres Malezas", "Détroussœurs", "Irmãs Infortúnio",
+                              "Unbeugsamen Drei", "Miss Fortunes")
         }
     }
 
@@ -35,6 +37,7 @@ extension L {
         case .aether: t("루자미네", "Lusamine", "ルザミーネ", "Samina", "Elsa-Mina", "Samina", "Samantha", "Лузамин")
         case .macroCosmos: t("로즈", "Rose", "ローズ", "Rose", "Shehroz", "Rossi", "Rose", "Роуз")
         case .star: t("Cassiopeia", "Cassiopeia", "カシオペア", "Casiopea", "Cassiopée", "Cassiopeia", "Cassiopeia", "Cassiopeia")
+        case .missFortunes: t("송희", "Charm", "オマツ", "Jara", "Constance", "Charm", "Distia", "Charm")
         }
     }
 
@@ -84,6 +87,14 @@ extension L {
 
     func villainBeaten(_ team: VillainTeam, item: String) -> String {
         let n = villainTeamName(team)
+        if team == .missFortunes {
+            return t("\(KoreanParticle.subject.attach(to: n)) 날아가 버렸다! 되찾았어요: \(item).",
+                     "\(n) are blasting off again! You got back: \(item).",
+                     "\(n)は 飛んでいった！取り返しました：\(item)。", "¡\(n) salen volando otra vez! Has recuperado: \(item).",
+                     "Les \(n) s'envolent vers d'autres cieux ! Tu as récupéré : \(item).",
+                     "\(n) decolando outra vez! Você recuperou: \(item).",
+                     "\(n) fliegen davon! Zurückgeholt: \(item).", "\(n) улетают прочь! Вы вернули: \(item).")
+        }
         return t("\(KoreanParticle.subject.attach(to: n)) 날아가 버렸다! 되찾았어요: \(item).",
                  "\(n) is blasting off again! You got back: \(item).",
                  "\(n)は 飛んでいった！取り返しました：\(item)。", "¡\(n) sale volando otra vez! Has recuperado: \(item).",
@@ -105,6 +116,16 @@ extension L {
 
     func villainGotAway(_ team: VillainTeam, item: String) -> String {
         let n = villainTeamName(team)
+        if team == .missFortunes {
+            return t("\(KoreanParticle.subject.attach(to: n)) 도망쳤어요: \(item). 던전 탭의 아지트에서 되찾으세요.",
+                     "\(n) got away with: \(item). Take it back at their hideout, in Dungeons.",
+                     "\(n)に逃げられました：\(item)。ダンジョンのアジトで取り返しましょう。",
+                     "\(n) han escapado con: \(item). Recupéralo en su guarida, en Mazmorras.",
+                     "Les \(n) se sont enfuies avec : \(item). Reprends-le dans leur repaire, onglet Donjons.",
+                     "\(n) fugiram com: \(item). Recupere no esconderijo, em Masmorras.",
+                     "\(n) sind damit entkommen: \(item). Hol es dir in ihrem Versteck zurück, unter Dungeons.",
+                     "\(n) скрылись с добычей: \(item). Верните её в логове, во вкладке подземелий.")
+        }
         return t("\(KoreanParticle.subject.attach(to: n)) 도망쳤어요: \(item). 던전 탭의 아지트에서 되찾으세요.",
                  "\(n) got away with: \(item). Take it back at their hideout, in Dungeons.",
                  "\(n)に逃げられました：\(item)。ダンジョンのアジトで取り返しましょう。",
@@ -146,6 +167,9 @@ extension L {
         case .macroCosmos: t("로즈타워", "Rose Tower", "ローズタワー", "Torre Rose", "Shehroz Tower", "Torre Rossi", "Rose Tower",
                              "Rose Tower")
         case .star: teamHideoutName(.star)
+        case .missFortunes:
+            t("송죽매 캠프", "Miss Fortunes Camp", "ショウチクバイのキャンプ", "Campamento: Tres Malezas", "Camp des Détroussœurs",
+              "Acampamento: Irmãs Infortúnio", "Lager: Unbeugsamen Drei", "Лагерь: Miss Fortunes")
         }
     }
 

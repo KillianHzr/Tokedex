@@ -187,7 +187,7 @@ struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
                rocketHideout = legacyCase("rocketHideout"),
                plasmaHideout = legacyCase("plasmaHideout"), flareHideout = legacyCase("flareHideout"),
                aetherHideout = legacyCase("aetherHideout"), macroCosmosHideout = legacyCase("macroCosmosHideout"),
-               starHideout = legacyCase("starHideout")
+               starHideout = legacyCase("starHideout"), missFortunesHideout = legacyCase("missFortunesHideout")
     /// The fusion dungeon (Killian, 2026-12-09): the Cinnabar Lab, where Mewtwo was made. Its wild Pokémon and bosses
     /// are fusions; it counts for no tier, medal nor list, as the Ruins of Alph.
     static let cinnabarLab = legacyCase("cinnabarLab")
@@ -197,7 +197,7 @@ struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
                                          .ruinsOfAlph, .hallOfOrigin]
     static let sharedIDs: [DungeonID] = [.daily, .weekly, .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout,
                                          .rocketHideout, .plasmaHideout, .flareHideout, .aetherHideout,
-                                         .macroCosmosHideout, .starHideout, .cinnabarLab]
+                                         .macroCosmosHideout, .starHideout, .missFortunesHideout, .cinnabarLab]
 
     /// Every dungeon of every catalog: the Legacy Dungeons, the shared ones, then the new places and Fusion Dungeons.
     static let allCases: [DungeonID] = legacyIDs + sharedIDs + DungeonPlace.all.map { DungeonID(place: $0.id) }
@@ -230,6 +230,7 @@ struct DungeonID: RawRepresentable, Codable, Hashable, Sendable {
         case .aetherHideout: .aether
         case .macroCosmosHideout: .macroCosmos
         case .starHideout: .star
+        case .missFortunesHideout: .missFortunes
         default: nil
         }
     }

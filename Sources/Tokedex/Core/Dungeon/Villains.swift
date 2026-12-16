@@ -6,12 +6,12 @@ import Foundation
 enum VillainTeam: String, Codable, Sendable, CaseIterable {
     /// One team for each organization of the games (Q87): the five first stay as saved, Team Rocket of Johto is the one
     /// under its Admins, Team Star keeps one hideout for its five bases.
-    case skull, magma, aqua, galactic, rocket, plasma, flare, aether, macroCosmos, star
+    case skull, magma, aqua, galactic, rocket, plasma, flare, aether, macroCosmos, star, missFortunes
 
     /// Q94: the tier by threat, Team Rocket of Kanto alone at the top.
     var tier: DungeonTier {
         switch self {
-        case .skull, .star: .t1
+        case .skull, .star, .missFortunes: .t1
         case .magma: .t2
         case .aqua: VillainRoster.current == .eleven ? .t2 : .t3
         case .aether, .macroCosmos: .t3
@@ -43,6 +43,7 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aether: [.fairy, .psychic]
         case .macroCosmos: [.steel, .electric]
         case .star: [.dark, .fairy]
+        case .missFortunes: [.ghost, .poison]
         }
     }
 
@@ -59,6 +60,7 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aether: [233, 210, 466, 508, 97, 80]
         case .macroCosmos: [52, 208, 303, 530, 597, 632]
         case .star: [228, 198, 734, 944, 332, 435]
+        case .missFortunes: [111, 112, 92, 93, 459, 453]
         }
     }
 
@@ -76,6 +78,7 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aether: [350, 36, 429]
         case .macroCosmos: [879, 589, 601]
         case .star: [700, 197, 134]
+        case .missFortunes: [94, 460, 454]
         }
     }
 
@@ -91,6 +94,7 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aether: .aetherHideout
         case .macroCosmos: .macroCosmosHideout
         case .star: .starHideout
+        case .missFortunes: .missFortunesHideout
         }
     }
 
@@ -107,12 +111,18 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
 
     var leaderPortrait: String { "villain-\(rawValue)-leader" }
 
-    /// The grunt's bust: Team Star has none, one of its five bosses stands for it (Q98), the same for one ambush.
+    /// The grunt's bust: Team Star has none, one of its five bosses stands for it (Q98), and one of the two younger
+    /// Miss Fortunes sisters for them (Q125), the same for one ambush.
     func gruntPortrait(seed: UInt64) -> String {
-        self == .star ? "villain-star-grunt-\(seed % Self.starBosses)" : "villain-\(rawValue)-grunt"
+        switch self {
+        case .star: "villain-star-grunt-\(seed % Self.starBosses)"
+        case .missFortunes: "villain-missFortunes-grunt-\(seed % Self.missFortunesSisters)"
+        default: "villain-\(rawValue)-grunt"
+        }
     }
 
     private static let starBosses: UInt64 = 5
+    private static let missFortunesSisters: UInt64 = 2
 
     /// The team's color, for its cards.
     var rgb: (red: Double, green: Double, blue: Double) {
@@ -127,6 +137,7 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .aether: (0.70, 0.60, 0.88)
         case .macroCosmos: (0.86, 0.68, 0.18)
         case .star: (0.72, 0.30, 0.74)
+        case .missFortunes: (0.30, 0.55, 0.50)
         }
     }
 
@@ -160,6 +171,9 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         urls["villain-star-grunt-2"] = base + "8/8a/latest/20241223201855/Henzo_Masters.png"
         urls["villain-star-grunt-3"] = base + "5/58/latest/20250225085704/Gus_Masters.png"
         urls["villain-star-grunt-4"] = base + "d/d6/latest/20241029154850/Erin_Masters.png"
+        urls["villain-missFortunes-leader"] = base + "5/55/latest/20220204200556/VS_Jara_LPA.png"
+        urls["villain-missFortunes-grunt-0"] = base + "f/f0/latest/20220204200336/VS_Zarza_LPA.png"
+        urls["villain-missFortunes-grunt-1"] = base + "1/1b/latest/20220204200443/VS_Ortiga_LPA.png"
         return urls
     }()
 }

@@ -13,7 +13,7 @@ final class HideoutsOpeningTests: XCTestCase {
     private let fusionItems: [ItemKind] = [.fusionCandy, .fusionEgg, .uncommonFusionEgg, .dnaReverser, .rareFusionEgg,
                                            .legendaryFusionEgg, .superSplicers]
     private let original: [VillainTeam] = [.skull, .magma, .aqua, .galactic, .rocket]
-    private let added: [VillainTeam] = [.plasma, .flare, .aether, .macroCosmos, .star]
+    private let added: [VillainTeam] = [.plasma, .flare, .aether, .macroCosmos, .star, .missFortunes]
 
     private func graduated(_ id: Int) -> DexEntry {
         var entry = DexEntry(baseID: SpeciesInfo.baseID(of: id), finalID: id, chainOrder: [id], rarity: .common,
@@ -89,6 +89,21 @@ final class HideoutsOpeningTests: XCTestCase {
             XCTAssertEqual(DungeonCatalog.dungeon(team.hideoutID).tier, tier)
         }
         for team in added { XCTAssertFalse(VillainTeam.teams(for: team.tier).contains(team), "\(team)") }
+    }
+
+    func testMissFortunesExistNowhereBeforeTheOpeningAndShareT1WithSkullAndStarAfter() throws {
+        _ = try store(clock: Clock(at(eve)))
+        XCTAssertEqual(VillainRoster.original.teams, original)
+        XCTAssertFalse(VillainTeam.teams(for: .t1).contains(.missFortunes))
+        var random = BattleRandom(seed: 4)
+        for _ in 0..<300 { XCTAssertEqual(VillainTeam.team(for: .t1, random: &random), .skull) }
+
+        _ = try store(clock: Clock(at(opening)))
+        XCTAssertEqual(Set(VillainTeam.teams(for: .t1)), [.skull, .star, .missFortunes])
+        var counts: [VillainTeam: Int] = [:]
+        for _ in 0..<9000 { counts[VillainTeam.team(for: .t1, random: &random), default: 0] += 1 }
+        for team in [VillainTeam.skull, .star, .missFortunes] { XCTAssertEqual(Double(counts[team] ?? 0), 3000, accuracy: 300, "\(team)") }
+        XCTAssertEqual(L(.fr).villainHideoutName(.missFortunes), "Camp des Détroussœurs")
     }
 
     func testBeforeTheOpeningArthurKeepsHisOldTeam() throws {
@@ -225,7 +240,7 @@ final class HideoutsOpeningTests: XCTestCase {
         let ambush = try XCTUnwrap(s.villainAmbushes.first)
         XCTAssertEqual(ambush.item, "fusionCandy")
         XCTAssertEqual(ambush.count, 5)
-        XCTAssertTrue([.skull, .star].contains(ambush.team))
+        XCTAssertTrue([.skull, .star, .missFortunes].contains(ambush.team))
         XCTAssertEqual(s.itemCount(.fusionCandy), 5)
         XCTAssertEqual(s.villainStash(ambush.team)?.items, ["fusionCandy": 5])
     }

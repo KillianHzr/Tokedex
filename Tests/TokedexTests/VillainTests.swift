@@ -79,13 +79,14 @@ final class VillainTests: XCTestCase {
         }
         let plain = draw(runLoot: nil)
         XCTAssertEqual(Set(plain.keys), Set(VillainTeam.allCases), "every team comes")
-        XCTAssertEqual((plain[.skull] ?? 0) + (plain[.star] ?? 0), 1600, accuracy: 250, "Skull and Star together about 40%")
+        XCTAssertEqual((plain[.skull] ?? 0) + (plain[.star] ?? 0) + (plain[.missFortunes] ?? 0), 1600, accuracy: 250,
+                       "the three T1 teams together about 40%")
         XCTAssertLessThan(plain[.rocket] ?? 0, VillainTeam.teams(for: .t4).reduce(0) { $0 + (plain[$1] ?? 0) }, "Team Rocket the rarest tier")
         XCTAssertLessThan(plain[.galactic] ?? 0, plain[.aqua] ?? 0)
         // A run that brought only Rare Candy: the team still varies (the bug was Team Skull every return from a dungeon).
         let afterCandyRun = draw(runLoot: ExpeditionLoot(candies: 20))
         XCTAssertEqual(Set(afterCandyRun.keys), Set(VillainTeam.allCases), "still every team, not only Skull")
-        XCTAssertLessThan((afterCandyRun[.skull] ?? 0) + (afterCandyRun[.star] ?? 0), 2600, "far from always the T1 teams")
+        XCTAssertLessThan((afterCandyRun[.skull] ?? 0) + (afterCandyRun[.star] ?? 0) + (afterCandyRun[.missFortunes] ?? 0), 2600, "far from always the T1 teams")
     }
 
     /// Every day, at a minute from 8:00 to 17:30 (the owner, 2026-11-13), the same on every launch; one team a tier,
@@ -185,7 +186,7 @@ final class VillainTests: XCTestCase {
         XCTAssertEqual(Set(thefts), ["rareCandy", "leafStone"], "both taken, the first theft never chased")
         XCTAssertEqual(s.itemCount(.rareCandy) + s.itemCount(.leafStone), 0, "nothing left: no one comes any more")
         XCTAssertEqual(s.villainStashes.map(\.team.tier), [.t2, .t1], "each team to its hideout, by the tier of its item")
-        XCTAssertTrue(s.villainStashes.allSatisfy { $0.team.tier == .t2 ? $0.team == .magma : [.skull, .star].contains($0.team) })
+        XCTAssertTrue(s.villainStashes.allSatisfy { $0.team.tier == .t2 ? $0.team == .magma : [.skull, .star, .missFortunes].contains($0.team) })
         XCTAssertFalse(s.villainAmbushes.contains { $0.team == .rocket }, "no artifact, no Team Rocket")
     }
 

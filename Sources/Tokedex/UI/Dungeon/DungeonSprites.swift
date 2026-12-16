@@ -372,6 +372,7 @@ enum DungeonSprites {
         case .aether: aetherHideout
         case .macroCosmos: macroCosmosHideout
         case .star: starHideout
+        case .missFortunes: missFortunesHideout
         }
     }
 
@@ -625,6 +626,31 @@ enum DungeonSprites {
             let on = sin(phase * 2 + Double(k) * 2) > 0
             canvas.ball(10 + Double(k) * 22, 8 + Double(k % 2) * 5, on ? 1.3 : 0.7, rgb(0xFFF2A0), gloss: 0)
         }
+    }
+
+    /// The Miss Fortunes' camp: two ochre tents on the golden plain, a campfire between them, its smoke rising, a blue
+    /// banner on a pole.
+    static func missFortunesHideout(_ t: Double, _ canvas: inout EggCanvas) {
+        let phase = 2 * Double.pi * t
+        var s = Scene()
+        s.base = 40
+        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0xC9B25A).mixed(with: rgb(0xB89F48), h(x, z, 201)) }, side: rgb(0x7A6A30))
+        for (x0, z0) in [(0, 1), (4, 4)] {
+            for step in 0..<2 {
+                for x in (x0 + step)...(x0 + 3 - step) { for z in z0...(z0 + 2) {
+                    s.add(x, 1 + step, z, rgb(0xB5733A).mixed(with: rgb(0x9A5E2E), h(x + step, z, 202)))
+                } }
+            }
+        }
+        s.box(3...3, 1...1, 3...3, rgb(0x3A3A3A))
+        for y in 1...6 { s.add(7, y, 0, rgb(0x6A4A2A)) }
+        s.box(6...6, 5...6, 0...0, rgb(0x2F6FB5))
+        s.draw(&canvas)
+        let (fx, fy) = s.point(3.5, 2, 3.5)
+        canvas.ball(fx, fy - 1, 1.3 + 0.4 * sin(phase * 2), rgb(0xFF8A1E), gloss: 0.6)
+        canvas.ball(fx, fy - 2.5, 0.8 + 0.3 * sin(phase * 2 + 1), rgb(0xFFE27A), gloss: 0)
+        canvas.ball(fx + 2 * sin(phase), fy - 8 - t * 6, 1.2, rgb(0xD8D8D8), gloss: 0)
+        canvas.outline(rgb(0x2A2210))
     }
 
     /// A hideout's diorama, drawn once a team.
