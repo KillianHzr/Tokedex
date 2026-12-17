@@ -157,8 +157,8 @@ extension L {
                       "Team Aquas Versteck", "Team Aqua Hideout")
         case .galactic: t("갤럭시단아지트", "Team Galactic HQ", "ギンガだんアジト", "Base del Equipo Galaxia", "Centre Galaxie de Voilaroc",
                           "Team Galactic HQ", "Team Galaktik-Hauptquartier", "Team Galactic HQ")
-        case .rocket: t("로켓단아지트", "Team Rocket Hideout", "ロケットだんアジト", "Guarida Rocket", "Repaire Rocket",
-                        "Team Rocket Hideout", "Rocket-Versteck", "Team Rocket Hideout")
+        case .rocket: t("로켓단 본부", "Team Rocket HQ", "ロケットだんアジト", "Cuartel General del Team Rocket", "QG de la Team Rocket",
+                        "QG da Equipe Rocket", "Team-Rocket-Hauptquartier", "Team Rocket HQ")
         case .plasma: t("N의 성", "N's Castle", "Nのしろ", "Palacio de N", "Palais de N", "Castelo do N", "Schloss von N", "N's Castle")
         case .flare: t("플라드리 래버러토리", "Lysandre Labs", "フラダリラボ", "Laboratorios Lysson", "Labos Lysandre",
                        "Laboratórios Lysandre", "Labor von Flordelis", "Lysandre Labs")

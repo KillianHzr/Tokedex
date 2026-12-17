@@ -361,18 +361,31 @@ enum DungeonSprites {
     // MARK: The villains' hideouts (issue #180, the owner, 2026-11-10: "design l'icône de donjon de chaque team")
 
     static func hideout(_ team: VillainTeam) -> @Sendable (Double, inout EggCanvas) -> Void {
-        switch team {
-        case .skull: skullHideout
-        case .magma: magmaHideout
-        case .aqua: aquaHideout
-        case .galactic: galacticHideout
-        case .rocket: rocketHideout
-        case .plasma: plasmaHideout
-        case .flare: flareHideout
-        case .aether: aetherHideout
-        case .macroCosmos: macroCosmosHideout
-        case .star: starHideout
-        case .missFortunes: missFortunesHideout
+        { t, canvas in
+            if VillainRoster.current == .eleven {
+                switch team {
+                case .skull: shadyHouse(t, &canvas)
+                case .magma: magmaSecretBase(t, &canvas)
+                case .aqua: aquaSecretBase(t, &canvas)
+                case .galactic: galacticVeilstone(t, &canvas)
+                case .rocket: rocketHeadquarters(t, &canvas)
+                case .plasma: nsCastle(t, &canvas)
+                case .flare: lysandreLabs(t, &canvas)
+                case .aether: aetherParadiseIsland(t, &canvas)
+                case .macroCosmos: roseTower(t, &canvas)
+                case .star: starCamp(t, &canvas)
+                case .missFortunes: missFortunesCamp(t, &canvas)
+                }
+            } else {
+                switch team {
+                case .skull: skullHideout(t, &canvas)
+                case .magma: magmaHideout(t, &canvas)
+                case .aqua: aquaHideout(t, &canvas)
+                case .galactic: galacticHideout(t, &canvas)
+                case .rocket: rocketHideout(t, &canvas)
+                case .plasma, .flare, .aether, .macroCosmos, .star, .missFortunes: break
+                }
+            }
         }
     }
 
@@ -517,140 +530,6 @@ enum DungeonSprites {
         canvas.polygon([(lx, ly), (lx + cos(a - 0.12) * 22, ly + sin(a - 0.12) * 22), (lx + cos(a + 0.12) * 22, ly + sin(a + 0.12) * 22)],
                        rgb(0xFFF4C0).mixed(with: .white, 0.3), shade: false)
         canvas.ball(lx, ly, 1.4, rgb(0xFFF4C0), gloss: 0.8)
-    }
-
-    /// Team Plasma's N's Castle: a grey stone keep with two towers, a blue spire, banners hanging, a pale mist over the
-    /// ground.
-    static func plasmaHideout(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 42
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0x7E8794).mixed(with: rgb(0x6A7380), h(x, z, 151)) }, side: rgb(0x4E5560))
-        let stone = rgb(0xA8AEB8)
-        s.box(2...5, 1...4, 2...5, stone)
-        for (x, z) in [(1, 1), (6, 1), (1, 6), (6, 6)] { s.box(x...x, 1...6, z...z, rgb(0x9298A4)) }
-        s.box(3...4, 5...7, 3...4, rgb(0x8E94A0))
-        s.add(3, 8, 3, rgb(0x4A6FD0)); s.add(4, 8, 4, rgb(0x4A6FD0)); s.add(3, 9, 3, rgb(0x3A58B0))
-        s.draw(&canvas)
-        let (bx, by) = s.point(3.5, 4, 5.6)
-        flag(&canvas, bx, by, phase, rgb(0x3A4A6A))
-        canvas.ball(bx, by + 3, 1.6, rgb(0xF2F4F8), gloss: 0)
-        canvas.outline(rgb(0x1A1E28))
-        for k in 0..<4 {
-            let x = Double(k) * 15 + 6 + 4 * sin(phase + Double(k))
-            canvas.ball(x, 52, 3, rgb(0xDCE4F0).mixed(with: rgb(0x9AA8C0), 0.4), gloss: 0)
-        }
-    }
-
-    /// Team Flare's Lysandre Labs: a white lab block behind a cafe's awning, a red flame sign on top, windows lit.
-    static func flareHideout(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 40
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0xB8A890).mixed(with: rgb(0xA89880), h(x, z, 161)) }, side: rgb(0x7A6E5C))
-        for x in 2...6 { for z in 2...5 { for y in 1...5 {
-            let lit = y % 2 == 0 && sin(phase * 2 + Double(x + y)) > -0.3
-            s.add(x, y, z, rgb(0xE8E8EE).mixed(with: rgb(0xD0D0DA), h(x + y, z, 162)),
-                  left: y % 2 == 0 && z == 5 ? (lit ? rgb(0xFFD27A) : rgb(0x5A4A3A)) : nil)
-        } } }
-        s.box(2...4, 1...1, 6...6, rgb(0xC83A4A))
-        s.draw(&canvas)
-        let (fx, fy) = s.point(4, 7, 3)
-        let flame = rgb(0xE8283C)
-        canvas.polygon([(fx, fy - 6), (fx + 3.2, fy - 1), (fx + 1.6, fy + 3), (fx - 1.6, fy + 3), (fx - 3.2, fy - 1)], flame, shade: false)
-        canvas.polygon([(fx, fy - 2.5), (fx + 1.4, fy + 0.5), (fx, fy + 3), (fx - 1.4, fy + 0.5)], rgb(0xFFB23A), shade: false)
-        canvas.outline(rgb(0x20141A))
-        canvas.ball(fx, fy - 7 - t * 3, 1, rgb(0xFFD27A), gloss: 0)
-    }
-
-    /// The Æther Paradise: a white round platform floating on the sea, a pale tower with a pink dome, water rippling round.
-    static func aetherHideout(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 38
-        s.ground({ x, z in (1...6).contains(x) && (1...6).contains(z) && (x != 1 || z != 1) && (x != 6 || z != 6) ? 3 : 1 }, top: { x, z, y in
-            y == 0 ? water(x, z, phase, rgb(0x3E9ACC)) : rgb(0xF2F4F8).mixed(with: rgb(0xDDE4EE), h(x, z, 171))
-        }, side: rgb(0xB8C4D4))
-        s.box(3...4, 3...7, 3...4, rgb(0xF6F8FC))
-        s.box(3...4, 8...8, 3...4, rgb(0xF0A8D0))
-        s.add(3, 9, 3, rgb(0xE88AB8))
-        s.draw(&canvas)
-        let (tx, ty) = s.point(3.5, 9.5, 3.5)
-        canvas.ball(tx, ty - 1, 1.1 + 0.3 * sin(phase * 2), rgb(0xFFFFFF), gloss: 0.8)
-        canvas.outline(rgb(0x1E3A52))
-    }
-
-    /// Macro Cosmos's Rose Tower: a slim steel tower rising from a plaza, golden rings round it, sparks running up its
-    /// side.
-    static func macroCosmosHideout(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 44
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0x6A7078).mixed(with: rgb(0x5A6068), h(x, z, 181)) }, side: rgb(0x40454C))
-        for y in 1...10 {
-            let ring = y % 3 == 0
-            s.box(3...4, y...y, 3...4, ring ? rgb(0xE8B82E) : rgb(0xA8B2C0).mixed(with: rgb(0x8A94A2), h(y, 3, 182)))
-        }
-        s.box(2...5, 11...11, 2...5, rgb(0xE8B82E))
-        s.add(3, 12, 3, rgb(0xFFE27A))
-        s.draw(&canvas)
-        let (sx, sy) = s.point(4.5, 11, 3.5)
-        canvas.ball(sx, sy - t * 18, 1, rgb(0xFFF27A), gloss: 0.8)
-        canvas.line(sx - 3, sy + 4, sx + 3, sy + 1, width: 0.6, rgb(0xFFF27A).mixed(with: .white, 0.2))
-        canvas.outline(rgb(0x16181C))
-    }
-
-    /// Team Star's base: a school-yard hideout, a plain box of a building with a big yellow star painted on its front and
-    /// stars twinkling above, a fence round the yard.
-    static func starHideout(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 40
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0xC8B48A).mixed(with: rgb(0xB8A47A), h(x, z, 191)) }, side: rgb(0x8A7A56))
-        for x in 1...5 { for z in 1...5 { for y in 1...4 {
-            s.add(x, y, z, rgb(0x4A3A6A).mixed(with: rgb(0x3A2E56), h(x + y, z, 192)))
-        } } }
-        s.box(1...5, 5...5, 1...5, rgb(0x2E2444))
-        for x in [0, 7] { for z in stride(from: 0, to: 8, by: 2) { s.add(x, 1, z, rgb(0x9A9AA6)) } }
-        s.draw(&canvas)
-        let (cx, cy) = s.point(2.6, 4, 3)
-        var points: [(Double, Double)] = []
-        for k in 0..<10 {
-            let a = -Double.pi / 2 + Double(k) * Double.pi / 5
-            let r = k.isMultiple(of: 2) ? 4.4 : 1.9
-            points.append((cx + cos(a) * r, cy + sin(a) * r))
-        }
-        canvas.polygon(points, rgb(0xFFD23A), shade: false)
-        canvas.outline(rgb(0x140E20))
-        for k in 0..<3 {
-            let on = sin(phase * 2 + Double(k) * 2) > 0
-            canvas.ball(10 + Double(k) * 22, 8 + Double(k % 2) * 5, on ? 1.3 : 0.7, rgb(0xFFF2A0), gloss: 0)
-        }
-    }
-
-    /// The Miss Fortunes' camp: two ochre tents on the golden plain, a campfire between them, its smoke rising, a blue
-    /// banner on a pole.
-    static func missFortunesHideout(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 40
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0xC9B25A).mixed(with: rgb(0xB89F48), h(x, z, 201)) }, side: rgb(0x7A6A30))
-        for (x0, z0) in [(0, 1), (4, 4)] {
-            for step in 0..<2 {
-                for x in (x0 + step)...(x0 + 3 - step) { for z in z0...(z0 + 2) {
-                    s.add(x, 1 + step, z, rgb(0xB5733A).mixed(with: rgb(0x9A5E2E), h(x + step, z, 202)))
-                } }
-            }
-        }
-        s.box(3...3, 1...1, 3...3, rgb(0x3A3A3A))
-        for y in 1...6 { s.add(7, y, 0, rgb(0x6A4A2A)) }
-        s.box(6...6, 5...6, 0...0, rgb(0x2F6FB5))
-        s.draw(&canvas)
-        let (fx, fy) = s.point(3.5, 2, 3.5)
-        canvas.ball(fx, fy - 1, 1.3 + 0.4 * sin(phase * 2), rgb(0xFF8A1E), gloss: 0.6)
-        canvas.ball(fx, fy - 2.5, 0.8 + 0.3 * sin(phase * 2 + 1), rgb(0xFFE27A), gloss: 0)
-        canvas.ball(fx + 2 * sin(phase), fy - 8 - t * 6, 1.2, rgb(0xD8D8D8), gloss: 0)
-        canvas.outline(rgb(0x2A2210))
     }
 
     /// A hideout's diorama, drawn once a team.
@@ -805,25 +684,32 @@ enum DungeonSprites {
     /// The dungeon's diorama on the eggs' 64-pixel canvas, drawn once.
     @MainActor
     static func image(_ id: DungeonID) -> CGImage? {
-        if let cached = cache[id] { return cached }
+        let key = CacheKey(id: id, roster: VillainRoster.current)
+        if let cached = cache[key] { return cached }
         var canvas = EggCanvas(size: 64)
         draw(id)(still(id), &canvas)
         let image = canvas.image()
-        cache[id] = image
+        cache[key] = image
         return image
     }
 
-    @MainActor private static var cache: [DungeonID: CGImage] = [:]
+    private struct CacheKey: Hashable {
+        let id: DungeonID
+        let roster: VillainRoster
+    }
+
+    @MainActor private static var cache: [CacheKey: CGImage] = [:]
 
     /// The diorama cropped to what is drawn: the menu bar fits its 20 points to it, not to the empty sky above.
-    @MainActor private static var trimmedCache: [DungeonID: CGImage] = [:]
+    @MainActor private static var trimmedCache: [CacheKey: CGImage] = [:]
 
     /// Cropped once: the menu bar and the medals' icons asked at every redraw.
     @MainActor
     static func trimmedImage(_ id: DungeonID) -> CGImage? {
-        if let cached = trimmedCache[id] { return cached }
+        let key = CacheKey(id: id, roster: VillainRoster.current)
+        if let cached = trimmedCache[key] { return cached }
         let trimmed = cropped(id)
-        if let trimmed { trimmedCache[id] = trimmed }
+        if let trimmed { trimmedCache[key] = trimmed }
         return trimmed
     }
 

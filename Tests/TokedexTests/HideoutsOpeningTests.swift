@@ -158,7 +158,7 @@ final class HideoutsOpeningTests: XCTestCase {
     func testFromTheOpeningTheHideoutsCarryTheNamesOfTheirPlaces() throws {
         _ = try store(clock: Clock(at(opening)))
         XCTAssertEqual(L(.fr).villainHideoutName(.skull), "Manoir Chelou")
-        XCTAssertEqual(L(.fr).villainHideoutName(.rocket), "Repaire Rocket")
+        XCTAssertEqual(L(.fr).villainHideoutName(.rocket), "QG de la Team Rocket")
         XCTAssertEqual(L(.fr).villainHideoutName(.plasma), "Palais de N")
     }
 

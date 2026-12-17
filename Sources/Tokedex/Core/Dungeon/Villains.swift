@@ -134,8 +134,8 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         case .rocket: (0.86, 0.16, 0.20)
         case .plasma: (0.45, 0.32, 0.68)
         case .flare: (0.92, 0.26, 0.38)
-        case .aether: (0.70, 0.60, 0.88)
-        case .macroCosmos: (0.86, 0.68, 0.18)
+        case .aether: (0.86, 0.68, 0.18)
+        case .macroCosmos: (0.25, 0.72, 0.60)
         case .star: (0.72, 0.30, 0.74)
         case .missFortunes: (0.30, 0.55, 0.50)
         }
