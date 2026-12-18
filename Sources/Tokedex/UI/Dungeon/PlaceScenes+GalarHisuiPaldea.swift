@@ -2,14 +2,14 @@ import Foundation
 
 extension PlaceScenes {
     static let galarHisuiPaldea: [String: DungeonScene] = [
-        "glimwoodTangle": DungeonScene(draw: DungeonSprites.glimwoodTangle, still: 0),
-        "slumberingWeald": DungeonScene(draw: DungeonSprites.slumberingWeald, still: 0),
-        "energyPlant": DungeonScene(draw: DungeonSprites.energyPlant, still: 0),
-        "dynaTreeHill": DungeonScene(draw: DungeonSprites.dynaTreeHill, still: 0),
-        "masterDojo": DungeonScene(draw: DungeonSprites.masterDojo, still: 0),
-        "crownShrine": DungeonScene(draw: DungeonSprites.crownShrine, still: 0),
-        "splitDecisionRuins": DungeonScene(draw: DungeonSprites.splitDecisionRuins, still: 0),
-        "okoyaForest": DungeonScene(draw: DungeonSprites.okoyaForest, still: 0),
+        "glimwoodTangle": DungeonScene(draw: DungeonSprites.glimwoodTangleLore, still: 0),
+        "slumberingWeald": DungeonScene(draw: DungeonSprites.slumberingWealdLore, still: 0),
+        "energyPlant": DungeonScene(draw: DungeonSprites.energyPlantLore, still: 0),
+        "dynaTreeHill": DungeonScene(draw: DungeonSprites.dynaTreeHillLore, still: 0),
+        "masterDojo": DungeonScene(draw: DungeonSprites.masterDojoLore, still: 0),
+        "crownShrine": DungeonScene(draw: DungeonSprites.crownShrineLore, still: 0),
+        "splitDecisionRuins": DungeonScene(draw: DungeonSprites.splitDecisionRuinsLore, still: 0),
+        "okoyaForest": DungeonScene(draw: DungeonSprites.okoyaForestLore, still: 0),
         "obsidianFieldlands": DungeonScene(draw: DungeonSprites.obsidianFieldlandsLore, still: 0),
         "crimsonMirelands": DungeonScene(draw: DungeonSprites.crimsonMirelandsLore, still: 0),
         "cobaltCoastlands": DungeonScene(draw: DungeonSprites.cobaltCoastlandsLore, still: 0),
@@ -36,187 +36,6 @@ extension DungeonSprites {
         canvas.ellipse(x - 3.5, y + 0.8, 3.2, 2.4, c, flat: true)
         canvas.ellipse(x, y, 4, 3.2, c, flat: true)
         canvas.ellipse(x + 3.8, y + 0.8, 3.2, 2.4, c, flat: true)
-    }
-
-    /// Glimwood Tangle: a dark violet wood of twisted trunks, pink mushrooms glowing under the canopy.
-    static func glimwoodTangle(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 38
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0x3E3A5E).mixed(with: rgb(0x2E2C4A), h(x, z, 297)) }, side: rgb(0x2A2438))
-        for (x, z, hgt) in [(1, 1, 4), (5, 1, 3), (2, 5, 3), (6, 6, 4)] {
-            for y in 1...hgt { s.add(x, y, z, rgb(0x54405E)) }
-            s.box(max(0, x - 1)...min(7, x + 1), (hgt + 1)...(hgt + 1), max(0, z - 1)...min(7, z + 1), rgb(0x4A3E80).mixed(with: rgb(0x2E6A6A), h(x, z, 298)))
-        }
-        for (x, z) in [(3, 3), (4, 5), (6, 3), (3, 6), (1, 4)] {
-            s.add(x, 1, z, rgb(0xF0F0E0))
-            s.add(x, 2, z, rgb(0xFF6AB8).mixed(with: .white, 0.25 + 0.2 * sin(phase + Double(x))), glow: true)
-        }
-        s.draw(&canvas)
-        canvas.outline(rgb(0x120E24))
-        for i in 0..<6 {
-            let age = (t + h(i, 0, 299)).truncatingRemainder(dividingBy: 1)
-            canvas.ball(8 + h(i, 1, 299) * 48 + 2 * sin(phase + Double(i)), 52 - age * 36, 1, rgb(0xFFB0E0).mixed(with: rgb(0x3E3A5E), age), gloss: 0)
-        }
-    }
-
-    /// Slumbering Weald: a grey-green clearing in the mist, a rusted sword and a rusted shield stuck in the ground.
-    static func slumberingWeald(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 38
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0x6E8C80).mixed(with: rgb(0x587A70), h(x, z, 300)) }, side: rgb(0x4A5A50))
-        let rust = rgb(0x9A6A44)
-        s.box(2...2, 1...6, 2...2, rgb(0xA8B4BC))
-        s.box(1...3, 4...4, 2...2, rust)
-        s.add(2, 7, 2, rgb(0xC8D4DC))
-        s.box(5...6, 1...3, 5...5, rgb(0x6A7C98))
-        s.box(5...6, 4...4, 5...5, rust)
-        for (x, z, hgt) in [(0, 6, 4), (6, 0, 4)] {
-            for y in 1...hgt { s.add(x, y, z, rgb(0x3E4A44)) }
-            s.add(x, hgt + 1, z, rgb(0x2E5A48))
-        }
-        s.draw(&canvas)
-        canvas.outline(rgb(0x1E2A28))
-        for i in 0..<3 {
-            puff(&canvas, (t * 20 + Double(i) * 26).truncatingRemainder(dividingBy: 80) - 8, 14 + Double(i) * 14, rgb(0xD4E4E4))
-        }
-    }
-
-    /// Energy Plant: a grey reactor hall with a glowing red core on its tower, sparks jumping to a second block.
-    static func energyPlant(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 40
-        s.ground({ _, _ in 1 }, top: { x, z, _ in x == 7 || z == 0 ? rgb(0xE8C040) : rgb(0x7A7E8A).mixed(with: rgb(0x666A78), h(x, z, 301)) }, side: rgb(0x4A4E5A))
-        s.box(1...3, 1...3, 1...3, rgb(0x9AA0AE))
-        s.box(2...2, 4...6, 2...2, rgb(0x70788A))
-        s.add(2, 7, 2, rgb(0xFF4A3A).mixed(with: .white, 0.2 + 0.2 * sin(phase * 2)), glow: true)
-        s.box(5...6, 1...2, 4...6, rgb(0x8A90A0))
-        for z in 4...6 { s.add(5, 2, z, rgb(0xFFE070), glow: true) }
-        for x in 4...4 { for z in 3...3 { s.add(x, 1, z, rgb(0x3A3E4A)) } }
-        s.draw(&canvas)
-        canvas.outline(rgb(0x16181E))
-        if sin(phase * 3) > -0.4 {
-            let a = s.point(2.5, 2.5, 7.6), b = s.point(5.5, 5, 3.2)
-            var points = [a]
-            for k in 1..<4 {
-                let u = Double(k) / 4
-                points.append((a.0 + (b.0 - a.0) * u + (h(k, Int(t * 8), 302) - 0.5) * 6, a.1 + (b.1 - a.1) * u + (h(k, Int(t * 8), 303) - 0.5) * 6))
-            }
-            points.append(b)
-            canvas.path(points, width: 1, rgb(0xFFF4A0))
-        }
-    }
-
-    /// Dyna Tree Hill: a grassy mound with a stone crown, a Dynamax beam of red light standing up from its top.
-    static func dynaTreeHill(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 44
-        func top(_ x: Int, _ z: Int) -> Int { max(1, 4 - Int(hypot(Double(x) - 3.5, Double(z) - 3.5))) }
-        s.ground(top, top: { x, z, y in
-            y >= 2 ? rgb(0x9A98A8).mixed(with: rgb(0x80808E), h(x, z, 304)) : rgb(0x6AB04A).mixed(with: rgb(0x52983E), h(x, z, 304))
-        }, side: rgb(0x6A5A44))
-        s.draw(&canvas)
-        let (bx, by) = s.point(3.5, 3.5, 4)
-        let width = 5 + 1.5 * sin(phase * 2)
-        canvas.line(bx, by, bx, 0, width: width, rgb(0xE0305A))
-        canvas.line(bx, by, bx, 0, width: width * 0.4, rgb(0xFFD0E0))
-        canvas.ellipse(bx, by, 7, 3, rgb(0xE0305A), flat: true)
-        canvas.outline(rgb(0x2A1A22))
-        for i in 0..<5 {
-            let age = (t + Double(i) / 5).truncatingRemainder(dividingBy: 1)
-            canvas.ball(bx + (h(i, 0, 305) - 0.5) * 14, by - age * 40, 1, rgb(0xFFB0C8), gloss: 0)
-        }
-    }
-
-    /// Master Dojo: a wooden hall under a stacked red-brown roof, a banner at its door and a bamboo grove.
-    static func masterDojo(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 40
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0x7CC25A).mixed(with: rgb(0x5FA848), h(x, z, 306)) }, side: rgb(0x8A5A30))
-        s.box(1...5, 1...3, 1...4, rgb(0xCDA474))
-        for x in 2...3 { for y in 1...2 { s.add(x, y, 4, rgb(0x3A2A1E)) } }
-        s.box(0...6, 4...4, 0...5, rgb(0x8A3A2A))
-        s.box(1...5, 5...5, 1...4, rgb(0xA24A34))
-        s.box(2...4, 6...6, 2...3, rgb(0x8A3A2A))
-        for y in 1...5 { s.add(7, y, 0, rgb(0x8AB44A)); s.add(7, y, 2, rgb(0x76A23E)) }
-        s.draw(&canvas)
-        canvas.outline(rgb(0x2E1A12))
-        let (fx, fy) = s.point(1.2, 5.5, 1)
-        flag(&canvas, fx, fy, phase, rgb(0xE04040))
-    }
-
-    /// Crown Shrine: a snow-covered ruin, four broken pillars around a pedestal bearing a golden crown.
-    static func crownShrine(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 40
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0xEAF2FC).mixed(with: rgb(0xCEDCF0), h(x, z, 307)) }, side: rgb(0x8A9AB4))
-        for (x, z, hgt) in [(1, 1, 4), (1, 6, 3), (6, 1, 3), (6, 6, 4)] {
-            for y in 1...hgt { s.add(x, y, z, rgb(0x9AA4B8)) }
-            s.add(x, hgt + 1, z, rgb(0xF4F8FF))
-        }
-        s.box(3...4, 1...2, 3...4, rgb(0xB8C2D4))
-        s.draw(&canvas)
-        let (cx, cy) = s.point(4, 4, 3)
-        canvas.polygon([(cx - 4, cy + 1), (cx - 4, cy - 4), (cx - 2, cy - 2), (cx, cy - 5), (cx + 2, cy - 2), (cx + 4, cy - 4), (cx + 4, cy + 1)], rgb(0xF4C840))
-        canvas.outline(rgb(0x1E2E4A))
-        canvas.sparkle(cx + 5, cy - 6, 1 + 2 * max(0, sin(phase * 2)), rgb(0xFFFFFF))
-        for i in 0..<8 {
-            let age = (t + h(i, 0, 308)).truncatingRemainder(dividingBy: 1)
-            canvas.ball(h(i, 1, 308) * 62, age * 60, 0.9, rgb(0xFFFFFF), gloss: 0)
-        }
-    }
-
-    /// Split-Decision Ruins: ruined stone gateways in the snow, one filled with electric yellow, the other with dragon green.
-    static func splitDecisionRuins(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        let yellow = rgb(0xFFE63A), green = rgb(0x3AD27A)
-        var s = Scene()
-        s.base = 40
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0xF0F6FC).mixed(with: rgb(0xD4E2EE), h(x, z, 309)) }, side: rgb(0x6A6458))
-        let stone = rgb(0x9A9AA6)
-        for (x0, color, k) in [(0, yellow, 0.0), (4, green, 2.0)] {
-            for x in [x0, x0 + 3] { for y in 1...(x == 7 ? 3 : 5) { s.add(x, y, 3, stone.mixed(with: rgb(0x767684), h(x, y, 313))) } }
-            for x in (x0 + 1)...(x0 + 2) where x0 == 0 || x != 6 { s.add(x, 5, 3, stone) }
-            for x in (x0 + 1)...(x0 + 2) { for y in 1...4 where y < 4 || x0 == 0 || x != 6 {
-                s.add(x, y, 3, color.mixed(with: .white, 0.25 * max(0, sin(phase * 2 + k + Double(y)))), glow: true)
-            } }
-        }
-        for x in [0, 3, 4] { s.add(x, 6, 3, rgb(0xF4F8FF)) }
-        s.add(5, 1, 5, stone); s.add(2, 1, 5, stone); s.add(6, 1, 6, rgb(0xB8C0CC)); s.add(1, 1, 6, rgb(0xB8C0CC))
-        s.draw(&canvas)
-        canvas.outline(rgb(0x2A3040))
-        for (i, (x, color)) in [(2.0, yellow), (6.0, green)].enumerated() {
-            let (gx, gy) = s.point(x, 3.5, 5)
-            canvas.sparkle(gx, gy, 1 + 2 * max(0, sin(phase * 2 + Double(i) * 2)), color.mixed(with: .white, 0.6))
-        }
-        for i in 0..<8 {
-            let age = (t * 2 + h(i, 0, 314)).truncatingRemainder(dividingBy: 1)
-            canvas.ball(h(i, 1, 314) * 62, age * 60, 0.9, rgb(0xFFFFFF), gloss: 0)
-        }
-    }
-
-    /// Okoya Forest: dark pines capped with snow on a white floor, snow still falling.
-    static func okoyaForest(_ t: Double, _ canvas: inout EggCanvas) {
-        var s = Scene()
-        s.base = 38
-        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0xF0F6FC).mixed(with: rgb(0xD4E2EE), h(x, z, 310)) }, side: rgb(0x6A5A48))
-        for (x, z) in [(1, 1), (5, 2), (2, 5), (6, 6), (4, 4)] {
-            s.add(x, 1, z, rgb(0x5A3E2A))
-            s.box((x - 1)...(x + 1), 2...2, (z - 1)...(z + 1), rgb(0x2E5A44))
-            s.box(x...x, 3...3, z...z, rgb(0x356A4E))
-            s.add(x, 4, z, rgb(0xF4F8FF))
-        }
-        s.draw(&canvas)
-        canvas.outline(rgb(0x14283A))
-        for i in 0..<10 {
-            let age = (t * 2 + h(i, 0, 311)).truncatingRemainder(dividingBy: 1)
-            canvas.ball(h(i, 1, 311) * 62, age * 60, 0.9, rgb(0xFFFFFF), gloss: 0)
-        }
     }
 
     /// Casseroya Lake: a wide blue lake in a grassy rim, a green islet with a tree and lily pads on the water.
