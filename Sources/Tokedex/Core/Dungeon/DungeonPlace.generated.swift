@@ -31,7 +31,7 @@ extension DungeonPlace {
             id: "routes12And16", region: .kanto, tier: .t2, needsKey: false,
             isHidden: false, bosses: [143], midBosses: [],
             secretBosses: [], conditions: [:],
-            name: DungeonCatalog.named("12번도로·16번도로", "Routes 12 and 16", "12ばんどうろ・16ばんどうろ", "Rutas 12 y 16", "Routes 12 et 16", "Routes 12 and 16", "Routen 12 und 16", "Routes 12 and 16"),
+            name: DungeonCatalog.named("12번도로", "Route 12", "12ばんどうろ", "Ruta 12", "Route 12", "Route 12", "Route 12", "Route 12"),
             scene: PlaceScenes.scene("routes12And16")),
         DungeonPlace(
             id: "safariZone", region: .kanto, tier: .t3, needsKey: false,

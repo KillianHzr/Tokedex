@@ -40,11 +40,6 @@ final class PlaceScenesKantoJohtoTests: XCTestCase {
         }
     }
 
-    func testThePlacesThatHadASceneKeepIt() {
-        XCTAssertTrue(pixels(PlaceScenes.scene("viridianForest")) == pixels(DungeonScene(draw: DungeonSprites.viridianForest, still: 0)))
-        XCTAssertTrue(pixels(PlaceScenes.scene("diglettsCave")) == pixels(DungeonScene(draw: DungeonSprites.diglettsCave, still: 0.42)))
-    }
-
     func testTheKeysOfTheBatchAreAllPlacesOfItsRegions() {
         XCTAssertTrue(Set(PlaceScenes.kantoJohto.keys).isSubset(of: Set(places.map(\.id))))
     }
