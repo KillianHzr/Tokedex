@@ -22,7 +22,7 @@ struct FusionLab: Sendable {
         FusionLab(id: "hoenn", region: .hoenn, legendaries: [377, 378, 379, 380, 381, 382, 383, 384, 385, 386],
                   name: DungeonCatalog.named("Devon Corporation", "Devon Corporation", "デボンコーポレーション", "Devon S. A.", "Devon SARL",
                                              "Corporação Devon", "Devon Corporation", "Devon Corporation"),
-                  scene: DungeonScene(draw: DungeonSprites.devonCorporation, still: 0)),
+                  scene: DungeonScene(draw: DungeonSprites.devonCorporationLore, still: 0)),
         FusionLab(id: "sinnoh", region: .sinnoh, legendaries: [483, 484, 487, 486, 488, 492],
                   name: DungeonCatalog.named("Pokémon Research Lab", "Pokémon Research Lab", "ポケモン研究所", "Laboratorio del Profesor Serbal",
                                              "Laboratoire du Prof. Sorbier", "Pokémon Research Lab", "Pokémon-Labor",
