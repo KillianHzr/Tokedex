@@ -31,7 +31,7 @@ struct FusionLab: Sendable {
         FusionLab(id: "unova", region: .unova, legendaries: [643, 644, 646, 648, 649],
                   name: DungeonCatalog.named("P2 Laboratory", "P2 Laboratory", "Ｐ２ラボ", "Laboratorio P+P", "Labo P2", "P2 Laboratory",
                                              "P2-Labor", "P2 Laboratory"),
-                  scene: DungeonScene(draw: DungeonSprites.p2Laboratory, still: 0))
+                  scene: DungeonScene(draw: DungeonSprites.p2LaboratoryLore, still: 0))
     ]
 
     private var generation: Int {
