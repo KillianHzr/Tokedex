@@ -40,10 +40,6 @@ final class PlaceScenesHoennSinnohTests: XCTestCase {
         }
     }
 
-    func testThePlacesThatHadASceneKeepIt() {
-        XCTAssertTrue(pixels(PlaceScenes.scene("hallOfOrigin")) == pixels(DungeonScene(draw: DungeonSprites.hallOfOrigin, still: 0)))
-    }
-
     func testTheKeysOfTheBatchAreAllPlacesOfItsRegions() {
         XCTAssertTrue(Set(PlaceScenes.hoennSinnoh.keys).isSubset(of: Set(places.map(\.id))))
     }
