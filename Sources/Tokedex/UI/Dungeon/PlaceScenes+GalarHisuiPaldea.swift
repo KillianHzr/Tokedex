@@ -10,11 +10,11 @@ extension PlaceScenes {
         "crownShrine": DungeonScene(draw: DungeonSprites.crownShrine, still: 0),
         "splitDecisionRuins": DungeonScene(draw: DungeonSprites.splitDecisionRuins, still: 0),
         "okoyaForest": DungeonScene(draw: DungeonSprites.okoyaForest, still: 0),
-        "obsidianFieldlands": DungeonScene(draw: DungeonSprites.obsidianFieldlands, still: 0),
-        "crimsonMirelands": DungeonScene(draw: DungeonSprites.crimsonMirelands, still: 0),
-        "cobaltCoastlands": DungeonScene(draw: DungeonSprites.cobaltCoastlands, still: 0),
-        "coronetHighlands": DungeonScene(draw: DungeonSprites.coronetHighlands, still: 0),
-        "alabasterIcelands": DungeonScene(draw: DungeonSprites.alabasterIcelands, still: 0),
+        "obsidianFieldlands": DungeonScene(draw: DungeonSprites.obsidianFieldlandsLore, still: 0),
+        "crimsonMirelands": DungeonScene(draw: DungeonSprites.crimsonMirelandsLore, still: 0),
+        "cobaltCoastlands": DungeonScene(draw: DungeonSprites.cobaltCoastlandsLore, still: 0),
+        "coronetHighlands": DungeonScene(draw: DungeonSprites.coronetHighlandsLore, still: 0),
+        "alabasterIcelands": DungeonScene(draw: DungeonSprites.alabasterIcelandsLore, still: 0),
         "casseroyaLake": DungeonScene(draw: DungeonSprites.casseroyaLake, still: 0),
         "asadoDesert": DungeonScene(draw: DungeonSprites.asadoDesert, still: 0),
         "areaZero": DungeonScene(draw: DungeonSprites.areaZero, still: 0),
@@ -216,100 +216,6 @@ extension DungeonSprites {
         for i in 0..<10 {
             let age = (t * 2 + h(i, 0, 311)).truncatingRemainder(dividingBy: 1)
             canvas.ball(h(i, 1, 311) * 62, age * 60, 0.9, rgb(0xFFFFFF), gloss: 0)
-        }
-    }
-
-    /// Obsidian Fieldlands: golden grass plains rolling under the wind, a lone tree and shards of black glass.
-    static func obsidianFieldlands(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 38
-        s.ground({ x, z in 1 + (sin(Double(x) * 0.8 + Double(z) * 0.6) > 0.5 ? 1 : 0) }, top: { x, z, _ in
-            rgb(0xC8C060).mixed(with: rgb(0x9AB04E), h(x, z, 312))
-        }, side: rgb(0x7A6A3E))
-        for y in 2...4 { s.add(5, y, 2, rgb(0x6A4A2E)) }
-        s.box(4...6, 5...5, 1...3, rgb(0x5E9A3E))
-        s.box(5...5, 6...6, 2...2, rgb(0x6AAE48))
-        for (x, z) in [(1, 5), (2, 2)] { s.add(x, 2, z, rgb(0x2A2438)); s.add(x, 3, z, rgb(0x4A3E64), glow: true) }
-        s.draw(&canvas)
-        canvas.outline(rgb(0x3A3414))
-        for i in 0..<5 {
-            let x = (t * 40 + Double(i) * 17).truncatingRemainder(dividingBy: 80) - 10
-            canvas.path([(x, 14 + Double(i) * 8), (x + 5, 13 + Double(i) * 8 + sin(phase + Double(i))), (x + 10, 14 + Double(i) * 8)], width: 1, rgb(0xF8F4D0))
-        }
-    }
-
-    /// Crimson Mirelands: a red marsh of rust mud and dark crimson pools, dead stumps and bubbles breaking the surface.
-    static func crimsonMirelands(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 38
-        s.ground({ _, _ in 1 }, top: { x, z, _ in
-            h(x, z, 313) > 0.5 ? water(x, z, phase, rgb(0x8A2E4A)) : rgb(0x9A5A3E).mixed(with: rgb(0x7A4632), h(x, z, 314))
-        }, side: rgb(0x5A3226))
-        for (x, z, hgt) in [(1, 1, 3), (6, 2, 2), (2, 6, 3)] where h(x, z, 313) <= 0.5 {
-            for y in 1...hgt { s.add(x, y, z, rgb(0x4A3238)) }
-            s.add(x + 1 > 7 ? x - 1 : x + 1, hgt, z, rgb(0x4A3238))
-        }
-        s.draw(&canvas)
-        canvas.outline(rgb(0x2A1018))
-        for i in 0..<6 {
-            let age = (t + h(i, 0, 315)).truncatingRemainder(dividingBy: 1)
-            canvas.ball(10 + h(i, 1, 315) * 44, 46 - age * 22, 1 + age, rgb(0xE05A7A).mixed(with: .white, 0.2), gloss: 0.4)
-        }
-    }
-
-    /// Cobalt Coastlands: a sandy shore with grass behind, a wooden jetty over the sea and a rock stack in the waves.
-    static func cobaltCoastlands(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 38
-        s.ground({ _, z in z > 3 ? 1 : 2 }, top: { x, z, _ in
-            if z > 3 { return water(x, z, phase, rgb(0x2E7AC8)) }
-            return z > 1 ? rgb(0xF0DCA0).mixed(with: rgb(0xDCC584), h(x, z, 316)) : rgb(0x6AB04A).mixed(with: rgb(0x52983E), h(x, z, 316))
-        }, side: rgb(0xA89060))
-        for z in 3...7 { for x in 2...3 { s.add(x, 1, z, rgb(0x9A6A3E)) } }
-        s.box(6...6, 1...3, 6...7, rgb(0x7A7E88))
-        s.draw(&canvas)
-        canvas.outline(rgb(0x14304A))
-        let gx = (t * 70).truncatingRemainder(dividingBy: 80) - 8
-        canvas.path([(gx, 14), (gx + 3, 12 + sin(phase * 3)), (gx + 6, 14)], width: 1, rgb(0xFFFFFF))
-    }
-
-    /// Coronet Highlands: a tall grey peak with a snow cap above green slopes, clouds drifting at its foot.
-    static func coronetHighlands(_ t: Double, _ canvas: inout EggCanvas) {
-        var s = Scene()
-        s.base = 46
-        s.ground({ x, z in 1 + max(0, 6 - Int(1.4 * hypot(Double(x) - 3.5, Double(z) - 3.5))) }, top: { x, z, y in
-            if y >= 5 { return rgb(0xF4F8FF) }
-            return y >= 3 ? rgb(0x8E8E9A).mixed(with: rgb(0x767684), h(x, z, 317)) : rgb(0x5CA042).mixed(with: rgb(0x468A38), h(x, z, 317))
-        }, side: rgb(0x6A6270))
-        s.draw(&canvas)
-        canvas.outline(rgb(0x20243A))
-        for i in 0..<3 {
-            puff(&canvas, (t * 80 + Double(i) * 30).truncatingRemainder(dividingBy: 90) - 14, 46 + Double(i) * 5, rgb(0xFFFFFF))
-        }
-    }
-
-    /// Alabaster Icelands: a pale blue ice field cracked in lines, ice blocks piled up and a glint crossing them.
-    static func alabasterIcelands(_ t: Double, _ canvas: inout EggCanvas) {
-        let phase = 2 * Double.pi * t
-        var s = Scene()
-        s.base = 40
-        s.ground({ _, _ in 1 }, top: { x, z, _ in
-            x == z || x == z + 3 ? rgb(0x8AB4D8) : rgb(0xD4ECFA).mixed(with: rgb(0xBEDDF2), h(x, z, 318))
-        }, side: rgb(0x7AA0C4))
-        s.box(1...2, 1...3, 1...2, rgb(0xB4DCF4))
-        s.box(1...1, 4...4, 1...1, rgb(0xCCE8FA))
-        s.box(5...6, 1...2, 4...6, rgb(0xA4D0EE))
-        s.add(5, 3, 5, rgb(0xCCE8FA))
-        s.draw(&canvas)
-        canvas.outline(rgb(0x1E3E5E))
-        let (gx, gy) = s.point(1.5, 1.5, 3.5)
-        canvas.sparkle(gx + 2, gy, 1 + 2 * max(0, sin(phase * 2)), rgb(0xFFFFFF))
-        for i in 0..<8 {
-            let age = (t + h(i, 0, 319)).truncatingRemainder(dividingBy: 1)
-            canvas.ball(h(i, 1, 319) * 62, age * 60, 0.9, rgb(0xFFFFFF), gloss: 0)
         }
     }
 
