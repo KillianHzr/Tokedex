@@ -18,7 +18,7 @@ struct FusionLab: Sendable {
                   name: DungeonCatalog.named("Prof. Elm's Laboratory", "Prof. Elm's Laboratory", "ウツギポケモンけんきゅうじょ",
                                              "Laboratorio del Profesor Elm", "Laboratoire du Prof. Orme", "Prof. Elm's Laboratory",
                                              "Prof. Linds Labor", "Prof. Elm's Laboratory"),
-                  scene: DungeonScene(draw: DungeonSprites.elmLab, still: 0)),
+                  scene: DungeonScene(draw: DungeonSprites.elmLabLore, still: 0)),
         FusionLab(id: "hoenn", region: .hoenn, legendaries: [377, 378, 379, 380, 381, 382, 383, 384, 385, 386],
                   name: DungeonCatalog.named("Devon Corporation", "Devon Corporation", "デボンコーポレーション", "Devon S. A.", "Devon SARL",
                                              "Corporação Devon", "Devon Corporation", "Devon Corporation"),
