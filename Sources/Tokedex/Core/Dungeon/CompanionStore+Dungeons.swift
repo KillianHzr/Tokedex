@@ -627,10 +627,12 @@ extension CompanionStore {
         // hideout's leader is no capture.
         if !id.isChallenge, !id.isHideout {
             let species = expedition.boss.speciesID
-            let reward = bossReward(species)
+            let reward = bossReward(for: expedition.boss)
             if reward != .ownEgg { expedition.bossReward = reward }
-            // A legendary the player has, never shiny, its egg not won yet: it comes shiny, for its shiny egg.
-            let forcedShiny = reward == .ownEgg && SpeciesInfo.lineRarity(of: species) == .legendary && hasCaughtBoss(species)
+            // A legendary the player has, never shiny, its egg not won yet: it comes shiny, for its shiny egg. Not the
+            // Cinnabar Lab's fusion: its egg is the Legendary Fusion Egg, not its head's.
+            let forcedShiny = reward == .ownEgg && expedition.boss.fusion == nil
+                && SpeciesInfo.lineRarity(of: species) == .legendary && hasCaughtBoss(species)
             if forcedShiny { expedition.boss.isShiny = true }
             // A shiny boss is recovered shiny, even a basic one already caught (the owner, 2026-12-04): its own egg,
             // shiny, in place of the duplicate's tier egg (`recoversShiny`).
@@ -853,6 +855,13 @@ extension CompanionStore {
         return hasCaughtShiny(speciesID) ? .legendaryEgg : .ownEgg
     }
 
+    /// What catching this boss would give now: the Cinnabar Lab's fusion always gives its Legendary Fusion Egg, found
+    /// nowhere else, whatever its head's own egg (Killian, 2026-12-18: a Giratina-headed fusion gave the loot only, as
+    /// Giratina's egg was won at Mt. Coronet); any other boss, `bossReward(_:)` of its species.
+    func bossReward(for boss: ExpeditionBoss) -> Expedition.BossReward {
+        boss.fusion != nil ? .ownEgg : bossReward(boss.speciesID)
+    }
+
     /// Whether a shiny boss is recovered shiny in place of the duplicate's tier egg (the owner, 2026-12-04: "si on
     /// capture un boss shiny on doit le récupérer en shiny ... au lieu d'avoir un oeuf on doit avoir l'oeuf pour ce
     /// pokémon en shiny"). A basic boss already caught but not shiny gives its own egg, shiny, so the player gets the
@@ -893,7 +902,7 @@ extension CompanionStore {
         guard !id.isChallenge, !id.isHideout, odds.runs > 0 else { return nil }
         let bag = Dictionary(uniqueKeysWithValues: DungeonTeamBuilder.Odds.balls.map { ($0, itemCount($0)) })
         let caught = odds.wonRuns.reduce(0.0) { sum, run in
-            guard bossReward(run.boss.speciesID) != .lootOnly else { return sum }
+            guard bossReward(for: run.boss) != .lootOnly else { return sum }
             let held = bag.merging(run.foundBalls, uniquingKeysWith: +)
             return sum + ExpeditionEngine.automaticCatchOdds(run.boss, keepsMasterBall: keepsMasterBall, held: held)
         }
@@ -904,6 +913,8 @@ extension CompanionStore {
     /// boss is the one shown.
     func mayMeetALegendary(_ id: DungeonID, boss: BattleForm?) -> Bool {
         if id.isChallenge { return boss.map { SpeciesInfo.lineRarity(of: $0.speciesID) == .legendary } ?? false }
+        // The Cinnabar Lab's boss is two legendaries fused, always caught for its Legendary Fusion Egg.
+        if id.fusesItsPokemon { return true }
         // Not one whose egg was won: it gives the loot only, with no throw.
         if dungeonInfo(id).bosses.contains(where: {
             SpeciesInfo.lineRarity(of: $0) == .legendary && bossReward($0) != .lootOnly
@@ -1137,7 +1148,9 @@ extension CompanionStore {
         let caught = captures - (secretAfterCaught ? 1 : 0) > 0
         let secretInPlace = e.secret.map { !$0.after } ?? false
         // The egg given in place of the boss's own is the boss's, never doubled: one Legendary Egg for one legendary.
-        let inPlace = caught ? ExpeditionEngine.eggInPlace(e.bossReward, tier: dungeon.tier)?.rawValue : nil
+        // The Cinnabar Lab's fusion gives its Legendary Fusion Egg (`ExpeditionEngine.throwBall`), its own egg.
+        let inPlace = !caught ? nil : e.boss.fusion != nil ? ItemKind.legendaryFusionEgg.rawValue
+            : ExpeditionEngine.eggInPlace(e.bossReward, tier: dungeon.tier)?.rawValue
         var unlockedMove: String?
         // Its draws for the luck journal: noted as it went, or read back from its log for one set off before.
         var draws = e.draws?.dated(currentDate)
@@ -1227,8 +1240,9 @@ extension CompanionStore {
                 progress.stashes.removeAll { $0.team == team }
                 progress.ambushes.removeAll { $0.team == team && $0.won == nil }
             }
-            // A legendary boss's egg, or the Legendary Egg in its place, is won once.
-            if caught, !secretInPlace, SpeciesInfo.lineRarity(of: e.boss.speciesID) == .legendary {
+            // A legendary boss's egg, or the Legendary Egg in its place, is won once; the Lab's fusion wins neither of its
+            // legendaries' own.
+            if caught, !secretInPlace, e.boss.fusion == nil, SpeciesInfo.lineRarity(of: e.boss.speciesID) == .legendary {
                 progress.legendaryEggsWon.insert(e.boss.speciesID)
             }
             // Caught in its dungeon: its place shows it whole, and it counts for Mt. Coronet (the owner, 2026-11-12).
