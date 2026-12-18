@@ -13,7 +13,7 @@ struct FusionLab: Sendable {
         FusionLab(id: "kanto", region: .kanto, legendaries: [144, 145, 146, 150, 151],
                   name: DungeonCatalog.named("Cinnabar Lab", "Cinnabar Lab", "グレンラボラトリー", "Laboratorio de Isla Canela",
                                              "Laboratoire de Cramois'Île", "Cinnabar Lab", "Zinnoberinsel-Labor", "Cinnabar Lab"),
-                  scene: DungeonScene(draw: DungeonSprites.cinnabarLab, still: 0)),
+                  scene: DungeonScene(draw: DungeonSprites.cinnabarLabLore, still: 0)),
         FusionLab(id: "johto", region: .johto, legendaries: [243, 244, 245, 249, 250, 251],
                   name: DungeonCatalog.named("Prof. Elm's Laboratory", "Prof. Elm's Laboratory", "ウツギポケモンけんきゅうじょ",
                                              "Laboratorio del Profesor Elm", "Laboratoire du Prof. Orme", "Prof. Elm's Laboratory",
