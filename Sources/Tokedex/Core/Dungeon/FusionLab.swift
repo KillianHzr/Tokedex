@@ -27,7 +27,7 @@ struct FusionLab: Sendable {
                   name: DungeonCatalog.named("Pokémon Research Lab", "Pokémon Research Lab", "ポケモン研究所", "Laboratorio del Profesor Serbal",
                                              "Laboratoire du Prof. Sorbier", "Pokémon Research Lab", "Pokémon-Labor",
                                              "Pokémon Research Lab"),
-                  scene: DungeonScene(draw: DungeonSprites.rowanLab, still: 0)),
+                  scene: DungeonScene(draw: DungeonSprites.rowanLabLore, still: 0)),
         FusionLab(id: "unova", region: .unova, legendaries: [643, 644, 646, 648, 649],
                   name: DungeonCatalog.named("P2 Laboratory", "P2 Laboratory", "Ｐ２ラボ", "Laboratorio P+P", "Labo P2", "P2 Laboratory",
                                              "P2-Labor", "P2 Laboratory"),

@@ -14,7 +14,7 @@ enum PlaceScenes {
         "ceruleanCave": DungeonScene(draw: DungeonSprites.ceruleanCave, still: 0),
         "victoryRoadKanto": DungeonScene(draw: DungeonSprites.victoryRoad, still: 0),
         "ruinsOfAlph": DungeonScene(draw: DungeonSprites.ruinsOfAlphLore, still: 0),
-        "hallOfOrigin": DungeonScene(draw: DungeonSprites.hallOfOrigin, still: 0),
+        "hallOfOrigin": DungeonScene(draw: DungeonSprites.hallOfOriginLore, still: 0),
     ].merging(kantoJohto) { own, _ in own }
     .merging(hoennSinnoh) { own, _ in own }
     .merging(unovaKalosAlola) { own, _ in own }
