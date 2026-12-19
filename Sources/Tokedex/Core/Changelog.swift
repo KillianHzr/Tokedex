@@ -146,6 +146,19 @@ enum Changelog {
                            "Старые подземелья закроются \(d). В этот день все переходят к новым подземельям. Идущая экспедиция сначала завершается.")
             }),
         ]),
+        ChangelogDay(date: "2026-12-18", entries: [
+            .fixed("2026-12-18-lab-fusion-boss-egg") { l in
+                let lab = l.dungeonName(.cinnabarLab), egg = l.itemName(.legendaryFusionEgg)
+                return l.t("\"\(lab)\"의 퓨전 보스는 이제 언제나 잡을 수 있고 \(egg)을 줘요. 머리 쪽 전설의 알을 이미 받았어도 전리품만 주지 않아요.",
+                           "The fused boss of \"\(lab)\" can now always be caught for its \(egg), even when you already won its head legendary's egg.",
+                           "「\(lab)」のフュージョンボスは、頭の伝説のタマゴをもらったあとでも、いつでもつかまえられて\(egg)をくれます。",
+                           "El jefe fusionado de \"\(lab)\" ahora siempre se puede capturar y da su \(egg), aunque ya hayas ganado el huevo del legendario de su cabeza.",
+                           "Le boss fusionné de \"\(lab)\" se capture maintenant toujours et donne son \(egg), même si tu as déjà gagné l'œuf du légendaire de sa tête.",
+                           "O chefe fundido de \"\(lab)\" agora sempre pode ser capturado e dá seu \(egg), mesmo que você já tenha ganhado o ovo do lendário da cabeça.",
+                           "Der fusionierte Boss von \"\(lab)\" lässt sich jetzt immer fangen und gibt sein \(egg), auch wenn du das Ei des Legendären seines Kopfes schon gewonnen hast.",
+                           "Слитого босса локации \"\(lab)\" теперь всегда можно поймать ради его предмета \"\(egg)\", даже если яйцо легендарного покемона его головы уже получено.")
+            },
+        ]),
         ChangelogDay(date: "2026-12-16", entries: [
             .fixed("2026-12-16-compose-fusions") { l in
                 l.t("\"\(l.dungeonComposeForMe)\"이 이제 졸업한 퓨전도 팀 후보로 따져 봐요.",

@@ -913,6 +913,16 @@ read_when:
   and his advice names the forms to put on (`OakDungeonTests.testTheDungeonProposedSaysWhichFormTheSearchPutOn`). Sweep:
   the ambush defenders picked without a saved team (`ambushDefenders`) also read the chosen forms only; not changed here.
 
+- **A fused boss is read as a fusion, never as its head.** The Cinnabar Lab's boss is two legendaries fused, but the
+  departure asked `bossReward` of its head species: a Giratina-headed fusion, Giratina's own egg won at Mt. Coronet, gave
+  the loot only, with no throw and no Legendary Fusion Egg (Killian, 2026-12-18). The same read forced it shiny for its
+  head's shiny egg, marked the head's own egg won once caught, and doubled its egg at a first victory. **Why it was
+  missed:** #269's Lab tests checked the fusion's draw and battle with no save behind it; none set off with the head's
+  egg already won. `bossReward(for:)` gives a fusion its own egg, the departure forces no fusion shiny, the end wins no
+  legendary's egg for it and doubles none of its Legendary Fusion Egg (`DungeonStoreTests.testTheLabsFusedBossIsCaughtWhateverItsHeadsEgg`).
+  Sweep: `catchOdds` and `mayMeetALegendary` read the fusion too; `bossesCaught`/`bossesReached` keep the head on purpose
+  (the Lab's draw of bosses not yet caught).
+
 ## 외부 로그·사용량 소스
 
 - **토큰 파일 파서는 외부 도구의 실제 직렬화 구조체(중첩 객체)를 반영해야 한다.** `jetski-standalone-oauth-token`

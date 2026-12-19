@@ -510,6 +510,34 @@ final class DungeonStoreTests: XCTestCase {
         }
     }
 
+    /// The Cinnabar Lab's boss is two legendaries fused: its capture gives the Legendary Fusion Egg, whatever its head's
+    /// own egg (Killian, 2026-12-18: a Giratina-headed fusion gave the loot only, Giratina's egg won at Mt. Coronet). It is
+    /// never forced shiny for its head's shiny egg, and catching it wins neither legendary's own egg.
+    func testTheLabsFusedBossIsCaughtWhateverItsHeadsEgg() throws {
+        let bosses = DungeonCatalog.dungeon(.cinnabarLab).bosses
+        let fused = GraduatedFusion(id: GraduatedFusion.idPrefix + "lab", key: FusionKey(head: 4, body: 1), isShiny: false,
+                                    rarity: .rare, nature: .modest, profile: PokemonProfile.generate(seed: 3), caughtAt: now)
+        for eggsWon in [true, false] {
+            // Every head owned, never shiny: an ordinary legendary boss would come shiny for its shiny egg.
+            let heads = eggsWon ? [] : bosses.map { graduated($0, rarity: .legendary) }
+            let s = try store(dex: strong + heads, inventory: [.legendaryKey: 5, .masterBall: 1]) {
+                $0.graduatedFusions = [fused]
+                if eggsWon { $0.dungeons.legendaryEggsWon = Set(bosses) }
+            }
+            XCTAssertTrue(s.mayMeetALegendary(.cinnabarLab, boss: nil), "eggs won: \(eggsWon)")
+            XCTAssertTrue(s.startExpedition(.cinnabarLab, team: strong.map(\.id)))
+            let boss = try XCTUnwrap(s.expedition?.boss)
+            XCTAssertNotNil(boss.fusion)
+            XCTAssertNil(s.expedition?.bossReward, "eggs won: \(eggsWon)")
+            if !eggsWon { XCTAssertFalse(boss.isShiny, "not forced shiny for its head's egg") }
+            catchTheBoss(s)
+            let result = try XCTUnwrap(s.dungeonProgress.lastResult)
+            XCTAssertTrue(result.caught, "the Master Ball")
+            XCTAssertEqual(result.loot.items[ItemKind.legendaryFusionEgg.rawValue], 1)
+            XCTAssertEqual(s.dungeonProgress.legendaryEggsWon, eggsWon ? Set(bosses) : [], "no legendary's own egg won")
+        }
+    }
+
     /// A legendary whose egg was won gives the loot only (the owner, 2026-11-04): no throw, so no ball spent, and the
     /// Master Ball's box is not offered. An egg in the Bag or incubating counts as won.
     func testALegendaryWhoseEggWasWonGivesTheLootOnly() throws {
