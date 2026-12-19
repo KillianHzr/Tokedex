@@ -216,4 +216,14 @@ final class FusionLabEggTests: XCTestCase {
         XCTAssertTrue(s.startExpedition(lab, team: s.state.dex.prefix(6).map(\.id)))
         XCTAssertEqual(s.expedition?.boss.isShiny, true)
     }
+
+    func testTheBossIsCaughtForItsEggEvenWhenItsLegendariesEggsWereWon() throws {
+        let s = try store { st in
+            st.dungeons.legendaryEggsWon = Set(self.birds)
+            st.usedSinceInstall = 0
+        }
+        XCTAssertTrue(s.startExpedition(lab, team: s.state.dex.prefix(6).map(\.id)))
+        XCTAssertNotNil(s.expedition?.boss.fusion)
+        XCTAssertNil(s.expedition?.bossReward)
+    }
 }
