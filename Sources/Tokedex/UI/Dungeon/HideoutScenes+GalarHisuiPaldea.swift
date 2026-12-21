@@ -25,7 +25,7 @@ extension DungeonSprites {
             for x in finRange { for z in finRange { s.add(x, y, z, fin, left: fin.mixed(with: .black, 0.18), right: fin.mixed(with: .black, 0.4)) } }
             spikes.append((Double(finRange.lowerBound), Double(finRange.upperBound + 1), Double(y), Double(finRange.count)))
             y += 1
-            let height = k < 3 ? 3 : 2
+            let height = k < 1 ? 3 : 2
             for _ in 0..<height {
                 for x in coreRange { for z in coreRange {
                     s.add(x, y, z, core, left: (x + y) % 2 == 0 ? glass : core.mixed(with: .black, 0.2), right: core.mixed(with: .black, 0.42))

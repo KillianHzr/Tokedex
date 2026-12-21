@@ -16,9 +16,7 @@ final class PlaceScenesLoreKalosTests: XCTestCase {
     ]
 
     private func pixels(_ draw: Draw) throws -> Data {
-        var canvas = EggCanvas(size: 64)
-        draw(0, &canvas)
-        return try XCTUnwrap(canvas.image()?.dataProvider?.data as Data?)
+        try XCTUnwrap(DungeonSprites.fitted(draw, at: 0).image()?.dataProvider?.data as Data?)
     }
 
     func testEveryKalosPlaceDrawsItsLoreScene() throws {

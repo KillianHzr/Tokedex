@@ -686,11 +686,21 @@ enum DungeonSprites {
     static func image(_ id: DungeonID) -> CGImage? {
         let key = CacheKey(id: id, roster: VillainRoster.current)
         if let cached = cache[key] { return cached }
-        var canvas = EggCanvas(size: 64)
-        draw(id)(still(id), &canvas)
-        let image = canvas.image()
+        let image = fitted(draw(id), at: still(id)).image()
         cache[key] = image
         return image
+    }
+
+    /// A diorama whose ground runs past the 64 pixels' bottom, raised by what runs past.
+    static func fitted(_ draw: (Double, inout EggCanvas) -> Void, at t: Double) -> EggCanvas {
+        var room = EggCanvas(size: 96)
+        draw(t, &room)
+        guard let bottom = (0..<room.size).last(where: { y in (0..<64).contains { !room.isEmpty($0, y) } }), bottom > 63 else {
+            var canvas = EggCanvas(size: 64)
+            draw(t, &canvas)
+            return canvas
+        }
+        return room.square(64, top: bottom - 63)
     }
 
     private struct CacheKey: Hashable {

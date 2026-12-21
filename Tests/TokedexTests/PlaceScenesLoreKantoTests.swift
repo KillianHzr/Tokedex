@@ -24,9 +24,7 @@ final class PlaceScenesLoreKantoTests: XCTestCase {
     ]
 
     private func pixels(_ draw: Draw, at t: Double = 0) throws -> Data {
-        var canvas = EggCanvas(size: 64)
-        draw(t, &canvas)
-        return try XCTUnwrap(canvas.image()?.dataProvider?.data as Data?)
+        try XCTUnwrap(DungeonSprites.fitted(draw, at: t).image()?.dataProvider?.data as Data?)
     }
 
     func testEveryKantoPlaceAndItsLabDrawItsLoreScene() throws {
