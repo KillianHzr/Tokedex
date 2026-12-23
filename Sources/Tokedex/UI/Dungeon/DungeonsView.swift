@@ -69,11 +69,16 @@ struct DungeonsView: View {
         hideoutCards
         SectionTitle(text: l.dungeonChallengesTitle, systemImage: "flag.fill")
         challengeCards
-        ForEach(DungeonRegion.allCases, id: \.self) { region in
-            regionHeader(region, l).padding(.top, 6)
-            if nav.unfoldedRegions.contains(region) {
-                ForEach(DungeonCatalog.listed(in: region, store: store), id: \.self) { id in
-                    DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+        // Not lazy: a `LazyVStack` guesses its rows' heights again when cards come in between, and the list jumps up.
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(DungeonRegion.allCases, id: \.self) { region in
+                regionHeader(region, l).padding(.top, 6)
+                if nav.unfoldedRegions.contains(region) {
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        ForEach(DungeonCatalog.listed(in: region, store: store), id: \.self) { id in
+                            DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+                        }
+                    }
                 }
             }
         }
