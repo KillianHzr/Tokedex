@@ -190,7 +190,6 @@ struct DungeonCard: View {
     var body: some View {
         let l = store.l
         let dungeon = DungeonCatalog.dungeon(id)
-        let (size, rules) = store.teamRules(id)
         // A dungeon won before a rule changed stays open (`isDungeonOpen`).
         let unmet = store.isDungeonOpen(id) ? [] : store.unmetUnlocks(id)
         let waiting = store.missingSpecies(id)
@@ -225,7 +224,7 @@ struct DungeonCard: View {
                             Badge(l.typeName(type).uppercased(), tint: .type(type), size: 10).fixedSize()
                         }
                     }
-                    Text(([l.dungeonTeamSize(size)] + rules.map(l.dungeonRule)).joined(separator: " · "))
+                    Text(Self.teamLine(id, locked: locked, store: store))
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -255,6 +254,13 @@ struct DungeonCard: View {
             }
         }
         .heroCard(colors: locked ? [.gray] : Self.colors(id))
+    }
+
+    /// Its team's size and rules; a closed place keeps its rule for later, a closed Legacy Dungeon tells it.
+    static func teamLine(_ id: DungeonID, locked: Bool, store: CompanionStore) -> String {
+        let (size, rules) = store.teamRules(id)
+        let shown = locked && id.isPlace ? [] : rules
+        return ([store.l.dungeonTeamSize(size)] + shown.map(store.l.dungeonRule)).joined(separator: " · ")
     }
 
     /// The card's colors: its first two types', gray for none; a challenge's own color (`challengeColor`).

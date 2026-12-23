@@ -22,7 +22,7 @@ final class PlaceConditionTests: XCTestCase {
         return entry
     }
 
-    private var strong: [DexEntry] { [6, 9, 3, 25, 143, 130].map(graduated) }
+    private var strong: [DexEntry] { [395, 400, 419, 457, 418, 456].map(graduated) }
 
     private func store(beaten: [(DungeonID, Int)] = [], inventory: [ItemKind: Int] = [.legendaryKey: 500, .masterBall: 2],
                        prepare: (inout CompanionState) -> Void = { _ in }) throws -> CompanionStore {

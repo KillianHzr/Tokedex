@@ -303,6 +303,9 @@ extension L {
                             "Um tipo em comum", "Ein gemeinsamer Typ", "Общий тип")
         case .oneRegion: t("한 지방", "One region", "ひとつの地方", "Una sola región", "Une seule région", "Uma só região",
                            "Eine Region", "Один регион")
+        case .onlyRegion(let region): t("\(regionName(region))만", "\(regionName(region)) only", "\(regionName(region))のみ",
+                                        "Solo \(regionName(region))", "\(regionName(region)) seulement",
+                                        "Só \(regionName(region))", "Nur \(regionName(region))", "Только \(regionName(region))")
         case .maxRarity(.common): t("일반만", "Commons only", "コモンのみ", "Solo comunes", "Que des communs", "Só comuns",
                                     "Nur Gewöhnliche", "Только обычные")
         case .maxRarity(let rarity): t("최대 \(rarityLabel(rarity))", "\(rarityLabel(rarity)) at most",

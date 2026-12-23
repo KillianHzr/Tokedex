@@ -22,7 +22,7 @@ final class EggPerFormTests: XCTestCase {
         st.installBaselineSet = true
         st.lastDate = "d"
         st.claimedTodayTokensByProvider = ["test": 0]
-        st.dex = [6, 9, 3, 25, 143, 130].map { entry($0) } + extra
+        st.dex = [395, 400, 419, 457, 418, 456].map { entry($0) } + extra
         st.active = MonState(baseID: 16, pathIDs: [16, 17, 18], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
         st.dungeons.villainDay = DungeonProgress.challengePeriod(.daily, at: now)
         st.dungeons.catalog = .new
@@ -91,20 +91,20 @@ final class EggPerFormTests: XCTestCase {
 
     func testTheBossComesShinyForTheFormTheyHave() throws {
         let owned = try store(extra: [146, 144, 145].map { entry($0, form: galar) }, keys: 1) { opened(&$0) }
-        XCTAssertTrue(owned.startExpedition(dynaTree, team: ["e6", "e9", "e3", "e25", "e143", "e130"]))
+        XCTAssertTrue(owned.startExpedition(dynaTree, team: ["e395", "e400", "e419", "e457", "e418", "e456"]))
         XCTAssertEqual(owned.expedition?.boss.isShiny, true)
         let baseOnly = try store(extra: [146, 144, 145].map { entry($0) }, keys: 1) { opened(&$0) }
-        XCTAssertTrue(baseOnly.startExpedition(dynaTree, team: ["e6", "e9", "e3", "e25", "e143", "e130"]))
+        XCTAssertTrue(baseOnly.startExpedition(dynaTree, team: ["e395", "e400", "e419", "e457", "e418", "e456"]))
         XCTAssertNotEqual(baseOnly.expedition?.boss.isShiny, true, "owning Moltres says nothing of Galarian Moltres")
     }
 
     func testTheDeparturePromisesTheEggOfTheBossForm() throws {
         let s = try store(keys: 1) { opened(&$0); $0.dungeons.legendaryEggsWon = [144, 145, 146] }
-        XCTAssertTrue(s.startExpedition(dynaTree, team: ["e6", "e9", "e3", "e25", "e143", "e130"]))
+        XCTAssertTrue(s.startExpedition(dynaTree, team: ["e395", "e400", "e419", "e457", "e418", "e456"]))
         XCTAssertNil(s.expedition?.bossReward, "its own egg: the base forms' are won, not this one")
         XCTAssertTrue(s.mayMeetALegendary(dynaTree, boss: nil))
         let won = try store(keys: 1) { opened(&$0); $0.dungeons.legendaryFormsWon = ["144:galar", "145:galar", "146:galar"] }
-        XCTAssertTrue(won.startExpedition(dynaTree, team: ["e6", "e9", "e3", "e25", "e143", "e130"]))
+        XCTAssertTrue(won.startExpedition(dynaTree, team: ["e395", "e400", "e419", "e457", "e418", "e456"]))
         XCTAssertEqual(won.expedition?.bossReward, .lootOnly)
         XCTAssertFalse(won.mayMeetALegendary(dynaTree, boss: nil))
     }

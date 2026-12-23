@@ -2,7 +2,7 @@ import Foundation
 
 /// A place of the new dungeons: what one line of `scripts/dungeon-places/places.tsv` declares (`DungeonPlace.all`, written
 /// by `scripts/generate-places.py`), `DungeonCatalog.places` builds its dungeon from it. Its wild Pokémon come from
-/// `PlaceWilds`, its team size from its tier, and it has no team rule (Q64). Bosses are keys of `SpeciesBattleTable.all`.
+/// `PlaceWilds`, its team size from its tier, its team rule from `PlaceRules`. Bosses are keys of `SpeciesBattleTable.all`.
 struct DungeonPlace: Sendable {
     /// The `id` of `places.tsv`.
     let id: String

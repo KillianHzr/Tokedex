@@ -22,6 +22,7 @@ final class OakPlaceTests: XCTestCase {
     }
 
     private var strong: [DexEntry] { [6, 9, 3, 25, 143, 130].map { graduated($0) } }
+    private var sinnohWaters: [DexEntry] { [395, 400, 419, 457, 418, 456].map { graduated($0) } }
 
     private func place(_ id: String) -> DungeonID { DungeonID(place: id) }
 
@@ -110,7 +111,7 @@ final class OakPlaceTests: XCTestCase {
         XCTAssertEqual(found?.reason, .challenge, "no place of the fourth tier without a Key")
         XCTAssertNotEqual(found?.id.isPlace, true)
 
-        let with = try store(keys: 1, prepare: won(below: .t4))
+        let with = try store(dex: sinnohWaters, keys: 1, prepare: won(below: .t4))
         found = await advice(with) { _ in 1 }
         XCTAssertEqual(found?.id, johto, "Johto and Kalos have two places left, Johto comes first")
         XCTAssertEqual(found?.reason, .firstWin)
@@ -147,7 +148,7 @@ final class OakPlaceTests: XCTestCase {
 
     func testABossIsLookedForFromTheHighestTier() async throws {
         let t3 = firstPlace(.kanto, .t3), t4 = firstPlace(.kanto, .t4)
-        let s = try store(keys: 1) { self.won(below: .t5)(&$0); $0.dungeons.battleForms = Set(BattleForms.all.map(\.key)) }
+        let s = try store(dex: sinnohWaters, keys: 1) { self.won(below: .t5)(&$0); $0.dungeons.battleForms = Set(BattleForms.all.map(\.key)) }
         let found = await advice(s) { $0 == t3 || $0 == t4 ? 1 : 0 }
         XCTAssertEqual(found?.id, t4)
     }
@@ -184,16 +185,16 @@ final class OakPlaceTests: XCTestCase {
             $0.dungeons.battleForms = Set(BattleForms.all.map(\.key))
             $0.dungeons.bossesBeaten = Set(keys)
         }
-        let at = try store(keys: 1, prepare: prepare)
+        let at = try store(dex: sinnohWaters, keys: 1, prepare: prepare)
         let found = await advice(at) { $0 == self.hall ? 0.1 : 0 }
         XCTAssertEqual(found?.id, hall)
         XCTAssertEqual(found?.reason, .hall)
 
-        let under = try store(keys: 1, prepare: prepare)
+        let under = try store(dex: sinnohWaters, keys: 1, prepare: prepare)
         let none = await advice(under) { $0 == self.hall ? 0.09 : 0 }
         XCTAssertNil(none)
 
-        let noKey = try store(prepare: prepare)
+        let noKey = try store(dex: sinnohWaters, prepare: prepare)
         let waits = await advice(noKey) { $0 == self.hall ? 1 : 0 }
         XCTAssertNil(waits, "Arceus is a legendary: it takes a Key")
     }

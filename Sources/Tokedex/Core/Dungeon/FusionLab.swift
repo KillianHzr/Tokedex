@@ -34,20 +34,9 @@ struct FusionLab: Sendable {
                   scene: DungeonScene(draw: DungeonSprites.p2LaboratoryLore, still: 0))
     ]
 
-    private var generation: Int {
-        switch region {
-        case .kanto: 1
-        case .johto: 2
-        case .hoenn: 3
-        case .sinnoh: 4
-        case .unova: 5
-        default: preconditionFailure("\(region) has no Fusion Dungeon")
-        }
-    }
-
     var dungeon: Dungeon {
         let wild = FusionCatalog.memberIDs.filter { species in
-            SpeciesInfo.all[species]?.generation == generation && SpeciesInfo.all[species]?.isLegendary != true
+            SpeciesInfo.all[species]?.generation == region.generation && SpeciesInfo.all[species]?.isLegendary != true
                 && SpeciesInfo.lineRarity(of: species) != .legendary && SpeciesBattleTable.all[species] != nil
         }.sorted()
         return Dungeon(id: DungeonID(fusionLab: id), tier: .t5, teamSize: 6, rules: [], themeTypes: [.psychic], wild: wild,

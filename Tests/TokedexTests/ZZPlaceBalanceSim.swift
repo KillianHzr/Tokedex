@@ -19,8 +19,8 @@ final class ZZPlaceBalanceSim: XCTestCase {
         for place in DungeonCatalog.places + DungeonCatalog.fusionLabs where (tiers.isEmpty || tiers.contains(place.tier.rawValue))
             && (only.isEmpty || only.contains(place.id.rawValue)) {
             let result = PlaceBalance.measure(place, runs: runs)
-            let line = String(format: "%@\tT%d\t%.1f\t%.1f\t%d", place.id.rawValue, place.tier.rawValue,
-                              100 * result.composer, 100 * result.fixed, runs)
+            let line = String(format: "%@\tT%d\t%.1f\t%.1f\t%d\t%@", place.id.rawValue, place.tier.rawValue,
+                              100 * result.composer, 100 * result.fixed, runs, result.fixedKeepsRules ? "kept" : "broken")
             print("PLACE \(line)")
             lines.append(line)
         }
@@ -33,23 +33,26 @@ final class ZZPlaceBalanceSim: XCTestCase {
 enum PlaceBalance {
     static let graduates: [DungeonTier: Int] = [.t1: 12, .t2: 30, .t3: 60, .t4: 120, .t5: 200]
 
-    static func measure(_ dungeon: Dungeon, runs: Int, dex: [DexEntry]? = nil) -> (composer: Double, fixed: Double) {
+    static func measure(_ dungeon: Dungeon, runs: Int, dex: [DexEntry]? = nil) -> (composer: Double, fixed: Double, fixedKeepsRules: Bool) {
         let dex = dex ?? referenceDex(for: dungeon.tier)
         let targets = dungeon.bosses.count <= 8 ? dungeon.bosses.map { PokemonTypeData.types(forSpeciesID: $0) } : []
         let pool = dex.compactMap { entry -> (candidate: DungeonCandidate, spec: BattlerSpec)? in
             DungeonTeamBuilder.spec(for: entry, theme: dungeon.themeTypes, bosses: targets).map { (DungeonCandidate(entry), $0) }
         }
         let size = dungeon.teamSize
-        let start = DungeonTeamBuilder.searchStart(pool, dungeon: dungeon, size: size, rules: [])
+        let start = DungeonTeamBuilder.searchStart(pool, dungeon: dungeon, size: size, rules: dungeon.rules)
         let bench = start.bench.map {
             DungeonTeamBuilder.ComposeChoice.Pick(candidate: $0.candidate,
                                                   member: ExpeditionMember(entryID: $0.candidate.entryID, spec: $0.spec))
         }
         let choice = DungeonTeamBuilder.ComposeChoice(
             teams: start.teams.map { $0.map { ExpeditionMember(entryID: $0.candidate.entryID, spec: $0.spec) } },
-            dungeon: dungeon, boss: nil, bench: bench, rules: [])
+            dungeon: dungeon, boss: nil, bench: bench, rules: dungeon.rules)
         let composed = choice.run()
-        return (winRate(composed, dungeon: dungeon, runs: runs), winRate(strongest(dex, size: size), dungeon: dungeon, runs: runs))
+        let fixed = strongest(dex, size: size)
+        let candidates = fixed.compactMap { member in dex.first { $0.id == member.entryID }.map(DungeonCandidate.init) }
+        return (winRate(composed, dungeon: dungeon, runs: runs), winRate(fixed, dungeon: dungeon, runs: runs),
+                DungeonTeamRules.isValid(candidates, size: size, rules: dungeon.rules))
     }
 
     /// The team the player keeps whatever the place: the highest stat totals, one per species, moves picked outside any place.

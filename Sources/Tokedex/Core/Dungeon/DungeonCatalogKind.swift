@@ -8,6 +8,21 @@ enum DungeonCatalogKind: String, Codable, Sendable {
 /// The groups of the new dungeons' list, in the order the list shows them.
 enum DungeonRegion: String, CaseIterable, Codable, Sendable {
     case kanto, johto, hoenn, sinnoh, unova, kalos, alola, galar, hisui, paldea
+
+    /// Its species' generation, Hisui's being Galar's.
+    var generation: Int {
+        switch self {
+        case .kanto: 1
+        case .johto: 2
+        case .hoenn: 3
+        case .sinnoh: 4
+        case .unova: 5
+        case .kalos: 6
+        case .alola: 7
+        case .galar, .hisui: 8
+        case .paldea: 9
+        }
+    }
 }
 
 extension DungeonCatalog {

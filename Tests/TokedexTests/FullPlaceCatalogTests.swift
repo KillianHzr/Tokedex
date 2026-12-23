@@ -22,7 +22,7 @@ final class FullPlaceCatalogTests: XCTestCase {
         st.installBaselineSet = true
         st.lastDate = "d"
         st.claimedTodayTokensByProvider = ["test": 0]
-        st.dex = [6, 9, 3, 25, 143, 130].map(entry)
+        st.dex = [395, 400, 419, 457, 418, 456].map(entry)
         st.active = MonState(baseID: 16, pathIDs: [16, 17, 18], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
         st.dungeons.villainDay = DungeonProgress.challengePeriod(.daily, at: now)
         st.dungeons.catalog = .new
@@ -43,7 +43,7 @@ final class FullPlaceCatalogTests: XCTestCase {
         }
     }
 
-    private var team: [String] { [6, 9, 3, 25, 143, 130].map { "e\($0)" } }
+    private var team: [String] { [395, 400, 419, 457, 418, 456].map { "e\($0)" } }
 
     // MARK: The table's counts
 
@@ -163,13 +163,11 @@ final class FullPlaceCatalogTests: XCTestCase {
         XCTAssertFalse(DungeonPlace.all.contains { $0.id == "mtCoronet" })
     }
 
-    func testNoPlaceHasATeamRuleAndTheTeamGrowsWithTheTier() {
+    func testTheTeamGrowsWithTheTier() {
         for place in DungeonPlace.all {
             let dungeon = DungeonCatalog.dungeon(DungeonID(place: place.id))
-            XCTAssertEqual(dungeon.rules, [], place.id)
             XCTAssertEqual(dungeon.teamSize, [3, 4, 5, 6, 6][place.tier.rawValue - 1], place.id)
         }
-        XCTAssertEqual(place("hallOfOrigin").rules, [])
     }
 
     func testTheHideoutsKeepTheirIdentifiers() {

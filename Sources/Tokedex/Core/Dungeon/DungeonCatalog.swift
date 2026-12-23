@@ -82,6 +82,8 @@ enum DungeonRule: Codable, Sendable, Hashable {
     case sharedType
     /// Every member from one region, by its generation.
     case oneRegion
+    /// Every member from this region, the place's own (Q154); a fusion by its head.
+    case onlyRegion(DungeonRegion)
     case maxRarity(Rarity)
     case bannedType(PokemonType)
     case onlyShinies
@@ -488,7 +490,7 @@ enum DungeonCatalog {
             return ExpeditionBoss(speciesID: species, form: form, isShiny: false)
         }
         let wild = PlaceWilds.wild(placeID: place.id, tier: place.tier, bosses: place.bosses)
-        return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: [],
+        return Dungeon(id: id, tier: place.tier, teamSize: [3, 4, 5, 6, 6][place.tier.rawValue - 1], rules: PlaceRules.rules(of: place.id),
                        themeTypes: types(of: place, wild: wild), wild: wild, bosses: bosses, bossForms: forms,
                        midBosses: midBosses, unlocks: ladderUnlock(of: place) + (PlaceOpenDays.weekdays[place.id].map { [.openDays($0)] } ?? []), secrets: secrets, region: place.region,
                        conditions: Dictionary(uniqueKeysWithValues: place.conditions.map { (species(of: $0.key), $0.value.map(species)) }),
