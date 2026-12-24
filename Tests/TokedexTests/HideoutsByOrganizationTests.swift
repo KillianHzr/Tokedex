@@ -181,14 +181,14 @@ final class HideoutsByOrganizationTests: XCTestCase {
         }
         XCTAssertTrue(VillainTeam.portraitURLs["villain-macroCosmos-grunt"]?.hasSuffix("/Olivia_Masters.png") == true, "Liv")
         XCTAssertTrue(VillainTeam.portraitURLs["villain-star-leader"]?.hasSuffix("/Noa_Masters.png") == true, "Penny")
-        XCTAssertTrue(VillainTeam.portraitURLs["villain-missFortunes-leader"]?.hasSuffix("/VS_Jara_LPA.png") == true, "Charm")
+        XCTAssertTrue(VillainTeam.portraitURLs["villain-missFortunes-leader"]?.hasSuffix("/Jara.png") == true, "Charm")
     }
 
     func testMissFortunesGruntIsCloverOrCoinChosenByTheAmbushsSeed() {
         let urls = (UInt64(0)..<2).map { VillainTeam.portraitURLs[VillainTeam.missFortunes.gruntPortrait(seed: $0)] }
         XCTAssertEqual(Set(urls).count, 2)
-        XCTAssertTrue(urls[0]?.hasSuffix("/VS_Zarza_LPA.png") == true, "Clover")
-        XCTAssertTrue(urls[1]?.hasSuffix("/VS_Ortiga_LPA.png") == true, "Coin")
+        XCTAssertTrue(urls[0]?.hasSuffix("/Zarza.png") == true, "Clover")
+        XCTAssertTrue(urls[1]?.hasSuffix("/Ortiga.png") == true, "Coin")
         for seed: UInt64 in [3, 99, 123_456_789] {
             XCTAssertEqual(VillainTeam.missFortunes.gruntPortrait(seed: seed), VillainTeam.missFortunes.gruntPortrait(seed: seed + 2))
         }

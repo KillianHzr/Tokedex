@@ -171,9 +171,9 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         urls["villain-star-grunt-2"] = base + "8/8a/latest/20241223201855/Henzo_Masters.png"
         urls["villain-star-grunt-3"] = base + "5/58/latest/20250225085704/Gus_Masters.png"
         urls["villain-star-grunt-4"] = base + "d/d6/latest/20241029154850/Erin_Masters.png"
-        urls["villain-missFortunes-leader"] = base + "5/55/latest/20220204200556/VS_Jara_LPA.png"
-        urls["villain-missFortunes-grunt-0"] = base + "f/f0/latest/20220204200336/VS_Zarza_LPA.png"
-        urls["villain-missFortunes-grunt-1"] = base + "1/1b/latest/20220204200443/VS_Ortiga_LPA.png"
+        urls["villain-missFortunes-leader"] = base + "0/06/latest/20220506204655/Jara.png"
+        urls["villain-missFortunes-grunt-0"] = base + "e/e9/latest/20220506204807/Zarza.png"
+        urls["villain-missFortunes-grunt-1"] = base + "5/5a/latest/20220506204715/Ortiga.png"
         return urls
     }()
 }
