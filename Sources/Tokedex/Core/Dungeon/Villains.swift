@@ -109,15 +109,15 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         leaderTeam.firstIndex { SpeciesGoal.legendaries.contains($0) || SpeciesGoal.ultraBeasts.contains($0) } ?? 0
     }
 
-    var leaderPortrait: String { "villain-\(rawValue)-leader" }
+    var leaderPortrait: String { "villain-art-\(rawValue)-leader" }
 
     /// The grunt's bust: Team Star has none, one of its five bosses stands for it (Q98), and one of the two younger
     /// Miss Fortunes sisters for them (Q125), the same for one ambush.
     func gruntPortrait(seed: UInt64) -> String {
         switch self {
-        case .star: "villain-star-grunt-\(seed % Self.starBosses)"
-        case .missFortunes: "villain-missFortunes-grunt-\(seed % Self.missFortunesSisters)"
-        default: "villain-\(rawValue)-grunt"
+        case .star: "villain-art-star-grunt-\(seed % Self.starBosses)"
+        case .missFortunes: "villain-art-missFortunes-grunt-\(seed % Self.missFortunesSisters)"
+        default: "villain-art-\(rawValue)-grunt"
         }
     }
 
@@ -141,41 +141,78 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
         }
     }
 
-    /// Their Pokémon Masters EX renders, from WikiDex as Prof. Oak's and the merchants'.
-    static let portraitURLs: [String: String] = {
-        let base = "https://images.wikidexcdn.net/mwuploads/wikidex/"
-        let rocketGrunt = base + "d/d7/latest/20210914060636/Recluta_del_Team_Rocket_masculino_Masters.png"
-        var urls = [
-            "villain-rocket-grunt": rocketGrunt,
-            "villain-aqua-grunt": base + "5/51/latest/20220727061405/Recluta_del_Equipo_Aqua_masculino_Masters.png",
-            "villain-magma-grunt": base + "4/43/latest/20220727061259/Recluta_del_Equipo_Magma_masculino_Masters.png",
-            "villain-galactic-grunt": base + "5/53/latest/20211221094210/Recluta_Galaxia_masculino_Masters.png",
-            "villain-skull-grunt": base + "b/ba/latest/20250819193111/Recluta_del_Team_Skull_masculino_Masters.png",
-            "villain-rocket-leader": base + "b/b2/latest/20200825103758/Giovanni_Masters.png",
-            "villain-aqua-leader": base + "d/d5/latest/20210426062209/Aquiles_Masters.png",
-            "villain-magma-leader": base + "6/65/latest/20210426062636/Magno_Masters.png",
-            "villain-galactic-leader": base + "a/ad/latest/20200929193057/Helio_Masters.png",
-            "villain-skull-leader": base + "3/3b/latest/20200323132750/Guzm%C3%A1n_Masters.png",
-            "villain-plasma-grunt": base + "9/94/latest/20221027063526/Recluta_del_Equipo_Plasma_masculino_Masters.png",
-            "villain-plasma-leader": base + "c/c7/latest/20210426062450/Ghechis_Masters.png",
-            "villain-flare-grunt": base + "c/c0/latest/20221226063717/Recluta_del_Team_Flare_%28hombre%29_Masters.png",
-            "villain-flare-leader": base + "2/20/latest/20210126055647/Lysson_Masters.png",
-            "villain-aether-grunt": base + "0/0c/latest/20230425070455/Empleado_de_la_Fundaci%C3%B3n_%C3%86ther_Masters.png",
-            "villain-aether-leader": base + "0/08/latest/20200907064538/Samina_Masters.png",
-            "villain-macroCosmos-grunt": base + "f/ff/latest/20230628062337/Olivia_Masters.png",
-            "villain-macroCosmos-leader": base + "6/6e/latest/20230628062254/Rose_Masters.png",
-            "villain-star-leader": base + "d/d8/latest/20231027063528/Noa_Masters.png",
+    /// The games' own drawings of them, from WikiDex; the Miss Fortunes' come from the Trading Card Game.
+    static let portraits: [String: VillainPortrait] = {
+        func art(_ file: String, thumb: Int? = nil, crop: PortraitCrop? = nil) -> VillainPortrait {
+            let base = "https://images.wikidexcdn.net/mwuploads/wikidex/"
+            let name = file.split(separator: "/").last ?? ""
+            return VillainPortrait(url: thumb.map { "\(base)thumb/\(file)/\($0)px-\(name)" } ?? base + file, crop: crop)
+        }
+        return [
+            "villain-art-rocket-leader": art(
+                "8/85/latest/20171102220728/Giovanni_USUL.png", thumb: 500, crop: PortraitCrop(x: 0.261, y: 0.013, width: 0.655)),
+            "villain-art-rocket-grunt": art(
+                "7/76/latest/20240322211037/Reclutas_Team_Rocket_RfVh.png", thumb: 800, crop: PortraitCrop(x: 0.509, y: 0.002, width: 0.358)),
+            "villain-art-aqua-leader": art(
+                "9/9a/latest/20220326175918/Aquiles_ROZA.png", thumb: 400, crop: PortraitCrop(x: 0.19, y: 0, width: 0.697)),
+            "villain-art-aqua-grunt": art(
+                "9/98/latest/20140612164822/Reclutas_del_Equipo_Aqua_ROZA.png", thumb: 600, crop: PortraitCrop(x: 0.019, y: 0.03, width: 0.462)),
+            "villain-art-magma-leader": art(
+                "7/72/latest/20220326180416/Magno_ROZA.png", thumb: 500, crop: PortraitCrop(x: 0.202, y: 0, width: 0.607)),
+            "villain-art-magma-grunt": art(
+                "3/3b/latest/20140612162656/Reclutas_del_Equipo_Magma_ROZA.png", thumb: 800, crop: PortraitCrop(x: 0.061, y: 0.014, width: 0.377)),
+            "villain-art-galactic-leader": art("6/63/latest/20190807051813/Helio.png", thumb: 400),
+            "villain-art-galactic-grunt": art(
+                "8/8f/latest/20240322205832/Soldados_Equipo_Galaxia_%28DPPt%29.png", thumb: 800, crop: PortraitCrop(x: 0.146, y: 0, width: 0.448)),
+            "villain-art-skull-leader": art(
+                "5/5c/latest/20160814174852/Guzm%C3%A1n.png", thumb: 400, crop: PortraitCrop(x: 0.107, y: 0.013, width: 0.791)),
+            "villain-art-skull-grunt": art(
+                "9/92/latest/20160816012222/Reclutas_del_Team_Skull.png", thumb: 800, crop: PortraitCrop(x: 0.571, y: 0.092, width: 0.406)),
+            "villain-art-plasma-leader": art(
+                "4/43/latest/20120714034132/Ilustraci%C3%B3n_de_Ghechis_N2B2.png", crop: PortraitCrop(x: 0.013, y: 0.003, width: 0.615)),
+            "villain-art-plasma-grunt": art(
+                "1/1d/latest/20240322211808/Reclutas_del_Equipo_Plasma_N2B2.png", thumb: 600, crop: PortraitCrop(x: 0.052, y: 0.234, width: 0.472)),
+            "villain-art-flare-leader": art("9/94/latest/20251212152949/Lysson.png", thumb: 400),
+            "villain-art-flare-grunt": art(
+                "8/8d/latest/20240322205507/Reclutas_del_Team_Flare.png", thumb: 800, crop: PortraitCrop(x: 0.42, y: 0.284, width: 0.364)),
+            "villain-art-aether-leader": art(
+                "4/40/latest/20220415231154/Samina.png", thumb: 500, crop: PortraitCrop(x: 0.222, y: 0, width: 0.684)),
+            "villain-art-aether-grunt": art(
+                "0/06/latest/20160906134844/Empleados_de_la_Fundaci%C3%B3n_%C3%86ther.png", crop: PortraitCrop(x: 0.524, y: 0.02, width: 0.418)),
+            "villain-art-macroCosmos-leader": art(
+                "4/4f/latest/20220315044343/Rose.png", thumb: 500, crop: PortraitCrop(x: 0.2, y: 0, width: 0.664)),
+            "villain-art-macroCosmos-grunt": art(
+                "f/f3/latest/20190710122655/Olivia.png", thumb: 500, crop: PortraitCrop(x: 0.187, y: 0.013, width: 0.636)),
+            "villain-art-star-leader": art(
+                "2/23/latest/20220803133611/Noa.png", thumb: 500, crop: PortraitCrop(x: 0.316, y: 0.003, width: 0.663)),
+            "villain-art-star-grunt-0": art(
+                "d/d3/latest/20230112204011/An%C3%A1n.png", thumb: 400, crop: PortraitCrop(x: 0.126, y: 0, width: 0.806)),
+            "villain-art-star-grunt-1": art(
+                "e/e8/latest/20220907135012/Melo.png", thumb: 500, crop: PortraitCrop(x: 0.102, y: 0.003, width: 0.67)),
+            "villain-art-star-grunt-2": art(
+                "1/12/latest/20230112203514/Henzo.png", thumb: 500, crop: PortraitCrop(x: 0.083, y: 0, width: 0.667)),
+            "villain-art-star-grunt-3": art(
+                "5/52/latest/20230112203705/Gus.png", thumb: 400, crop: PortraitCrop(x: 0.057, y: 0, width: 0.692)),
+            "villain-art-star-grunt-4": art(
+                "2/2d/latest/20230112203654/Erin.png", thumb: 500, crop: PortraitCrop(x: 0.044, y: 0, width: 0.674)),
+            "villain-art-missFortunes-leader": art("0/06/latest/20220506204655/Jara.png"),
+            "villain-art-missFortunes-grunt-0": art("e/e9/latest/20220506204807/Zarza.png"),
+            "villain-art-missFortunes-grunt-1": art("5/5a/latest/20220506204715/Ortiga.png"),
         ]
-        urls["villain-star-grunt-0"] = base + "e/eb/latest/20240926155423/An%C3%A1n_Masters.png"
-        urls["villain-star-grunt-1"] = base + "1/19/latest/20241223201814/Melo_Masters.png"
-        urls["villain-star-grunt-2"] = base + "8/8a/latest/20241223201855/Henzo_Masters.png"
-        urls["villain-star-grunt-3"] = base + "5/58/latest/20250225085704/Gus_Masters.png"
-        urls["villain-star-grunt-4"] = base + "d/d6/latest/20241029154850/Erin_Masters.png"
-        urls["villain-missFortunes-leader"] = base + "0/06/latest/20220506204655/Jara.png"
-        urls["villain-missFortunes-grunt-0"] = base + "e/e9/latest/20220506204807/Zarza.png"
-        urls["villain-missFortunes-grunt-1"] = base + "5/5a/latest/20220506204715/Ortiga.png"
-        return urls
     }()
+}
+
+/// Where a portrait is downloaded from, and the figure kept of it.
+struct VillainPortrait: Sendable {
+    var url: String
+    var crop: PortraitCrop?
+}
+
+/// The part of a picture kept, in fractions of its size, down to its bottom edge.
+struct PortraitCrop: Sendable, Equatable {
+    var x: Double
+    var y: Double
+    var width: Double
 }
 
 /// A team waiting on Home for the player to defend an item (no time limit), then how it went.

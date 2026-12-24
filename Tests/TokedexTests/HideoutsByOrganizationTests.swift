@@ -174,18 +174,63 @@ final class HideoutsByOrganizationTests: XCTestCase {
 
     // MARK: Q98, portraits
 
-    func testEveryTeamHasItsPortraits() {
+    private func portrait(_ name: String) -> VillainPortrait? { VillainTeam.portraits[name] }
+
+    func testEveryTeamHasItsDrawnPortraits() throws {
         for team in VillainTeam.allCases {
-            XCTAssertNotNil(VillainTeam.portraitURLs[team.leaderPortrait], "\(team)")
-            for seed in UInt64(0)..<12 { XCTAssertNotNil(VillainTeam.portraitURLs[team.gruntPortrait(seed: seed)], "\(team) \(seed)") }
+            for name in [team.leaderPortrait] + (UInt64(0)..<12).map({ team.gruntPortrait(seed: $0) }) {
+                let drawn = try XCTUnwrap(portrait(name), name)
+                XCTAssertNotNil(URL(string: drawn.url), name)
+                XCTAssertFalse(drawn.url.contains("Masters"), name)
+            }
         }
-        XCTAssertTrue(VillainTeam.portraitURLs["villain-macroCosmos-grunt"]?.hasSuffix("/Olivia_Masters.png") == true, "Liv")
-        XCTAssertTrue(VillainTeam.portraitURLs["villain-star-leader"]?.hasSuffix("/Noa_Masters.png") == true, "Penny")
-        XCTAssertTrue(VillainTeam.portraitURLs["villain-missFortunes-leader"]?.hasSuffix("/Jara.png") == true, "Charm")
+        XCTAssertTrue(portrait(VillainTeam.macroCosmos.gruntPortrait(seed: 0))?.url.hasSuffix("-Olivia.png") == true, "Oleana")
+        XCTAssertTrue(portrait(VillainTeam.star.leaderPortrait)?.url.hasSuffix("-Noa.png") == true, "Penny")
+        XCTAssertTrue(portrait(VillainTeam.missFortunes.leaderPortrait)?.url.hasSuffix("/Jara.png") == true, "Charm")
+    }
+
+    func testDrawnPortraitsAreNotReadFromTheRendersAlreadyOnDisk() {
+        for team in ["rocket", "aqua", "magma", "galactic", "skull"] {
+            XCTAssertNil(portrait("villain-\(team)-leader"), team)
+            XCTAssertNil(portrait("villain-\(team)-grunt"), team)
+        }
+    }
+
+    func testEveryPortraitsCropStaysInItsPicture() {
+        for (name, drawn) in VillainTeam.portraits {
+            guard let crop = drawn.crop else { continue }
+            XCTAssertGreaterThanOrEqual(crop.x, 0, name)
+            XCTAssertGreaterThanOrEqual(crop.y, 0, name)
+            XCTAssertGreaterThan(crop.width, 0.3, name)
+            XCTAssertLessThanOrEqual(crop.x + crop.width, 1, name)
+            XCTAssertLessThan(crop.y, 0.3, name)
+        }
+    }
+
+    func testACropKeepsOneFigureDownToThePicturesBottom() throws {
+        let context = try XCTUnwrap(CGContext(data: nil, width: 100, height: 200, bitsPerComponent: 8, bytesPerRow: 0,
+                                              space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.setFillColor(CGColor(red: 1, green: 0, blue: 0, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 100, height: 200))
+        context.setFillColor(CGColor(red: 0, green: 0, blue: 1, alpha: 1))
+        context.fill(CGRect(x: 60, y: 0, width: 30, height: 150))
+        let picture = try XCTUnwrap(NSBitmapImageRep(cgImage: XCTUnwrap(context.makeImage())).representation(using: .png, properties: [:]))
+
+        let cropped = try XCTUnwrap(SpriteStore.cropped(picture, to: PortraitCrop(x: 0.6, y: 0.25, width: 0.3)))
+
+        let bitmap = try XCTUnwrap(NSBitmapImageRep(data: cropped))
+        XCTAssertEqual([bitmap.pixelsWide, bitmap.pixelsHigh], [30, 150])
+        for (x, y) in [(0, 0), (29, 0), (0, 149), (29, 149)] {
+            let color = try XCTUnwrap(bitmap.colorAt(x: x, y: y))
+            XCTAssertGreaterThan(color.blueComponent, 0.9, "\(x),\(y)")
+            XCTAssertLessThan(color.redComponent, 0.2, "\(x),\(y)")
+        }
+        XCTAssertNil(SpriteStore.cropped(Data([1, 2, 3]), to: PortraitCrop(x: 0, y: 0, width: 1)))
     }
 
     func testMissFortunesGruntIsCloverOrCoinChosenByTheAmbushsSeed() {
-        let urls = (UInt64(0)..<2).map { VillainTeam.portraitURLs[VillainTeam.missFortunes.gruntPortrait(seed: $0)] }
+        let urls = (UInt64(0)..<2).map { portrait(VillainTeam.missFortunes.gruntPortrait(seed: $0))?.url }
         XCTAssertEqual(Set(urls).count, 2)
         XCTAssertTrue(urls[0]?.hasSuffix("/Zarza.png") == true, "Clover")
         XCTAssertTrue(urls[1]?.hasSuffix("/Ortiga.png") == true, "Coin")
@@ -195,7 +240,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
     }
 
     func testTeamStarsGruntIsOneOfItsFiveBossesChosenByTheAmbushsSeed() {
-        let urls = (UInt64(0)..<5).map { VillainTeam.portraitURLs[VillainTeam.star.gruntPortrait(seed: $0)] }
+        let urls = (UInt64(0)..<5).map { portrait(VillainTeam.star.gruntPortrait(seed: $0))?.url }
         XCTAssertEqual(Set(urls).count, 5)
         for seed: UInt64 in [3, 99, 123_456_789] {
             XCTAssertEqual(VillainTeam.star.gruntPortrait(seed: seed), VillainTeam.star.gruntPortrait(seed: seed), "stable")
@@ -203,7 +248,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
         }
         let ambush = VillainAmbush(id: "x", team: .star, item: "rareCandy", count: 1, at: Date(), seed: 8, grunts: [228, 198, 734])
         XCTAssertEqual(ambush.gruntPortrait, VillainTeam.star.gruntPortrait(seed: 8))
-        XCTAssertEqual(VillainTeam.skull.gruntPortrait(seed: 8), "villain-skull-grunt")
+        XCTAssertEqual(VillainTeam.skull.gruntPortrait(seed: 8), "villain-art-skull-grunt")
     }
 
     // MARK: Q96, names
@@ -255,7 +300,8 @@ final class HideoutsByOrganizationTests: XCTestCase {
         XCTAssertTrue(entry.text(L(.fr)).contains("la Team Star et les Détroussœurs rejoignent les autres"))
         for text in texts { XCTAssertFalse(["Johto", "Джото", "ジョウト", "성도", "Kanto", "Канто", "カントー", "관동"].contains { text.contains($0) }, text) }
         XCTAssertTrue(entry.text(L(.fr)).contains("revient dans ton Sac"))
-        XCTAssertTrue(entry.text(L(.fr)).hasSuffix("Les objets de fusion peuvent maintenant être volés eux aussi."))
+        XCTAssertTrue(entry.text(L(.fr)).contains("Les objets de fusion peuvent maintenant être volés eux aussi."))
+        XCTAssertTrue(entry.text(L(.fr)).hasSuffix("Toutes les Teams apparaissent maintenant avec leur illustration officielle."))
     }
 
     func testNoTwoHideoutsShareANameInAnyLanguage() {

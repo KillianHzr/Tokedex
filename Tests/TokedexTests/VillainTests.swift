@@ -464,8 +464,8 @@ final class VillainTests: XCTestCase {
         for team in VillainTeam.allCases {
             XCTAssertEqual(VillainRules.leaderSpecs(team, tier: team.tier, random: &random).count, 3, "\(team)")
             XCTAssertTrue(team.grunts.allSatisfy { SpeciesBattleTable.data(speciesID: $0, form: nil) != nil }, "\(team)")
-            XCTAssertNotNil(VillainTeam.portraitURLs[team.gruntPortrait(seed: 3)])
-            XCTAssertNotNil(VillainTeam.portraitURLs[team.leaderPortrait])
+            XCTAssertNotNil(VillainTeam.portraits[team.gruntPortrait(seed: 3)])
+            XCTAssertNotNil(VillainTeam.portraits[team.leaderPortrait])
         }
     }
 
