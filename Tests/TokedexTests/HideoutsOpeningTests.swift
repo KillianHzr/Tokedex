@@ -132,7 +132,7 @@ final class HideoutsOpeningTests: XCTestCase {
 
     func testFromTheOpeningArthurTakesHisTeamFromTheGames() throws {
         _ = try store(clock: Clock(at(opening)))
-        XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 382])
+        XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 262])
         XCTAssertEqual(VillainTeam.aqua.tier, .t2)
     }
 

@@ -109,7 +109,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
 
     func testTheHideoutCardShowsTheLeadersLegendaryElseTheirAce() {
         let bosses: [VillainTeam: Int] = [
-            .skull: 768, .magma: 383, .aqua: 382, .galactic: 483, .rocket: 150, .plasma: 644, .flare: 717,
+            .skull: 768, .magma: 323, .aqua: 319, .galactic: 461, .rocket: 150, .plasma: 635, .flare: 130,
             .aether: 350, .macroCosmos: 879, .star: 700, .missFortunes: 94,
         ]
         for team in VillainTeam.allCases {
@@ -118,6 +118,13 @@ final class HideoutsByOrganizationTests: XCTestCase {
         }
         XCTAssertEqual(VillainTeam.rocket.leaderForms, [nil, nil, ArmoredMewtwo.form])
         XCTAssertEqual(VillainTeam.rocket.leaderForms[VillainTeam.rocket.bossIndex], ArmoredMewtwo.form)
+    }
+
+    func testOnlyGiovanniFightsWithALegendary() {
+        for team in VillainTeam.allCases {
+            let hasLegendary = team.leaderTeam.contains { SpeciesInfo.all[$0]?.isLegendary ?? false }
+            XCTAssertEqual(hasLegendary, team == .rocket, "\(team)")
+        }
     }
 
     func testOnlyGiovannisLegendaryKeepsItsFullHP() {
@@ -137,8 +144,8 @@ final class HideoutsByOrganizationTests: XCTestCase {
 
     func testTheirPokemonComeFromTheGames() throws {
         let leaders: [VillainTeam: [Int]] = [
-            .skull: [768, 168, 127], .magma: [323, 169, 383], .aqua: [319, 169, 382], .galactic: [461, 430, 483],
-            .rocket: [53, 34, 150], .plasma: [635, 625, 644], .flare: [130, 668, 717],
+            .skull: [768, 168, 127], .magma: [323, 169, 262], .aqua: [319, 169, 262], .galactic: [461, 430, 169],
+            .rocket: [53, 34, 150], .plasma: [635, 563, 625], .flare: [130, 668, 620],
             .aether: [350, 36, 429], .macroCosmos: [879, 589, 601], .star: [700, 197, 134], .missFortunes: [94, 460, 454],
         ]
         for team in VillainTeam.allCases {
@@ -151,7 +158,7 @@ final class HideoutsByOrganizationTests: XCTestCase {
         XCTAssertEqual(VillainTeam.missFortunes.grunts, [111, 112, 92, 93, 459, 453])
         XCTAssertEqual(VillainTeam.missFortunes.themeTypes, [.ghost, .poison])
         XCTAssertEqual(VillainTeam.missFortunes.leaderForms, [nil, nil, nil])
-        XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 382], "Archie: Sharpedo, Crobat and Kyogre, no Crawdaunt nor Tentacruel")
+        XCTAssertEqual(VillainTeam.aqua.leaderTeam, [319, 169, 262], "Archie: Sharpedo, Crobat and Mightyena, no Crawdaunt nor Tentacruel")
         XCTAssertEqual(VillainTeam.rocket.leaderTeam, [53, 34, 150], "Giovanni keeps Persian, Nidoking and Mewtwo, his legendary last")
     }
 

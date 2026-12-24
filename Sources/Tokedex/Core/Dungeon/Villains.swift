@@ -69,12 +69,12 @@ enum VillainTeam: String, Codable, Sendable, CaseIterable {
     var leaderTeam: [Int] {
         switch self {
         case .skull: [768, 168, 127]
-        case .magma: VillainRoster.current == .eleven ? [323, 169, 383] : [323, 169, 262]
-        case .aqua: VillainRoster.current == .eleven ? [319, 169, 382] : [319, 342, 73]
-        case .galactic: VillainRoster.current == .eleven ? [461, 430, 483] : [461, 430, 130]
+        case .magma: [323, 169, 262]
+        case .aqua: VillainRoster.current == .eleven ? [319, 169, 262] : [319, 342, 73]
+        case .galactic: VillainRoster.current == .eleven ? [461, 430, 169] : [461, 430, 130]
         case .rocket: VillainRoster.current == .eleven ? [53, 34, 150] : [150, 53, 34]
-        case .plasma: [635, 625, 644]
-        case .flare: [130, 668, 717]
+        case .plasma: [635, 563, 625]
+        case .flare: [130, 668, 620]
         case .aether: [350, 36, 429]
         case .macroCosmos: [879, 589, 601]
         case .star: [700, 197, 134]
