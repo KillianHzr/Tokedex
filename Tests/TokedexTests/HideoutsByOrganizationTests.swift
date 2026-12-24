@@ -301,7 +301,11 @@ final class HideoutsByOrganizationTests: XCTestCase {
         for text in texts { XCTAssertFalse(["Johto", "Джото", "ジョウト", "성도", "Kanto", "Канто", "カントー", "관동"].contains { text.contains($0) }, text) }
         XCTAssertTrue(entry.text(L(.fr)).contains("revient dans ton Sac"))
         XCTAssertTrue(entry.text(L(.fr)).contains("Les objets de fusion peuvent maintenant être volés eux aussi."))
-        XCTAssertTrue(entry.text(L(.fr)).hasSuffix("Toutes les Teams apparaissent maintenant avec leur illustration officielle."))
+    }
+
+    func testTheOfficialArtIsAnnouncedBeforeTheOpening() throws {
+        let day = try XCTUnwrap(Changelog.days.first { $0.entries.contains { $0.id.hasSuffix("-villains-official-art") } })
+        XCTAssertLessThan(day.date, "2027-01-01")
     }
 
     func testNoTwoHideoutsShareANameInAnyLanguage() {
