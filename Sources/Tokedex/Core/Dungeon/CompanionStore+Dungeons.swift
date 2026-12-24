@@ -816,8 +816,8 @@ extension CompanionStore {
 
     func setSavedTeam(_ ids: [String]) {
         let entries = ids.compactMap { id in dungeonCandidates.first { $0.id == id } }
-        var species = Set<Int>()
-        let kept = entries.filter { species.insert($0.finalID).inserted }.prefix(6).map(\.id)
+        var keys = Set<Int>()
+        let kept = entries.filter { keys.insert($0.teamKey).inserted }.prefix(6).map(\.id)
         changeDungeons { $0.savedTeam = Array(kept) }
         persist()
     }
@@ -830,7 +830,7 @@ extension CompanionStore {
         for entryID in savedTeam {
             guard team.count < size, let entry = dungeonCandidates.first(where: { $0.id == entryID }),
                   DungeonTeamRules.admits(DungeonCandidate(entry), rules: rules),
-                  !team.contains(where: { $0.finalID == entry.finalID }) else { continue }
+                  !team.contains(where: { $0.teamKey == entry.teamKey }) else { continue }
             team.append(entry)
         }
         return team.map(\.id)

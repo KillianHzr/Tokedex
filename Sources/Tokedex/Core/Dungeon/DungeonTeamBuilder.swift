@@ -155,7 +155,7 @@ enum DungeonTeamBuilder {
             var team: [DungeonCandidate] = [], picked: [Int] = [], total = 0.0
             func take(_ i: Int) -> Bool {
                 let item = admitted[i]
-                guard team.count < size, !team.contains(where: { $0.speciesID == item.candidate.speciesID }) else { return false }
+                guard team.count < size, !team.contains(where: { $0.teamKey == item.candidate.teamKey }) else { return false }
                 let next = team + [item.candidate]
                 guard rules.allSatisfy({ rule in
                     DungeonTeamRules.holds(rule, for: next) || rule == .sharedType || rule == .oneRegion || rule.isTeamMinimum

@@ -50,6 +50,23 @@ final class FusionBattleTests: XCTestCase {
         XCTAssertEqual(s.teamSpecies(s.dungeonCandidates.map(\.id)).count, 2)
     }
 
+    func testFusionsSharingTheirBodyMakeATeamInEveryDungeon() throws {
+        let s = try store(fusions: [4, 7, 16, 19, 25, 41].map { fusion(FusionKey(head: $0, body: 1), id: "\($0)") })
+        let ids = Set(s.dungeonCandidates.map(\.id))
+        XCTAssertEqual(ids.count, 6)
+        let place = DungeonID(place: "victoryRoadKanto")
+        XCTAssertEqual(s.teamRules(place).size, 6)
+        let pool = s.dungeonCandidates.compactMap { entry in
+            DungeonTeamBuilder.spec(for: entry).map { (candidate: DungeonCandidate(entry), spec: $0) }
+        }
+        let start = DungeonTeamBuilder.searchStart(pool, dungeon: DungeonCatalog.dungeon(place), size: 6, rules: s.teamRules(place).rules)
+        XCTAssertEqual(start.teams.first.map { Set($0.map(\.candidate.entryID)) }, ids)
+        s.setSavedTeam(Array(ids))
+        XCTAssertEqual(Set(s.savedTeam), ids)
+        XCTAssertEqual(Set(s.startingTeam(for: place)), ids)
+        XCTAssertEqual(DungeonTeamScreen.candidateGroups(s.dungeonCandidates, picked: [], loops: [:]).count, 6, "a cell each")
+    }
+
     /// A fusion with a Charizard body shows no Gigantamax Factor: a fusion has no Gigantamax form.
     func testAFusionHasNoGigantamaxFactor() {
         XCTAssertFalse(fusion(FusionKey(head: 3, body: 6), id: "g").teamEntry.hasGigantamaxFactor)

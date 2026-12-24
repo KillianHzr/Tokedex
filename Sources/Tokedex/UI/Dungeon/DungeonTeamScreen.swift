@@ -301,7 +301,7 @@ struct DungeonTeamScreen: View {
         var order: [String] = []
         var groups: [String: [DexEntry]] = [:]
         for e in entries {
-            let key = "\(e.finalID)|\(e.form?.rawValue ?? "")|\(e.isShiny)"
+            let key = "\(e.teamKey)|\(e.form?.rawValue ?? "")|\(e.isShiny)"
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(e)
         }
