@@ -1,7 +1,7 @@
 import XCTest
 @testable import Tokedex
 
-/// Q156 and Q160 in short: 60 runs of `ZZPlaceBalanceSim`'s campaign on one place per tier, with the margin 60 runs call for.
+/// Q156, Q160 and F30 in short: 60 runs of `ZZPlaceBalanceSim`'s campaign on one place per tier, with the margin 60 runs call for.
 final class PlaceBalanceTargetTests: XCTestCase {
     func testAPlaceIsHardOnArrivalAndWonOnceTheNextTierIsOpen() {
         let places: [(id: String, arrival: Int, after: Int, target: Double)] = [
@@ -21,7 +21,7 @@ final class PlaceBalanceTargetTests: XCTestCase {
     func testComposeForMeWinsInTheFusionDungeons() {
         for lab in ["kanto", "unova"] {
             let dungeon = DungeonCatalog.dungeon(DungeonID(fusionLab: lab))
-            let result = PlaceBalance.measure(dungeon, runs: 60, dex: PlaceBalance.referenceDex(for: dungeon.tier))
+            let result = PlaceBalance.measure(dungeon, runs: 60, dex: PlaceBalance.fusionLabDex(draw: 2))
             XCTAssertGreaterThanOrEqual(result.composer, 0.8, lab)
         }
     }

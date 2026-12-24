@@ -306,6 +306,8 @@ extension L {
         case .onlyRegion(let region): t("\(regionName(region))만", "\(regionName(region)) only", "\(regionName(region))のみ",
                                         "Solo \(regionName(region))", "\(regionName(region)) seulement",
                                         "Só \(regionName(region))", "Nur \(regionName(region))", "Только \(regionName(region))")
+        case .onlyFusions: t("퓨전만", "Fusions only", "フュージョンのみ", "Solo fusiones", "Fusions seulement", "Só fusões",
+                             "Nur Fusionen", "Только слияния")
         case .maxRarity(.common): t("일반만", "Commons only", "コモンのみ", "Solo comunes", "Que des communs", "Só comuns",
                                     "Nur Gewöhnliche", "Только обычные")
         case .maxRarity(let rarity): t("최대 \(rarityLabel(rarity))", "\(rarityLabel(rarity)) at most",
@@ -557,6 +559,10 @@ extension L {
                                "Легендарный или мифический покемон, которого у тебя ещё нет")
         case .fusionGraduated: t("졸업한 퓨전 하나", "A graduated fusion", "卒業したフュージョンひとつ", "Una fusión graduada",
                                  "Une fusion diplômée", "Uma fusão formada", "Eine abgeschlossene Fusion", "Выпущенное слияние")
+        case .fusionsGraduated(let n): t("졸업한 퓨전 \(n)종류", "\(n) different graduated fusions", "卒業したフュージョン\(n)種類",
+                                         "\(n) fusiones distintas graduadas", "\(n) fusions différentes diplômées",
+                                         "\(n) fusões diferentes formadas", "\(n) verschiedene abgeschlossene Fusionen",
+                                         "Разных выпущенных слияний: \(n)")
         case .openDays(let days): placeOpenDays(days)
         }
     }

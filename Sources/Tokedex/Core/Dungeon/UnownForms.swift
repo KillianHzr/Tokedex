@@ -29,10 +29,12 @@ extension CompanionStore {
         return state.collectedForms(speciesID: PokemonForm.unownSpeciesID)
     }
 
-    /// An Unown boss in a form the player lacks gives its own egg, whatever the species already caught.
+    /// An Unown boss in a form the player lacks gives its own egg, whatever the species already caught; a Fusion
+    /// Dungeon's boss gives the egg of its exact fusion once (F29).
     func bossReward(for boss: ExpeditionBoss, in id: DungeonID) -> Expedition.BossReward {
         if id.isPlace, boss.speciesID == PokemonForm.unownSpeciesID, let form = boss.form,
            !state.collectedForms(speciesID: boss.speciesID).contains(form) { return .ownEgg }
+        if id.isFusionLab, let fusion = boss.fusion { return state.dungeons.wonFusionEgg(fusion) ? .lootOnly : .ownEgg }
         return bossReward(for: boss)
     }
 }

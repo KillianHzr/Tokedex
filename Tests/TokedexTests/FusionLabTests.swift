@@ -23,9 +23,8 @@ final class FusionLabTests: XCTestCase {
         st.claimedTodayTokensByProvider = ["test": 0]
         st.dex = Array(Set([6, 9, 3, 25, 143, 130] + Array(1...species))).sorted().map(graduated)
         if fusion {
-            st.graduatedFusions = [GraduatedFusion(id: GraduatedFusion.idPrefix + "a", key: FusionKey(head: 4, body: 1), isShiny: false,
-                                                   rarity: .rare, nature: .modest, profile: PokemonProfile.generate(seed: 3),
-                                                   caughtAt: now)]
+            st.graduatedFusions = FusionLabDoor.graduated(FusionLabDoor.six, at: now)
+            FusionLabDoor.winTier4(.kanto, &st)
         }
         st.active = MonState(baseID: 16, pathIDs: [16, 17, 18], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
         st.dungeons.villainDay = DungeonProgress.challengePeriod(.daily, at: now)
@@ -91,22 +90,19 @@ final class FusionLabTests: XCTestCase {
 
     // MARK: The dungeon
 
-    func testItIsAT5OfSixAndFifteenFloorsOneKeyAndNoRule() throws {
+    func testItIsAT5OfSixAndFifteenFloorsAndOneKey() throws {
         let dungeon = DungeonCatalog.dungeon(lab)
         XCTAssertEqual(dungeon.tier, .t5)
         XCTAssertEqual(dungeon.teamSize, 6)
         XCTAssertEqual(dungeon.floors, 15)
-        XCTAssertEqual(dungeon.rules, [])
         XCTAssertTrue(dungeon.secrets.isEmpty)
         XCTAssertTrue(dungeon.midBosses.isEmpty)
         XCTAssertTrue(dungeon.conditions.isEmpty)
         XCTAssertEqual(dungeon.region, .kanto)
-        XCTAssertEqual(dungeon.unlocks, [.fusionGraduated])
         XCTAssertEqual(dungeon.cost(difficulty: 0.1), DungeonTier.t5.cost(difficulty: 0.1))
         let s = try store()
         XCTAssertEqual(s.keysToEnter(lab), 1)
         XCTAssertEqual(s.teamRules(lab).size, 6)
-        XCTAssertEqual(s.teamRules(lab).rules, [])
         XCTAssertEqual(s.mapsToEnter(lab), 0)
     }
 
@@ -192,26 +188,76 @@ final class FusionLabTests: XCTestCase {
         }
     }
 
-    func testItIsClosedUntilAFusionGraduatesAndSaysWhy() throws {
-        let shut = try store(fusion: false)
-        XCTAssertFalse(shut.isDungeonOpen(lab))
-        XCTAssertEqual(shut.unmetUnlocks(lab), [.fusionGraduated])
-        XCTAssertFalse(shut.canEnter(lab))
-        XCTAssertEqual(shut.unlockLine(.fusionGraduated), shut.l.dungeonUnlock(.fusionGraduated))
-        let open = try store()
-        XCTAssertTrue(open.isDungeonOpen(lab))
-        XCTAssertTrue(open.canEnter(lab))
+    func testItOpensOnceItsRegionsTier4IsWonAndSixDifferentFusionsGraduated() throws {
+        let six = FusionLabDoor.six
+        let tier4 = "Finir tous les donjons T4 de Kanto", count = "6 fusions différentes diplômées"
+        func unmet(_ keys: [FusionKey], won region: DungeonRegion?) throws -> [String] {
+            let s = try store(fusion: false) {
+                $0.graduatedFusions = FusionLabDoor.graduated(keys, at: self.now)
+                if let region { FusionLabDoor.winTier4(region, &$0) }
+            }
+            XCTAssertEqual(s.isDungeonOpen(lab), s.unmetUnlocks(lab).isEmpty)
+            XCTAssertEqual(s.canEnter(lab), s.unmetUnlocks(lab).isEmpty)
+            return s.unmetUnlocks(lab).map(L(.fr).dungeonUnlock)
+        }
+        XCTAssertEqual(try unmet([], won: nil), [tier4, count])
+        XCTAssertEqual(try unmet(six, won: nil), [tier4])
+        XCTAssertEqual(try unmet(six, won: .johto), [tier4])
+        XCTAssertEqual(try unmet(Array(six.prefix(5)), won: .kanto), [count])
+        XCTAssertEqual(try unmet(six.prefix(5) + [six[0]], won: .kanto), [count], "the same fusion twice makes no team")
+        XCTAssertEqual(try unmet(six, won: .kanto), [])
+        XCTAssertEqual(try unmet(six.prefix(5) + [FusionKey(head: 4, body: 1)], won: .kanto), [], "a reversed fusion is another one")
+    }
+
+    func testItStaysOpenOnceWon() throws {
+        let s = try store(fusion: false) { $0.dungeons.wins[self.lab.rawValue] = 1 }
+        XCTAssertTrue(s.isDungeonOpen(lab))
     }
 
     func testItNeedsAKeyAndTheTier5Cost() throws {
         let none = try store { $0.inventory[ItemKind.legendaryKey.rawValue] = 0 }
         XCTAssertFalse(none.canEnter(lab))
         let s = try store()
-        XCTAssertTrue(s.startExpedition(lab, team: s.state.dex.prefix(6).map(\.id)))
+        XCTAssertTrue(s.startExpedition(lab, team: s.graduatedFusionIDs))
         XCTAssertEqual(s.itemCount(.legendaryKey), 2)
         XCTAssertEqual(s.expedition?.cost, s.dungeonCost(lab))
         XCTAssertEqual(s.expedition?.floors, 15)
         XCTAssertNotNil(s.expedition?.boss.fusion)
+    }
+
+    // MARK: Fusions only (F27)
+
+    func testOnlyFusionsGoIn() throws {
+        let s = try store()
+        let fusions = s.graduatedFusionIDs
+        let species = s.state.dex.prefix(6).map(\.id)
+        XCTAssertFalse(s.startExpedition(lab, team: species))
+        XCTAssertFalse(s.startExpedition(lab, team: Array(fusions.prefix(5)) + species.prefix(1)))
+        XCTAssertEqual(s.itemCount(.legendaryKey), 3)
+        XCTAssertTrue(s.startExpedition(lab, team: fusions))
+    }
+
+    func testTheTeamScreenRefusesAPokemonAndTheSearchFindsTheSixFusions() throws {
+        let s = try store()
+        let (size, rules) = s.teamRules(lab)
+        for entry in s.dungeonCandidates {
+            let refusal = TeamCandidateList.refusal(entry, rules: rules, teamRegion: nil, picked: false)
+            XCTAssertEqual(refusal.map(L(.fr).dungeonRule), entry.fusion == nil ? "Fusions seulement" : nil, entry.id)
+        }
+        let pool = s.dungeonCandidates.compactMap { entry in
+            DungeonTeamBuilder.spec(for: entry).map { (candidate: DungeonCandidate(entry), spec: $0) }
+        }
+        let start = DungeonTeamBuilder.searchStart(pool, dungeon: DungeonCatalog.dungeon(lab), size: size, rules: rules)
+        XCTAssertFalse(start.teams.isEmpty)
+        for team in start.teams { XCTAssertEqual(Set(team.map(\.candidate.entryID)), Set(s.graduatedFusionIDs)) }
+    }
+
+    func testTheCardTellsTheRuleOnceOpen() throws {
+        let s = try store()
+        s.setLanguage(.fr)
+        XCTAssertEqual(DungeonCard.teamLine(lab, locked: false, store: s), "6 Pokémon · Fusions seulement")
+        XCTAssertEqual(DungeonCard.teamLine(lab, locked: true, store: s), "6 Pokémon", "a closed card tells what opens it")
+        XCTAssertEqual(DungeonCard.teamLine(.cinnabarLab, locked: false, store: s), "6 Pokémon")
     }
 
     // MARK: Off the ladder, the medal and the lists
@@ -272,7 +318,7 @@ final class FusionLabTests: XCTestCase {
 
     func testAnAbandonedRunIsAnAbandonedRun() throws {
         let s = try store()
-        XCTAssertTrue(s.startExpedition(lab, team: s.state.dex.prefix(6).map(\.id)))
+        XCTAssertTrue(s.startExpedition(lab, team: s.graduatedFusionIDs))
         s.abandonExpedition()
         XCTAssertNil(s.expedition)
         XCTAssertEqual(s.runs(of: lab).count, 1)

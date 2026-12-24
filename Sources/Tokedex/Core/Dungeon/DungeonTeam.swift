@@ -58,6 +58,7 @@ enum DungeonTeamRules {
             case .maxRarity(let cap): candidate.rarity.sortRank <= cap.sortRank
             case .bannedType(let type): !candidate.types.contains(type)
             case .onlyRegion(let region): candidate.generation == region.generation
+            case .onlyFusions: candidate.fusion != nil
             case .onlyShinies: candidate.isShiny
             case .shinyOrBattleForm: candidate.isShiny || candidate.battleFormKind != nil
             case .atMostOneLegendary, .sharedType, .oneRegion, .atLeastShinies, .needsBattleForm: true

@@ -51,6 +51,8 @@ extension CompanionStore {
         case .caughtBosses(let ids): return bossesLeft(ids).isEmpty
         case .legendaryLeft: return !alphBossPool.isEmpty
         case .fusionGraduated: return !state.graduatedFusions.isEmpty
+        case .fusionsGraduated(let count):
+            return Set(dungeonCandidates.lazy.filter { $0.fusion != nil }.map(\.teamKey)).count >= count
         case .openDays(let days): return PlaceOpenDays.contains(currentDate, in: days)
         }
     }
@@ -621,7 +623,8 @@ extension CompanionStore {
         changeBag(.legendaryKey, by: -keysToEnter(id))
         let context = ExpeditionContext(tier: dungeon.tier, shinyDenominator: Int(shinyDenominator), now: currentDate,
                                         ownedUnownForms: ownedUnownForms(for: dungeon),
-                                        ownedFusions: dungeon.id.isFusionLab ? Set(state.fusionDex.map(\.key)) : [])
+                                        ownedFusions: dungeon.id.isFusionLab
+                                            ? Set(state.fusionDex.map(\.key).filter { !state.dungeons.wonFusionEgg($0) }) : [])
         let seed = drawSeed() ^ UInt64(state.dungeons.departures + 1)
         settleChallengeBosses()
         // A hideout's boss is its leader's legendary or ace (`VillainTeam.bossIndex`), all three fought at the end.
@@ -940,7 +943,7 @@ extension CompanionStore {
         guard !id.isChallenge, !id.isHideout, odds.runs > 0 else { return nil }
         let bag = Dictionary(uniqueKeysWithValues: DungeonTeamBuilder.Odds.balls.map { ($0, itemCount($0)) })
         let caught = odds.wonRuns.reduce(0.0) { sum, run in
-            guard bossReward(for: run.boss) != .lootOnly else { return sum }
+            guard bossReward(for: run.boss, in: id) != .lootOnly else { return sum }
             let held = bag.merging(run.foundBalls, uniquingKeysWith: +)
             return sum + ExpeditionEngine.automaticCatchOdds(run.boss, keepsMasterBall: keepsMasterBall, held: held)
         }
@@ -951,6 +954,12 @@ extension CompanionStore {
     /// boss is the one shown.
     func mayMeetALegendary(_ id: DungeonID, boss: BattleForm?) -> Bool {
         if id.isChallenge { return boss.map { SpeciesInfo.lineRarity(of: $0.speciesID) == .legendary } ?? false }
+        if id.isFusionLab {
+            let bosses = dungeonInfo(id).bosses
+            return bosses.contains { head in
+                bosses.contains { $0 != head && !state.dungeons.wonFusionEgg(FusionKey(head: head, body: $0)) }
+            }
+        }
         // The Cinnabar Lab's boss is two legendaries fused, always caught for its Legendary Fusion Egg.
         if id.fusesItsPokemon { return true }
         // Not one whose egg was won: it gives the loot only, with no throw.
@@ -1290,6 +1299,7 @@ extension CompanionStore {
                SpeciesInfo.lineRarity(of: e.boss.speciesID) == .legendary {
                 progress.markLegendaryEggWon(e.boss.speciesID, form: e.boss.form)
             }
+            if caught, e.dungeon.isFusionLab, let fusion = e.boss.fusion { progress.markFusionEggWon(fusion) }
             // Caught in its dungeon: its place shows it whole, and it counts for Mt. Coronet (the owner, 2026-11-12).
             if caught, !secretInPlace, !e.dungeon.isChallenge, !e.dungeon.isHideout, !e.dungeon.isFusionLab {
                 progress.bossesCaught = (progress.bossesCaught ?? []).union([DungeonProgress.bossKey(e.dungeon, e.boss.speciesID)])

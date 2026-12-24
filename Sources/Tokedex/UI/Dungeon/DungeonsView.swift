@@ -256,10 +256,10 @@ struct DungeonCard: View {
         .heroCard(colors: locked ? [.gray] : Self.colors(id))
     }
 
-    /// Its team's size and rules; a closed place keeps its rule for later, a closed Legacy Dungeon tells it.
+    /// Its team's size and rules; a closed place or Fusion Dungeon keeps its rule for later, a closed Legacy Dungeon tells it.
     static func teamLine(_ id: DungeonID, locked: Bool, store: CompanionStore) -> String {
         let (size, rules) = store.teamRules(id)
-        let shown = locked && id.isPlace ? [] : rules
+        let shown = locked && (id.isPlace || id.isFusionLab) ? [] : rules
         return ([store.l.dungeonTeamSize(size)] + shown.map(store.l.dungeonRule)).joined(separator: " · ")
     }
 

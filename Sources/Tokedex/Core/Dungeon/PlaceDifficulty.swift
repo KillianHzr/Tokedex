@@ -1,8 +1,9 @@
 import Foundation
 
 /// Q156 and Q160: each new place holds the hardest step, measured by `ZZPlaceBalanceSim`, that "Compose for me" still wins once the
-/// next tier is open: 90 % of runs, 85 % in T3, 80 % in T4. A step moves the tier's foe levels by 3, its IV floor by 4, and from
-/// 3 steps its battles by one foe; a boss and a Mid-Boss only by their level (3) and their IVs (4).
+/// next tier is open: 90 % of runs, 85 % in T3, 80 % in T4; a Fusion Dungeon, 90 % with 20 graduated fusions (F30). A step moves
+/// the tier's foe levels by 3, its IV floor by 4, and from 3 steps its battles by one foe; a boss and a Mid-Boss only by their
+/// level (3) and their IVs (4).
 enum PlaceDifficulty {
     static func step(of placeID: String) -> Int { steps[placeID] ?? 0 }
 
@@ -113,11 +114,11 @@ enum PlaceDifficulty {
         "wistfulFields": 1,
         "oniMountain": 4,
         "loyaltyPlaza": 1,
-        "fusionLab.kanto": -2,
-        "fusionLab.johto": -1,
-        "fusionLab.hoenn": -1,
-        "fusionLab.sinnoh": -2,
-        "fusionLab.unova": -3,
+        "fusionLab.kanto": -8,
+        "fusionLab.johto": -6,
+        "fusionLab.hoenn": -7,
+        "fusionLab.sinnoh": -5,
+        "fusionLab.unova": -7,
     ]
 }
 

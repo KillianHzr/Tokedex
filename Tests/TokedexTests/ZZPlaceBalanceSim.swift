@@ -1,9 +1,9 @@
 import XCTest
 @testable import Tokedex
 
-/// Ticket 43 (Q156), and the Fusion Dungeons at ticket 32 (F12): in each v2 place, the share of expeditions won by the
+/// Ticket 43 (Q156), and the Fusion Dungeons (F12, F30): in each v2 place, the share of expeditions won by the
 /// team "Compose for me" keeps and by the strongest team kept as it is, on synthetic saves: a player who has opened the
-/// next tier, or one with PTB_PLACE_DEX graduates (6, 12, 30, 60 and 120 reach T1 to T5).
+/// next tier, or one with PTB_PLACE_DEX graduates (6, 12, 30, 60 and 120 reach T1 to T5; in a Fusion Dungeon, graduated fusions).
 ///
 ///     PTB_PLACE_SIM=1 [PTB_PLACE_RUNS=100] [PTB_PLACE_DEX=60] [PTB_PLACE_DRAWS=1,2,3] [PTB_PLACE_TIERS=3,4] \
 ///         [PTB_PLACE_ONLY=id,id] [PTB_PLACE_OUT=<file>] swift test --filter ZZPlaceBalanceSim
@@ -20,8 +20,10 @@ final class ZZPlaceBalanceSim: XCTestCase {
         var lines: [String] = []
         for place in DungeonCatalog.places + DungeonCatalog.fusionLabs where (tiers.isEmpty || tiers.contains(place.tier.rawValue))
             && (only.isEmpty || only.contains(place.id.rawValue)) {
-            let saves = place.id.isFusionLab ? [PlaceBalance.referenceDex(for: place.tier)]
-                : draws.map { PlaceBalance.drawnDex(graduates ?? PlaceBalance.graduatesAfter[place.tier]!, draw: $0) }
+            let saves = draws.map { draw in
+                place.id.isFusionLab ? PlaceBalance.fusionLabDex(graduates ?? 20, draw: draw)
+                    : PlaceBalance.drawnDex(graduates ?? PlaceBalance.graduatesAfter[place.tier]!, draw: draw)
+            }
             let results = saves.map { PlaceBalance.measure(place, runs: runs, dex: $0) }
             func mean(_ rate: (PlaceBalance.Result) -> Double) -> Double { 100 * results.map(rate).reduce(0, +) / Double(results.count) }
             let line = String(format: "%@\tT%d\t%.1f\t%.1f\t%d\t%d/%d", place.id.rawValue, place.tier.rawValue,
@@ -38,7 +40,6 @@ final class ZZPlaceBalanceSim: XCTestCase {
 enum PlaceBalance {
     typealias Result = (composer: Double, fixed: Double, fixedKeepsRules: Bool)
 
-    static let graduates: [DungeonTier: Int] = [.t1: 12, .t2: 30, .t3: 60, .t4: 120, .t5: 200]
     /// The graduates of a player who has opened the tier after this one.
     static let graduatesAfter: [DungeonTier: Int] = [.t1: 30, .t2: 60, .t3: 120, .t4: 200, .t5: 400]
 
@@ -57,13 +58,13 @@ enum PlaceBalance {
             teams: start.teams.map { $0.map { ExpeditionMember(entryID: $0.candidate.entryID, spec: $0.spec) } },
             dungeon: dungeon, boss: nil, bench: bench, rules: dungeon.rules)
         let composed = choice.run()
-        let fixed = strongest(dex, size: size)
+        let fixed = strongest(dungeon.id.isFusionLab ? dex.filter { $0.fusion != nil } : dex, size: size)
         let candidates = fixed.compactMap { member in dex.first { $0.id == member.entryID }.map(DungeonCandidate.init) }
         return (winRate(composed, dungeon: dungeon, runs: runs), winRate(fixed, dungeon: dungeon, runs: runs),
                 DungeonTeamRules.isValid(candidates, size: size, rules: dungeon.rules))
     }
 
-    /// The team the player keeps whatever the place: the highest stat totals, one per species, moves picked outside any place.
+    /// The team the player keeps whatever the place: the highest stat totals, one per species or fusion, moves picked outside any place.
     static func strongest(_ dex: [DexEntry], size: Int) -> [ExpeditionMember] {
         let specs = dex.compactMap { entry in DungeonTeamBuilder.spec(for: entry).map { (entry, $0) } }
         func power(_ spec: BattlerSpec) -> Double {
@@ -73,7 +74,7 @@ enum PlaceBalance {
         }
         var seen = Set<Int>()
         return specs.sorted { power($0.1) > power($1.1) }
-            .filter { seen.insert($0.1.speciesID).inserted }
+            .filter { seen.insert($0.0.teamKey).inserted }
             .prefix(size).map { ExpeditionMember(entryID: $0.0.id, spec: $0.1) }
     }
 
@@ -84,32 +85,6 @@ enum PlaceBalance {
             (chunk.0..<chunk.1).reduce(0) { $0 + DungeonTeamBuilder.play(team: team, dungeon: dungeon, run: $1, seed: 1_000_003).wins }
         }
         return Double(results.reduce(0, +)) / Double(runs)
-    }
-
-    /// A player reaching `tier`: final stages at level 100, mostly Commons, IVs at random.
-    static func referenceDex(for tier: DungeonTier) -> [DexEntry] {
-        var random = BattleRandom(seed: 42 &+ UInt64(tier.rawValue))
-        let finals = SpeciesInfo.all.keys.filter { $0 <= 1025 && SpeciesInfo.isFinal($0) && SpeciesBattleTable.all[$0] != nil }.sorted()
-        var entries: [DexEntry] = []
-        while entries.count < graduates[tier, default: 60] {
-            let id = finals[random.below(finals.count)]
-            let rarity = SpeciesInfo.lineRarity(of: id)
-            let keep: Int = switch rarity {
-            case .common: 100
-            case .uncommon: 50
-            case .rare: 25
-            case .legendary: 5
-            }
-            guard random.below(100) < keep, !entries.contains(where: { $0.finalID == id }) else { continue }
-            var profile = PokemonProfile.generate(seed: random.next())
-            profile.level = 100
-            var entry = DexEntry(baseID: SpeciesInfo.baseID(of: id), finalID: id, chainOrder: [id], rarity: rarity,
-                                 caughtAt: Date(timeIntervalSince1970: 0))
-            entry.profile = profile
-            entry.isShiny = random.below(64) == 0
-            entries.append(entry)
-        }
-        return entries
     }
 
     /// A save of `count` graduates drawn by capture rate, as the app draws its eggs: one final stage per line, at level 100.
@@ -137,5 +112,25 @@ enum PlaceBalance {
             entries.append(entry)
         }
         return entries
+    }
+
+    /// F30: a player at the door of the T5 with `fusions` graduated fusions of two Commons, as the eggs make them: the raised
+    /// half fully evolved, its partner at any stage.
+    static func fusionLabDex(_ fusions: Int = 20, draw: UInt64) -> [DexEntry] {
+        var random = BattleRandom(seed: 41_000 &+ draw)
+        let commons = FusionCatalog.memberIDs.filter { SpeciesInfo.lineRarity(of: $0) == .common }.sorted()
+        let evolving = Set(FusionCatalog.memberIDs.compactMap { SpeciesInfo.all[$0]?.evolvesFrom })
+        let grown = commons.filter { !evolving.contains($0) }
+        var entries: [DexEntry] = []
+        while entries.count < fusions {
+            let raised = grown[random.below(grown.count)], partner = commons[random.below(commons.count)]
+            let key = random.below(2) == 0 ? FusionKey(head: raised, body: partner) : FusionKey(head: partner, body: raised)
+            guard FusionMoves.battleData(key) != nil, !entries.contains(where: { $0.teamKey == FusionCatalog.teamKey(key) }) else { continue }
+            var profile = PokemonProfile.generate(seed: random.next())
+            profile.level = 100
+            entries.append(GraduatedFusion(id: GraduatedFusion.idPrefix + "\(entries.count)", key: key, isShiny: false,
+                                           rarity: .common, profile: profile, caughtAt: Date(timeIntervalSince1970: 0)).teamEntry)
+        }
+        return drawnDex(200, draw: draw) + entries
     }
 }

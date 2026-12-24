@@ -84,6 +84,8 @@ enum DungeonRule: Codable, Sendable, Hashable {
     case oneRegion
     /// Every member from this region, the place's own (Q154); a fusion by its head.
     case onlyRegion(DungeonRegion)
+    /// Every member a fusion (F27).
+    case onlyFusions
     case maxRarity(Rarity)
     case bannedType(PokemonType)
     case onlyShinies
@@ -130,6 +132,8 @@ enum DungeonUnlock: Codable, Sendable, Hashable {
     case legendaryLeft
     /// A fusion graduated, the Cinnabar Lab's door (Killian, 2026-12-09).
     case fusionGraduated
+    /// This many different fusions graduated, those a team may hold together: a Fusion Dungeon's door (F26).
+    case fusionsGraduated(Int)
     /// Open only on these weekdays (`Calendar` numbering), read in Paris (Q80, Q81).
     case openDays([Int])
 }

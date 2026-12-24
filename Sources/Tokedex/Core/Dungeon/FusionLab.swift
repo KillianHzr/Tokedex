@@ -39,8 +39,8 @@ struct FusionLab: Sendable {
             SpeciesInfo.all[species]?.generation == region.generation && SpeciesInfo.all[species]?.isLegendary != true
                 && SpeciesInfo.lineRarity(of: species) != .legendary && SpeciesBattleTable.all[species] != nil
         }.sorted()
-        return Dungeon(id: DungeonID(fusionLab: id), tier: .t5, teamSize: 6, rules: [], themeTypes: [.psychic], wild: wild,
-                       bosses: legendaries, unlocks: [.fusionGraduated], region: region,
+        return Dungeon(id: DungeonID(fusionLab: id), tier: .t5, teamSize: 6, rules: [.onlyFusions], themeTypes: [.psychic], wild: wild,
+                       bosses: legendaries, unlocks: [.wonRegionTier(region, .t4), .fusionsGraduated(6)], region: region,
                        foeStep: PlaceDifficulty.step(of: DungeonID(fusionLab: id).rawValue), name: name, scene: scene)
     }
 }

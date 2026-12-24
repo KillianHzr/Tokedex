@@ -34,8 +34,8 @@ final class FusionLabEggTests: XCTestCase {
         st.lastDate = "d"
         st.claimedTodayTokensByProvider = ["test": 0]
         st.dex = Array(Set([6, 9, 3, 25, 143, 130] + Array(1...513))).sorted().map(graduated)
-        st.graduatedFusions = [GraduatedFusion(id: GraduatedFusion.idPrefix + "a", key: FusionKey(head: 4, body: 1), isShiny: false,
-                                               rarity: .rare, nature: .modest, profile: PokemonProfile.generate(seed: 3), caughtAt: now)]
+        st.graduatedFusions = FusionLabDoor.graduated(FusionLabDoor.six, at: now)
+        FusionLabDoor.winTier4(.kanto, &st)
         st.active = MonState(baseID: 16, pathIDs: [16, 17, 18], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
         st.dungeons.villainDay = DungeonProgress.challengePeriod(.daily, at: now)
         st.dungeons.catalog = .new
@@ -89,16 +89,115 @@ final class FusionLabEggTests: XCTestCase {
         XCTAssertEqual(s.dungeonProgress.lastResult?.loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0, 0)
     }
 
-    func testEveryCaptureGivesItsOwnFusionEgg() throws {
-        let s = try store { $0.dungeons.wins[self.lab.rawValue] = 4 }
-        var fusions: [FusionKey] = []
-        for seed in [9, 10, 11] as [UInt64] {
-            fusions.append(try capture(in: s, id: lab, seed: seed))
-            s.changeBag(.masterBall, by: 6)
+    private var kantoFusions: [FusionKey] {
+        birds.flatMap { head in birds.filter { $0 != head }.map { FusionKey(head: head, body: $0) } }
+    }
+
+    private func beatenBoss() -> Expedition {
+        var (e, context) = started(lab)
+        walk(&e, context)
+        return e
+    }
+
+    private func capture(_ fusions: [FusionKey], in s: CompanionStore) {
+        let beaten = beatenBoss()
+        for (index, fusion) in fusions.enumerated() {
+            var run = beaten
+            run.seed = UInt64(1_000 + index)
+            run.boss = ExpeditionBoss(speciesID: fusion.head, form: nil, isShiny: false, fusionBody: fusion.body)
+            s.changeBag(.masterBall, by: 1)
+            s.changeDungeons { $0.expedition = run }
+            XCTAssertEqual(s.throwAtBoss(.masterBall), true)
         }
-        let bossEggs = s.dungeonProgress.eggs.filter { $0.id.hasPrefix("fusion-") }
-        XCTAssertEqual(bossEggs.compactMap(\.fusion), fusions)
-        XCTAssertEqual(Set(bossEggs.map(\.id)).count, 3)
+    }
+
+    private func bossEggs(_ s: CompanionStore) -> [FusionKey] {
+        s.dungeonProgress.eggs.filter { $0.id.hasPrefix("fusion-") }.compactMap(\.fusion)
+    }
+
+    private func reward(_ fusion: FusionKey, in s: CompanionStore) -> Expedition.BossReward {
+        s.bossReward(for: ExpeditionBoss(speciesID: fusion.head, form: nil, isShiny: false, fusionBody: fusion.body), in: lab)
+    }
+
+    func testEachExactFusionGivesItsEggOnce() throws {
+        let s = try store()
+        let fusion = FusionKey(head: 144, body: 150), mirror = FusionKey(head: 150, body: 144)
+        XCTAssertEqual(reward(fusion, in: s), .ownEgg)
+        capture([fusion], in: s)
+        XCTAssertEqual(reward(fusion, in: s), .lootOnly)
+        XCTAssertEqual(reward(mirror, in: s), .ownEgg, "the same pair the other way round is another fusion")
+        capture([mirror], in: s)
+        XCTAssertEqual(reward(mirror, in: s), .lootOnly)
+        XCTAssertEqual(bossEggs(s), [fusion, mirror])
+        let reread = try store { $0 = try! JSONDecoder().decode(CompanionState.self, from: JSONEncoder().encode(s.state)) }
+        XCTAssertEqual(reward(fusion, in: reread), .lootOnly, "kept by the save")
+    }
+
+    func testABossLetGoKeepsItsEggForNextTime() throws {
+        let s = try store()
+        let run = beatenBoss()
+        s.changeDungeons { $0.expedition = run }
+        s.endCapture()
+        XCTAssertEqual(s.dungeonProgress.lastResult?.won, true)
+        XCTAssertEqual(reward(try XCTUnwrap(run.boss.fusion), in: s), .ownEgg)
+    }
+
+    func testAnEggWonLeavesTheLootOnlyWithNoThrow() throws {
+        let s = try store()
+        XCTAssertTrue(s.mayMeetALegendary(lab, boss: nil))
+        capture(Array(kantoFusions.dropLast()), in: s)
+        XCTAssertTrue(s.mayMeetALegendary(lab, boss: nil), "one fusion left to catch")
+        capture(kantoFusions.suffix(1), in: s)
+        XCTAssertFalse(s.mayMeetALegendary(lab, boss: nil), "no Master Ball box: nothing left to throw at")
+        XCTAssertTrue(s.startExpedition(lab, team: s.graduatedFusionIDs))
+        var run = try XCTUnwrap(s.expedition)
+        XCTAssertEqual(run.bossReward, .lootOnly)
+        run.team = team()
+        walk(&run, started(lab).1)
+        XCTAssertEqual(run.phase, .finished(won: true))
+        XCTAssertFalse(run.log.contains { if case .capture = $0.kind { return true }; return false }, "no throw")
+        XCTAssertTrue(run.loot.eggs.filter { $0.id.hasPrefix("fusion-") }.isEmpty)
+    }
+
+    func testTheCatchOddsCountNoCatchAtAFusionWhoseEggWasWon() throws {
+        let s = try store()
+        let won = kantoFusions[0], left = kantoFusions[1]
+        capture([won], in: s)
+        let runs = [won, left].map {
+            DungeonTeamBuilder.Odds.WonRun(boss: ExpeditionBoss(speciesID: $0.head, form: nil, isShiny: false, fusionBody: $0.body),
+                                           foundBalls: [:])
+        }
+        let odds = DungeonTeamBuilder.Odds(reach: 1, win: 1, runs: 2, wonRuns: runs)
+        XCTAssertEqual(s.itemCount(.masterBall), 6)
+        XCTAssertEqual(try XCTUnwrap(s.catchOdds(odds, in: lab, keepsMasterBall: false)), 0.5, accuracy: 1e-9)
+    }
+
+    func testABossWhoseEggWasWonComesNoLongerShinyForIt() throws {
+        let known = kantoFusions.map { FusionDexEntry(key: $0.normalized, isShiny: false, firstAt: now) }
+        let s = try store { $0.fusionDex = known; $0.usedSinceInstall = 0 }
+        capture(kantoFusions, in: s)
+        XCTAssertTrue(s.startExpedition(lab, team: s.graduatedFusionIDs))
+        XCTAssertEqual(s.expedition?.boss.isShiny, false)
+    }
+
+    func testASaveFromBeforeKeepsItsRunAndItsEggs() throws {
+        let run = beatenBoss()
+        let egg = DungeonEgg(id: "fusion-1", baseID: 144, form: nil, isShiny: false, sourceSpeciesID: 144, isSecret: nil,
+                             fusion: FusionKey(head: 144, body: 145))
+        var progress = DungeonProgress()
+        progress.expedition = run
+        progress.eggs = [egg]
+        progress.wins = [lab.rawValue: 2]
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(progress)) as? [String: Any])
+        json["fusionEggsWon"] = nil
+        let old = try JSONDecoder().decode(DungeonProgress.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old.expedition, run)
+        XCTAssertEqual(old.eggs, [egg])
+        XCTAssertEqual(old.wins(lab), 2)
+        let s = try store { $0.dungeons.expedition = old.expedition }
+        XCTAssertNil(s.expedition, "the throws go by themselves at the launch")
+        XCTAssertEqual(bossEggs(s), [try XCTUnwrap(run.boss.fusion)])
+        XCTAssertEqual(reward(try XCTUnwrap(run.boss.fusion), in: s), .lootOnly)
     }
 
     func testTheEggIsNoPokedexNorLegendaryEggEntry() throws {
@@ -213,7 +312,7 @@ final class FusionLabEggTests: XCTestCase {
             st.fusionDex = all.map { FusionDexEntry(key: $0.normalized, isShiny: false, firstAt: self.now) }
             st.usedSinceInstall = 0
         }
-        XCTAssertTrue(s.startExpedition(lab, team: s.state.dex.prefix(6).map(\.id)))
+        XCTAssertTrue(s.startExpedition(lab, team: s.graduatedFusionIDs))
         XCTAssertEqual(s.expedition?.boss.isShiny, true)
     }
 
@@ -222,7 +321,7 @@ final class FusionLabEggTests: XCTestCase {
             st.dungeons.legendaryEggsWon = Set(self.birds)
             st.usedSinceInstall = 0
         }
-        XCTAssertTrue(s.startExpedition(lab, team: s.state.dex.prefix(6).map(\.id)))
+        XCTAssertTrue(s.startExpedition(lab, team: s.graduatedFusionIDs))
         XCTAssertNotNil(s.expedition?.boss.fusion)
         XCTAssertNil(s.expedition?.bossReward)
     }
