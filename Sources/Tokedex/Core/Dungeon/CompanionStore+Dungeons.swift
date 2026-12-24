@@ -650,8 +650,8 @@ extension CompanionStore {
             if reward != .ownEgg { expedition.bossReward = reward }
             // A legendary the player has, never shiny, its egg not won yet: it comes shiny, for its shiny egg. Not the
             // Cinnabar Lab's fusion: its egg is the Legendary Fusion Egg, not its head's.
-            let forcedShiny = reward == .ownEgg && expedition.boss.fusion == nil
-                && SpeciesInfo.lineRarity(of: species) == .legendary && hasCaughtBoss(species, form: expedition.boss.form)
+            let forcedShiny = reward == .ownEgg && (expedition.boss.fusion.map { id.isFusionLab && context.owns($0) }
+                ?? (SpeciesInfo.lineRarity(of: species) == .legendary && hasCaughtBoss(species, form: expedition.boss.form)))
             if forcedShiny { expedition.boss.isShiny = true }
             // A shiny boss is recovered shiny, even a basic one already caught (the owner, 2026-12-04): its own egg,
             // shiny, in place of the duplicate's tier egg (`recoversShiny`).

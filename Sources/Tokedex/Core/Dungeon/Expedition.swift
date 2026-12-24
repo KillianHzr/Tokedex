@@ -264,6 +264,8 @@ struct ExpeditionContext: Sendable {
     var ownedUnownForms: Set<PokemonForm> = []
     /// The fusions of the player's fusion Pokédex, read where a Fusion Dungeon draws its boss.
     var ownedFusions: Set<FusionKey> = []
+
+    func owns(_ fusion: FusionKey) -> Bool { ownedFusions.contains { $0.normalized == fusion.normalized } }
 }
 
 /// The expedition's rules, pure and deterministic: each floor draws from the expedition's seed and its number, so the
@@ -344,8 +346,7 @@ enum ExpeditionEngine {
                     for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
                 }
                 boss.fusionBody = body
-                if dungeon.id.isFusionLab, let fusion = boss.fusion?.normalized,
-                   context.ownedFusions.contains(where: { $0.normalized == fusion }) { boss.isShiny = true }
+                if dungeon.id.isFusionLab, let fusion = boss.fusion, context.owns(fusion) { boss.isShiny = true }
             }
             if dungeon.id.isPlace, bossID == PokemonForm.unownSpeciesID {
                 boss.form = unownForm(owned: context.ownedUnownForms, random: &random)

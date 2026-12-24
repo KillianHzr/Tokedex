@@ -316,6 +316,19 @@ final class FusionLabEggTests: XCTestCase {
         XCTAssertEqual(s.expedition?.boss.isShiny, true)
     }
 
+    func testABossShinyForItsEggIsNoLuckInTheJournal() throws {
+        func shinyTrials(_ known: [FusionKey]) throws -> Int {
+            let s = try store { st in
+                st.fusionDex = known.map { FusionDexEntry(key: $0.normalized, isShiny: false, firstAt: self.now) }
+                st.usedSinceInstall = 0
+            }
+            XCTAssertTrue(s.startExpedition(lab, team: s.graduatedFusionIDs))
+            return try XCTUnwrap(s.expedition?.draws).filter { $0.kind == .bossShiny }.reduce(0) { $0 + $1.trials }
+        }
+        XCTAssertEqual(try shinyTrials([]), 1, "a fusion never had: rolled at the departure")
+        XCTAssertEqual(try shinyTrials(kantoFusions), 0, "a fusion already had: shiny without a roll")
+    }
+
     func testTheBossIsCaughtForItsEggEvenWhenItsLegendariesEggsWereWon() throws {
         let s = try store { st in
             st.dungeons.legendaryEggsWon = Set(self.birds)
