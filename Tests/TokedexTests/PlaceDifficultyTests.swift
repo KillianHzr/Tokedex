@@ -12,7 +12,7 @@ final class PlaceDifficultyTests: XCTestCase {
         place.foeStep = -3
         XCTAssertEqual(place.foeLevels(85...95), 76...86)
         XCTAssertEqual(place.foeCount(1), 1)
-        XCTAssertEqual(PlaceDifficulty.step(of: "ancientTomb"), -1)
+        XCTAssertEqual(PlaceDifficulty.step(of: "ancientTomb"), 4)
     }
 
     func testAStepMovesABossByItsLevelAndIVsOnly() throws {

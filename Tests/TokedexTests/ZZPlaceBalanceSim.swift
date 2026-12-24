@@ -1,26 +1,31 @@
 import XCTest
 @testable import Tokedex
 
-/// Ticket 16 (Q67), and the Fusion Dungeons at ticket 32 (F12): in each v2 place, the share of expeditions won by the
-/// team "Compose for me" keeps and by the strongest team kept as it is, on a synthetic save sized for a player reaching
-/// that tier.
+/// Ticket 43 (Q156), and the Fusion Dungeons at ticket 32 (F12): in each v2 place, the share of expeditions won by the
+/// team "Compose for me" keeps and by the strongest team kept as it is, on synthetic saves: a player who has opened the
+/// next tier, or one with PTB_PLACE_DEX graduates (6, 12, 30, 60 and 120 reach T1 to T5).
 ///
-///     PTB_PLACE_SIM=1 [PTB_PLACE_RUNS=200] [PTB_PLACE_TIERS=3,4] [PTB_PLACE_ONLY=id,id] [PTB_PLACE_OUT=<file>] \
-///         swift test --filter ZZPlaceBalanceSim
+///     PTB_PLACE_SIM=1 [PTB_PLACE_RUNS=100] [PTB_PLACE_DEX=60] [PTB_PLACE_DRAWS=1,2,3] [PTB_PLACE_TIERS=3,4] \
+///         [PTB_PLACE_ONLY=id,id] [PTB_PLACE_OUT=<file>] swift test --filter ZZPlaceBalanceSim
 @MainActor
 final class ZZPlaceBalanceSim: XCTestCase {
     func testPlaces() throws {
         let env = ProcessInfo.processInfo.environment
         guard env["PTB_PLACE_SIM"] != nil else { throw XCTSkip("set PTB_PLACE_SIM to run the campaign") }
-        let runs = Int(env["PTB_PLACE_RUNS"] ?? "") ?? 200
+        let runs = Int(env["PTB_PLACE_RUNS"] ?? "") ?? 100
+        let graduates = Int(env["PTB_PLACE_DEX"] ?? "")
+        let draws = (env["PTB_PLACE_DRAWS"] ?? "1,2,3").split(separator: ",").compactMap { UInt64($0) }
         let tiers = Set((env["PTB_PLACE_TIERS"] ?? "").split(separator: ",").compactMap { Int($0) })
         let only = Set((env["PTB_PLACE_ONLY"] ?? "").split(separator: ",").map(String.init))
         var lines: [String] = []
         for place in DungeonCatalog.places + DungeonCatalog.fusionLabs where (tiers.isEmpty || tiers.contains(place.tier.rawValue))
             && (only.isEmpty || only.contains(place.id.rawValue)) {
-            let result = PlaceBalance.measure(place, runs: runs)
-            let line = String(format: "%@\tT%d\t%.1f\t%.1f\t%d\t%@", place.id.rawValue, place.tier.rawValue,
-                              100 * result.composer, 100 * result.fixed, runs, result.fixedKeepsRules ? "kept" : "broken")
+            let saves = place.id.isFusionLab ? [PlaceBalance.referenceDex(for: place.tier)]
+                : draws.map { PlaceBalance.drawnDex(graduates ?? PlaceBalance.graduatesAfter[place.tier]!, draw: $0) }
+            let results = saves.map { PlaceBalance.measure(place, runs: runs, dex: $0) }
+            func mean(_ rate: (PlaceBalance.Result) -> Double) -> Double { 100 * results.map(rate).reduce(0, +) / Double(results.count) }
+            let line = String(format: "%@\tT%d\t%.1f\t%.1f\t%d\t%d/%d", place.id.rawValue, place.tier.rawValue,
+                              mean(\.composer), mean(\.fixed), runs, results.filter(\.fixedKeepsRules).count, results.count)
             print("PLACE \(line)")
             lines.append(line)
         }
@@ -31,10 +36,13 @@ final class ZZPlaceBalanceSim: XCTestCase {
 }
 
 enum PlaceBalance {
-    static let graduates: [DungeonTier: Int] = [.t1: 12, .t2: 30, .t3: 60, .t4: 120, .t5: 200]
+    typealias Result = (composer: Double, fixed: Double, fixedKeepsRules: Bool)
 
-    static func measure(_ dungeon: Dungeon, runs: Int, dex: [DexEntry]? = nil) -> (composer: Double, fixed: Double, fixedKeepsRules: Bool) {
-        let dex = dex ?? referenceDex(for: dungeon.tier)
+    static let graduates: [DungeonTier: Int] = [.t1: 12, .t2: 30, .t3: 60, .t4: 120, .t5: 200]
+    /// The graduates of a player who has opened the tier after this one.
+    static let graduatesAfter: [DungeonTier: Int] = [.t1: 30, .t2: 60, .t3: 120, .t4: 200, .t5: 400]
+
+    static func measure(_ dungeon: Dungeon, runs: Int, dex: [DexEntry]) -> Result {
         let targets = dungeon.bosses.count <= 8 ? dungeon.bosses.map { PokemonTypeData.types(forSpeciesID: $0) } : []
         let pool = dex.compactMap { entry -> (candidate: DungeonCandidate, spec: BattlerSpec)? in
             DungeonTeamBuilder.spec(for: entry, theme: dungeon.themeTypes, bosses: targets).map { (DungeonCandidate(entry), $0) }
@@ -99,6 +107,33 @@ enum PlaceBalance {
                                  caughtAt: Date(timeIntervalSince1970: 0))
             entry.profile = profile
             entry.isShiny = random.below(64) == 0
+            entries.append(entry)
+        }
+        return entries
+    }
+
+    /// A save of `count` graduates drawn by capture rate, as the app draws its eggs: one final stage per line, at level 100.
+    static func drawnDex(_ count: Int, draw: UInt64) -> [DexEntry] {
+        var random = BattleRandom(seed: 9_000 &+ draw)
+        let finals = SpeciesInfo.all.keys.filter {
+            $0 <= 1025 && $0 != 132 && SpeciesInfo.isFinal($0) && SpeciesBattleTable.all[$0] != nil
+        }.sorted()
+        let lines = Dictionary(grouping: finals, by: SpeciesInfo.baseID(of:))
+        let bases = lines.keys.sorted()
+        let weights = bases.map { SpeciesInfo.all[$0].map { $0.isLegendary ? 3 : $0.captureRate } ?? 0 }
+        let total = weights.reduce(0, +)
+        var taken = Set<Int>(), entries: [DexEntry] = []
+        while entries.count < count {
+            var roll = random.below(total), pick = 0
+            while roll >= weights[pick] { roll -= weights[pick]; pick += 1 }
+            let base = bases[pick]
+            let final = lines[base]![random.below(lines[base]!.count)]
+            guard taken.insert(base).inserted else { continue }
+            var profile = PokemonProfile.generate(seed: random.next())
+            profile.level = 100
+            var entry = DexEntry(baseID: base, finalID: final, chainOrder: [final], rarity: SpeciesInfo.lineRarity(of: base),
+                                 caughtAt: Date(timeIntervalSince1970: 0))
+            entry.profile = profile
             entries.append(entry)
         }
         return entries
