@@ -230,7 +230,7 @@ struct DungeonCard: View {
                 }
             }
             if !locked {
-                // The entry goes under the bosses when both do not fit on one line (a long entry text, a German button).
+                // The entry goes under the bosses when both do not fit on one line (a German button).
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
                         bosses(dungeon, l)
@@ -261,6 +261,14 @@ struct DungeonCard: View {
         let (size, rules) = store.teamRules(id)
         let shown = locked && id.isPlace ? [] : rules
         return ([store.l.dungeonTeamSize(size)] + shown.map(store.l.dungeonRule)).joined(separator: " · ")
+    }
+
+    /// The items an entry spends, each with the line its icon stands for.
+    static func entryCosts(_ id: DungeonID, store: CompanionStore) -> [(count: Int, item: ItemKind, line: String)] {
+        let l = store.l
+        let keys = store.keysToEnter(id), maps = store.mapsToEnter(id)
+        return [(keys, .legendaryKey, l.dungeonEntryKeys(keys, key: l.itemName(.legendaryKey))),
+                (maps, .treasureMap, l.dungeonEntryMap(l.itemName(.treasureMap)))].filter { $0.0 > 0 }
     }
 
     /// The card's colors: its first two types', gray for none; a challenge's own color (`challengeColor`).
@@ -298,19 +306,16 @@ struct DungeonCard: View {
         }
     }
 
-    @ViewBuilder
     private func entry(_ l: L) -> some View {
-        let keys = store.keysToEnter(id)
         HStack(spacing: 6) {
-            VStack(alignment: .trailing, spacing: 0) {
-                if keys > 0 {
-                    // Never broken in two: the row puts the entry under the bosses instead.
-                    Text(l.dungeonEntryKeys(keys, key: l.itemName(.legendaryKey))).font(.caption2).foregroundStyle(.secondary)
-                        .fixedSize()
+            ForEach(Self.entryCosts(id, store: store), id: \.item) { cost in
+                HStack(spacing: 2) {
+                    Text("\(cost.count)×").font(.caption.weight(.semibold)).foregroundStyle(.secondary).fixedSize()
+                    ItemIconView(kind: cost.item, size: 16)
                 }
-                if store.mapsToEnter(id) > 0 {
-                    Text(l.dungeonEntryMap(l.itemName(.treasureMap))).font(.caption2).foregroundStyle(.secondary).fixedSize()
-                }
+                .hoverTip(cost.line)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(cost.line)
             }
             Text(TokenFormatter.compact(store.dungeonCost(id))).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 .fixedSize().hoverTip(l.dungeonCost(TokenFormatter.compact(store.dungeonCost(id))))

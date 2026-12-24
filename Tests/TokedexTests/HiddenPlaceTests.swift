@@ -65,6 +65,20 @@ final class HiddenPlaceTests: XCTestCase {
         XCTAssertTrue(listed(try store(maps: 1, prepare: won)).contains(faraway))
     }
 
+    /// The owner, 2026-12-23: "1×" and the item's icon on the card, the whole line on hover.
+    func testACardCountsEachItemItsEntrySpends() throws {
+        let s = try store(prepare: { $0.language = .fr })
+        func costs(_ id: DungeonID) -> [String] {
+            DungeonCard.entryCosts(id, store: s).map { "\($0.count) \($0.item.rawValue) \($0.line)" }
+        }
+        let key = "1 legendaryKey Entrée : 1\u{00A0}×\u{00A0}Clé\u{00A0}Légendaire"
+        let map = "1 treasureMap Entrée : une\u{00A0}Carte\u{00A0}au\u{00A0}trésor"
+        XCTAssertEqual(costs(DungeonID(place: "viridianForest")), [])
+        XCTAssertEqual(costs(faraway), [key, map])
+        XCTAssertEqual(costs(.ruinsOfAlph), [map])
+        XCTAssertEqual(costs(.ceruleanCave), [key])
+    }
+
     func testADepartureTakesAMapAndAKeyAndNeedsBoth() throws {
         XCTAssertFalse(try store(maps: 1).canEnter(faraway))
         XCTAssertFalse(try store(keys: 1).canEnter(faraway))
