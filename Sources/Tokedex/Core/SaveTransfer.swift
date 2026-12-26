@@ -190,6 +190,12 @@ enum SaveTransfer {
         if let egg = s.eggFromCostume, egg.entry == nil { s.eggFromCostume = nil }
         // The Bag's eggs hold only their month; what they hold is drawn when opened.
         s.costumeEggs.removeAll { !(1...12).contains($0.month) }
+        // A chain of eggs the Bag does not hold would start by itself the day some come.
+        switch s.eggChain {
+        case .item(let kind)? where !kind.chainsAsEgg || (s.inventory[kind.rawValue] ?? 0) == 0: s.eggChain = nil
+        case .costume(let month)? where !s.costumeEggs.contains { $0.month == month }: s.eggChain = nil
+        default: break
+        }
         if var advent = s.advent {
             advent.opened = advent.opened.filter { (1...AdventCalendar.boxes).contains($0) }
             s.advent = advent

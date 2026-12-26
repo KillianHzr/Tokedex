@@ -2461,6 +2461,8 @@ final class CompanionStore {
         state.eggUsage = 0   // 새 알은 처음부터 인큐베이션
         state.eggIsFusion = nextEggIsFusion
         isHatchRetryDelayed = false
+        // The free egg: eggTier is left alone below; only the chain's egg, taken here, brings its own.
+        startChainedEgg()
         // eggTier 는 손대지 않는다 — 여기 도달했다는 건 활성 포켓몬이 있었다는 뜻이라 보증은 이미 nil 이다
         // (부화가 소비, 디스크/불러오기는 sanitized 가 정규화). 소비 지점은 hatchCore 한 곳으로 유지한다.
         // "알을 받는 순간" 즉시 프리패칭 시작 — 다음 부화의 종·라인·스프라이트 예열.
@@ -2489,6 +2491,7 @@ final class CompanionStore {
         state.eggUsage = 0
         state.eggIsFusion = nextEggIsFusion
         isHatchRetryDelayed = false
+        startChainedEgg()
         Task { await self.ensureEggPrefetch() }
     }
 
@@ -2536,12 +2539,8 @@ final class CompanionStore {
     @discardableResult
     func useFusionEgg(_ kind: ItemKind) -> Bool {
         guard canUseFusionEgg(kind) else { return false }
-        state.inventory[kind.rawValue] = itemCount(kind) - 1
-        replaceActiveWithEgg(price: 0, tier: kind.fusionEggTier, type: nil)
-        state.eggIsFusion = true
-        save()
+        incubateBagEgg(kind)
         AppLog.write("fusion egg used: \(kind.rawValue)")
-        Task { await ensureEggPrefetch() }
         return true
     }
 
@@ -3193,6 +3192,7 @@ final class CompanionStore {
         let held = itemCount(kind)
         let moved = max(-held, count)
         state.inventory[kind.rawValue] = held + moved
+        endEggChainIfEmpty()   // sold to the merchant, or taken by the villains
         return moved
     }
 
@@ -3855,12 +3855,7 @@ final class CompanionStore {
     @discardableResult
     func useTypeNullEgg() -> Bool {
         guard canUseTypeNullEgg() else { return false }
-        state.inventory[ItemKind.typeNullEgg.rawValue] = itemCount(.typeNullEgg) - 1
-        replaceActiveWithEgg(price: 0, tier: nil, type: nil)
-        state.eggFromTypeNullEgg = true
-        state.pendingHatchID = PokemonForm.typeNullSpeciesID
-        state.pendingForm = PokemonForm.resolved(baseID: PokemonForm.typeNullSpeciesID, form: nil)
-        save()
+        incubateBagEgg(.typeNullEgg)
         AppLog.write("type null egg used, discarded active")
         return true
     }
@@ -3900,10 +3895,8 @@ final class CompanionStore {
     @discardableResult
     func useBagEgg(_ kind: ItemKind) -> Bool {
         guard canUseBagEgg(kind) else { return false }
-        let tier = kind.bagEggTier
-        state.inventory[kind.rawValue] = itemCount(kind) - 1   // saved with the new egg
-        replaceActiveWithEgg(price: 0, tier: tier, type: nil)
-        AppLog.write("bag egg used: \(kind.rawValue), discarded active, tier=\(tier?.rawValue ?? "none")")
+        incubateBagEgg(kind)
+        AppLog.write("bag egg used: \(kind.rawValue), discarded active, tier=\(kind.bagEggTier?.rawValue ?? "none")")
         return true
     }
 
@@ -3914,10 +3907,7 @@ final class CompanionStore {
     @discardableResult
     func useLegendaryEgg() -> Bool {
         guard canUseLegendaryEgg() else { return false }
-        state.inventory[ItemKind.legendaryEgg.rawValue] = itemCount(.legendaryEgg) - 1
-        replaceActiveWithEgg(price: 0, tier: nil, type: nil)
-        state.eggFromLegendaryEgg = true
-        save()
+        incubateBagEgg(.legendaryEgg)
         AppLog.write("legendary egg used, discarded active")
         return true
     }
@@ -3929,10 +3919,7 @@ final class CompanionStore {
     @discardableResult
     func useBirthdayEgg() -> Bool {
         guard canUseBirthdayEgg() else { return false }
-        state.inventory[ItemKind.birthdayEgg.rawValue] = itemCount(.birthdayEgg) - 1
-        replaceActiveWithEgg(price: 0, tier: nil, type: nil)
-        state.eggFromBirthdayEgg = true
-        save()
+        incubateBagEgg(.birthdayEgg)
         AppLog.write("birthday egg used, discarded active")
         return true
     }
@@ -3951,10 +3938,7 @@ final class CompanionStore {
     @discardableResult
     func useFossilEgg() -> Bool {
         guard canUseFossilEgg() else { return false }
-        state.inventory[ItemKind.fossilEgg.rawValue] = itemCount(.fossilEgg) - 1
-        replaceActiveWithEgg(price: 0, tier: nil, type: nil)
-        state.eggFromFossilEgg = true
-        save()
+        incubateBagEgg(.fossilEgg)
         AppLog.write("fossil egg used, discarded active")
         return true
     }
@@ -4093,10 +4077,15 @@ final class CompanionStore {
     /// costumed Pokémon (`hatchCore`).
     @discardableResult
     func useCostumeEgg(_ id: String) -> Bool {
-        guard canUseCostumeEgg(id), let egg = state.costumeEggs.first(where: { $0.id == id }),
-              var content = drawCostumeEgg(egg) else { return false }
+        guard canUseCostumeEgg(id), let egg = state.costumeEggs.first(where: { $0.id == id }) else { return false }
+        return incubateCostumeEgg(egg)
+    }
+
+    /// Takes a Costume Egg out of the Bag for the egg incubating now, its content drawn (`useCostumeEgg`, the chain).
+    private func incubateCostumeEgg(_ egg: CostumeEgg) -> Bool {
+        guard var content = drawCostumeEgg(egg) else { return false }
         content.id = egg.id
-        state.costumeEggs.removeAll { $0.id == id }
+        state.costumeEggs.removeAll { $0.id == egg.id }
         replaceActiveWithEgg(price: 0, tier: nil, type: nil)
         state.eggFromCostume = content
         save()
@@ -4304,13 +4293,7 @@ final class CompanionStore {
     @discardableResult
     func useEventEgg(_ egg: EventEgg) -> Bool {
         guard canUseEventEgg(egg) else { return false }
-        state.inventory[egg.item.rawValue] = itemCount(egg.item) - 1
-        replaceActiveWithEgg(price: 0, tier: egg.tier, type: egg.type)
-        state.eggEvent = egg
-        // The latest claim of this event not hatched yet: what comes out is its.
-        state.eggEventKey = state.claimedEventEggs
-            .filter { $0.hasPrefix(egg.rawValue + "@") && state.eventEggHatches[$0] == nil }.max()
-        save()
+        incubateBagEgg(egg.item)
         AppLog.write("event egg used: \(egg.rawValue), discarded active")
         return true
     }
@@ -4382,6 +4365,88 @@ final class CompanionStore {
         notifyCompanionEvent(gift.occasion == .birthday ? l.notifBirthdayTitle : l.birthdayBelatedTitle, l.notifBirthdayBody)
     }
 
+    // MARK: The egg chain
+
+    /// Takes one egg of this kind out of the Bag for the egg incubating now, with what makes it that egg: every use of
+    /// a counted egg, by its button (`useBagEgg` and the others, which check it may be used) or by the chain.
+    private func incubateBagEgg(_ kind: ItemKind) {
+        let event = EventEgg(item: kind)
+        state.inventory[kind.rawValue] = itemCount(kind) - 1   // saved with the new egg
+        replaceActiveWithEgg(price: 0, tier: kind.bagEggTier ?? kind.fusionEggTier ?? event?.tier, type: event?.type)
+        state.eggIsFusion = kind.isFusionEgg
+        state.eggFromLegendaryEgg = kind == .legendaryEgg
+        state.eggFromBirthdayEgg = kind == .birthdayEgg
+        state.eggFromFossilEgg = kind == .fossilEgg
+        if kind == .typeNullEgg {
+            state.eggFromTypeNullEgg = true
+            state.pendingHatchID = PokemonForm.typeNullSpeciesID
+            state.pendingForm = PokemonForm.resolved(baseID: PokemonForm.typeNullSpeciesID, form: nil)
+        }
+        if let event {
+            state.eggEvent = event
+            // The latest claim of this event not hatched yet: what comes out is its.
+            state.eggEventKey = state.claimedEventEggs
+                .filter { $0.hasPrefix(event.rawValue + "@") && state.eventEggHatches[$0] == nil }.max()
+        }
+        save()
+    }
+
+    /// The eggs of this chain in the Bag.
+    func eggsLeft(in chain: EggChain) -> Int {
+        switch chain {
+        case .item(let kind): itemCount(kind)
+        case .costume(let month): state.costumeEggs.count { $0.month == month }
+        }
+    }
+
+    /// Whether the chain has an egg to give at the next graduation: one the Bag holds, able to hatch, and other than the
+    /// egg a graduation gives for free (a Pokémon Egg, or a plain Fusion Egg while Home makes fusions), which would be
+    /// spent for nothing.
+    func hasChainEgg(_ chain: EggChain) -> Bool {
+        guard eggsLeft(in: chain) > 0 else { return false }
+        switch chain {
+        case .item(.pokemonEgg): return nextEggIsFusion
+        case .item(.fusionEgg): return fusionsOpen && !nextEggIsFusion
+        case .item(let kind): return kind.chainsAsEgg && (!kind.isFusionEgg || fusionsOpen)
+        case .costume(let month): return !costumeEggCandidates(month: month).isEmpty
+        }
+    }
+
+    /// Whether the Bag offers to chain these eggs: several of them.
+    func canChainEggs(_ chain: EggChain) -> Bool { eggsLeft(in: chain) > 1 && hasChainEgg(chain) }
+
+    /// Killian, 2026-12-26: "utiliser ces œufs jusqu'à ce que j'en ai plus". Each graduation then incubates one of these
+    /// eggs until none is left; the Pokémon raised is never sent off for it. Nil stops the chain, another replaces it.
+    @discardableResult
+    func setEggChain(_ chain: EggChain?) -> Bool {
+        if let chain, !canChainEggs(chain) { return false }
+        guard state.eggChain != chain else { return true }
+        state.eggChain = chain
+        save()
+        AppLog.write("egg chain: \(chain.map { "\($0)" } ?? "stopped")")
+        return true
+    }
+
+    /// The chain's last egg gone, incubated, sold or taken, ends it: eggs bought later do not start it again.
+    private func endEggChainIfEmpty() {
+        if let chain = state.eggChain, eggsLeft(in: chain) == 0 { state.eggChain = nil }
+    }
+
+    /// After a graduation: the chain's next egg in place of the free one. One it cannot give now (`hasChainEgg`) leaves
+    /// the free egg and the chain as they are.
+    private func startChainedEgg() {
+        guard state.active == nil, let chain = state.eggChain, hasChainEgg(chain) else { return }
+        // A new egg clears the messages of the last moment: here the graduation is still to be told.
+        let told = (graduated: justGraduated, evolved: justEvolvedTo, until: eventUntil)
+        switch chain {
+        case .item(let kind): incubateBagEgg(kind)
+        case .costume(let month):
+            guard let egg = state.costumeEggs.first(where: { $0.month == month }), incubateCostumeEgg(egg) else { return }
+        }
+        (justGraduated, justEvolvedTo, eventUntil) = (told.graduated, told.evolved, told.until)
+        AppLog.write("egg chain: next \(chain), \(eggsLeft(in: chain)) left")
+    }
+
     /// Shared reset of `buyEgg` and `useStone`: pays (nothing for a stone), sends the current Pokémon off
     /// (kept in the Pokédex) and starts a new egg carrying the guarantee.
     private func replaceActiveWithEgg(price: Int, tier: Rarity?, type: PokemonType?) {
@@ -4399,6 +4464,7 @@ final class CompanionStore {
                 AppLog.write("fossil egg: back to the Bag, its Pokémon sent off before graduating")
             }
         }
+        endEggChainIfEmpty()
         state.active = nil            // 놓아줌 (졸업 아님 — collectedFinals 는 미변경)
         // 놓아준 종도 이제 dex 에 있으므로 대표 선택은 유지된다. 손상 상태 파일 등으로 정말 보유가
         // 끊긴 경우만 자동 추적으로 복귀한다.
