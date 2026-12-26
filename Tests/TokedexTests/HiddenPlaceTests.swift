@@ -155,8 +155,8 @@ final class HiddenPlaceTests: XCTestCase {
     // MARK: The v1 sources
 
     func testANewT3PlaceFeedsTheKeyAndMapSourcesOfTheLegacyOnes() throws {
-        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t3).first { $0.item == .legendaryKey }?.percent, 50)
-        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t3).first { $0.item == .treasureMap }?.percent, 5)
+        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t3, dungeon: nil).first { $0.item == .legendaryKey }?.percent, 50)
+        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t3, dungeon: nil).first { $0.item == .treasureMap }?.percent, 5)
         let id = DungeonID(place: "mtMoon")
         XCTAssertEqual(DungeonCatalog.dungeon(id).tier, .t3)
         var gotKey = false, gotMap = false

@@ -33,6 +33,11 @@ struct ExpeditionLoot: Codable, Sendable, Equatable {
         items[kind.rawValue, default: 0] += count
     }
 
+    mutating func addCandies(_ count: Int, in dungeon: DungeonID) {
+        let kind = ExpeditionEngine.given(.rareCandy, in: dungeon)
+        if kind == .rareCandy { candies += count } else { add(kind, count) }
+    }
+
     mutating func add(_ other: ExpeditionLoot) {
         candies += other.candies
         for (key, count) in other.items { items[key, default: 0] += count }
@@ -557,7 +562,7 @@ enum ExpeditionEngine {
             }
             var loot = ExpeditionLoot()
             if random.below(10) < 3 {
-                loot.add(.pokemonEgg)
+                loot.add(given(.pokemonEgg, in: e.dungeon))
             } else {
                 let table = itemTable(tier, dungeon: e.dungeon)
                 loot.add(table[random.below(table.count)])
@@ -700,7 +705,7 @@ enum ExpeditionEngine {
         append(&e, .battle(ExpeditionBattle(kind: .boss, setup: setup, won: won, duration: outcome.duration,
                                             foes: foes.map(\.speciesID))), rare: won, context: context)
         if won {
-            e.loot.candies += e.candiesLeft
+            e.loot.addCandies(e.candiesLeft, in: e.dungeon)
             e.candiesLeft = 0
             append(&e, .victory, rare: true, context: context)
             // A challenge's battle form is won as the boss falls: no throws (one try a day, the owner); nor at a
@@ -781,8 +786,23 @@ enum ExpeditionEngine {
     static let fusionLabItems: [ItemKind] = [.fusionCandy, .fusionCandy, .uncommonFusionEgg, .rareFusionEgg, .superSplicers,
                                              .dnaReverser, .sitrusBerry, .maxRevive, .revive]
 
+    /// A Fusion Dungeon gives the fusions' candies and eggs in place of the Pokémon's (F33).
+    static func given(_ kind: ItemKind, in dungeon: DungeonID?) -> ItemKind {
+        guard dungeon?.isFusionLab == true else { return kind }
+        return switch kind {
+        case .rareCandy: .fusionCandy
+        case .pokemonEgg: .fusionEgg
+        case .rareEgg: .rareFusionEgg
+        case .legendaryEgg: .legendaryFusionEgg
+        default: kind
+        }
+    }
+
     static func itemTable(_ tier: DungeonTier, dungeon: DungeonID?) -> [ItemKind] {
-        if dungeon?.fusesItsPokemon == true { return fusionLabItems }
+        if dungeon == .cinnabarLab { return fusionLabItems }
+        if dungeon?.isFusionLab == true {
+            return [.maxRevive, .maxRevive, .ultraBall, .ultraBall, .sitrusBerry, .sitrusBerry, .revive, .superSplicers, .dnaReverser]
+        }
         return switch tier {
         // Drawn evenly: the Capsules, which raise IVs to 31 for good, one draw in nine or ten.
         case .t1: [.oranBerry, .oranBerry, .greatBall]
@@ -801,7 +821,7 @@ enum ExpeditionEngine {
         // Most candies in the chests rather than with the boss (2026-11-04): a defeat keeps the floors' loot.
         if e.candiesLeft > 0, random.below(10) < (better ? 10 : 8) {
             let give = min(e.candiesLeft, 1 + random.below(max(1, e.candiesLeft / 2)))
-            loot.candies = give
+            loot.addCandies(give, in: e.dungeon)
             e.candiesLeft -= give
         }
         if better || random.below(10) < 6 {
@@ -809,8 +829,8 @@ enum ExpeditionEngine {
             loot.add(table[random.below(table.count)])
         }
         // The dungeon's own tier for every chest, a trainer's too: its odds are the chest's (the owner, 2026-11-04).
-        let egg = chestEgg(tier, random: &random)
-        for (kind, perMille) in chestEggOdds(tier) {
+        let egg = chestEgg(tier, dungeon: e.dungeon, random: &random)
+        for (kind, perMille) in chestEggOdds(tier, dungeon: e.dungeon) {
             e.note(.chestEgg, odds: Double(perMille) / 1000, hit: egg == kind)
         }
         if let egg { loot.add(egg) }
@@ -822,8 +842,8 @@ enum ExpeditionEngine {
     /// The egg a chest may hold (the owner, 2026-11-04: once the bosses are caught, the dungeons are run again for
     /// their loot): none in T1; an Uncommon Egg one chest in 8 in T2; a Rare Egg one in 10 in T3; in T4 a Legendary
     /// Egg one in 50, else a Rare Egg 3 in 20; in T5 a Legendary Egg one in 15, else a Rare Egg one in 5.
-    static func chestEgg(_ tier: DungeonTier, random: inout BattleRandom) -> ItemKind? {
-        let odds = chestEggOdds(tier)
+    static func chestEgg(_ tier: DungeonTier, dungeon: DungeonID?, random: inout BattleRandom) -> ItemKind? {
+        let odds = chestEggOdds(tier, dungeon: dungeon)
         guard !odds.isEmpty else { return nil }
         var roll = random.below(1000)
         for (egg, perMille) in odds {
@@ -834,14 +854,15 @@ enum ExpeditionEngine {
     }
 
     /// The eggs a chest may hold, each in chests per thousand: the draw's own table, which each dungeon's page shows.
-    static func chestEggOdds(_ tier: DungeonTier) -> [(egg: ItemKind, perMille: Int)] {
-        switch tier {
+    static func chestEggOdds(_ tier: DungeonTier, dungeon: DungeonID?) -> [(egg: ItemKind, perMille: Int)] {
+        let odds: [(egg: ItemKind, perMille: Int)] = switch tier {
         case .t1: []
         case .t2: [(.uncommonEgg, 125)]
         case .t3: [(.rareEgg, 100)]
         case .t4: [(.legendaryEgg, 20), (.rareEgg, 150)]
         case .t5: [(.legendaryEgg, 67), (.rareEgg, 200)]
         }
+        return odds.map { (given($0.egg, in: dungeon), $0.perMille) }
     }
 
     /// The egg the boss's capture gives in place of its own: the tier's (`tierEgg`) or a Legendary Egg; nil for its own.
@@ -865,7 +886,8 @@ enum ExpeditionEngine {
 
     static func isRare(_ loot: ExpeditionLoot) -> Bool {
         !loot.eggs.isEmpty || [ItemKind.goldCapsule, .silverCapsule, .masterBall, .treasureMap, .explorerChest,
-                               .legendaryKey, .wishingPiece, .legendaryEgg, .rareEgg].contains { (loot.items[$0.rawValue] ?? 0) > 0 }
+                               .legendaryKey, .wishingPiece, .legendaryEgg, .rareEgg, .legendaryFusionEgg,
+                               .rareFusionEgg].contains { (loot.items[$0.rawValue] ?? 0) > 0 }
     }
 
     // MARK: The emergency heal

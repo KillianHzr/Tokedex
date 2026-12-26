@@ -343,7 +343,7 @@ final class ZZLastRun: XCTestCase {
                                  .uncommonEgg, .legendaryEgg, .mint, .oranBerry, .sitrusBerry, .revive, .maxRevive]
         for kind in kinds { print("PRICE \(kind) shop \(kind.shopPrice.map { TokenFormatter.compact($0) } ?? "-") theft tier \(VillainRules.tier(of: kind).map { "\($0)" } ?? "-")") }
         for tier in DungeonTier.allCases {
-            print("LOOT \(tier) candies \(ExpeditionEngine.candyRange(tier)) chestEggs \(ExpeditionEngine.chestEggOdds(tier)) victory \(CompanionStore.victoryExtraOdds(tier)) items \(Set(ExpeditionEngine.itemTable(tier, dungeon: nil)))")
+            print("LOOT \(tier) candies \(ExpeditionEngine.candyRange(tier)) chestEggs \(ExpeditionEngine.chestEggOdds(tier, dungeon: nil)) victory \(CompanionStore.victoryExtraOdds(tier, dungeon: nil)) items \(Set(ExpeditionEngine.itemTable(tier, dungeon: nil)))")
         }
     }
 

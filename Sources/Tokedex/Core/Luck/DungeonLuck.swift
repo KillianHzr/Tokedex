@@ -17,7 +17,7 @@ enum DungeonLuck {
             draws.merge([LuckDraw(at: date, kind: kind, odds: odds, hits: hit ? 1 : 0)])
         }
         func chestEggs(_ loot: ExpeditionLoot) {
-            for (egg, perMille) in ExpeditionEngine.chestEggOdds(tier) {
+            for (egg, perMille) in ExpeditionEngine.chestEggOdds(tier, dungeon: id) {
                 note(.chestEgg, Double(perMille) / 1000, (loot.items[egg.rawValue] ?? 0) > 0)
             }
         }

@@ -145,16 +145,20 @@ final class FusionLabTests: XCTestCase {
     }
 
     func testItsChestsAreTheLabsAndItsCandiesAreAT5s() {
-        XCTAssertEqual(ExpeditionEngine.itemTable(.t5, dungeon: lab), ExpeditionEngine.fusionLabItems)
+        XCTAssertEqual(ExpeditionEngine.itemTable(.t5, dungeon: lab).count, ExpeditionEngine.itemTable(.t5, dungeon: nil).count)
+        let eggs = ExpeditionEngine.chestEggOdds(.t5, dungeon: lab)
+        XCTAssertEqual(eggs.map(\.egg), [.legendaryFusionEgg, .rareFusionEgg])
+        XCTAssertEqual(eggs.map(\.perMille), ExpeditionEngine.chestEggOdds(.t5, dungeon: nil).map(\.perMille))
         XCTAssertEqual(ExpeditionEngine.candyRange(DungeonCatalog.dungeon(lab).tier), ExpeditionEngine.candyRange(.t5))
     }
 
     func testAFusionDungeonsPageShowsItsOwnChests() {
-        let found: [ItemKind] = [.fusionCandy, .uncommonFusionEgg, .rareFusionEgg, .superSplicers, .dnaReverser,
-                                 .sitrusBerry, .maxRevive, .revive]
-        for id in FusionLab.all.map({ DungeonID(fusionLab: $0.id) }) + [.cinnabarLab] {
-            XCTAssertEqual(DungeonDetailScreen.chestItems(DungeonCatalog.dungeon(id)), found, id.rawValue)
+        for id in FusionLab.all.map({ DungeonID(fusionLab: $0.id) }) {
+            XCTAssertEqual(DungeonDetailScreen.chestItems(DungeonCatalog.dungeon(id)),
+                           [.maxRevive, .ultraBall, .sitrusBerry, .revive, .superSplicers, .dnaReverser], id.rawValue)
         }
+        XCTAssertEqual(DungeonDetailScreen.chestItems(DungeonCatalog.dungeon(.cinnabarLab)),
+                       [.fusionCandy, .uncommonFusionEgg, .rareFusionEgg, .superSplicers, .dnaReverser, .sitrusBerry, .maxRevive, .revive])
         XCTAssertEqual(DungeonDetailScreen.chestItems(DungeonCatalog.dungeon(.hallOfOrigin)),
                        [.maxRevive, .ultraBall, .sitrusBerry, .silverCapsule, .goldCapsule, .mint])
     }
@@ -321,7 +325,8 @@ final class FusionLabTests: XCTestCase {
         XCTAssertTrue(progress.bossesBeaten.allSatisfy { !$0.hasPrefix(lab.rawValue) })
         XCTAssertTrue((progress.bossesCaught ?? []).allSatisfy { !$0.hasPrefix(lab.rawValue) })
         XCTAssertEqual(progress.lastResult?.caught, true)
-        XCTAssertEqual(s.itemCount(.legendaryFusionEgg), 0)
+        XCTAssertEqual(s.itemCount(.legendaryFusionEgg), 2 * (e.loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0),
+                       "the chests' own, doubled by the first victory")
         XCTAssertEqual(progress.eggs.map(\.fusion), [fusion])
         XCTAssertEqual(s.state.fusionBossesCaught, 1)
     }

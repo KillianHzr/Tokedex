@@ -174,8 +174,8 @@ private enum PagePieces {
         let tier = DungeonCatalog.dungeon(id).tier
         let candies = ExpeditionEngine.candyRange(tier)
         let items = ExpeditionEngine.itemTable(tier, dungeon: nil).reduce(into: [ItemKind]()) { if !$0.contains($1) { $0.append($1) } }
-        let eggs = ExpeditionEngine.chestEggOdds(tier)
-        let extras = CompanionStore.victoryExtraOdds(tier)
+        let eggs = ExpeditionEngine.chestEggOdds(tier, dungeon: nil)
+        let extras = CompanionStore.victoryExtraOdds(tier, dungeon: nil)
         var tiles: [(ItemKind, String)] = [(.rareCandy, "\(candies.lowerBound) à \(candies.upperBound)")]
         tiles += eggs.map { ($0.egg, l.oddsPercent(Double($0.perMille) / 10)) }
         tiles += extras.map { ($0.item, l.oddsPercent($0.percent) + " boss") }

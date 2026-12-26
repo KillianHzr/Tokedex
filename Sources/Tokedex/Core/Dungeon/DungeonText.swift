@@ -397,15 +397,16 @@ extension L {
         t("전리품과 확률", "Loot and odds", "戦利品と確率", "Botín y probabilidades", "Butin et taux", "Espólio e chances", "Beute und Chancen",
           "Добыча и шансы")
     }
-    func dungeonDetailCandies(_ low: Int, _ high: Int) -> String {
-        let candy = itemName(.rareCandy)
+    func dungeonDetailCandies(_ kind: ItemKind, _ low: Int, _ high: Int) -> String {
+        let candy = itemName(kind)
         return t("\(candy): 탐험마다 \(low)~\(high)개", "\(candy): \(low) to \(high) an expedition", "\(candy)：1回の探検で\(low)〜\(high)個",
                  "\(candy): de \(low) a \(high) por expedición", "\(candy) : \(low) à \(high) par expédition",
                  "\(candy): de \(low) a \(high) por expedição", "\(candy): \(low) bis \(high) pro Expedition",
                  "\"\(candy)\": от \(low) до \(high) за экспедицию")
     }
     var dungeonDetailChestItems: String {
-        t("상자 아이템", "Chest items", "宝箱の道具", "Objetos de los cofres", "Objets des coffres", "Itens dos baús", "Truhen-Items", "Предметы в сундуках")
+        t("상자에 들어 있을 수도 있는 아이템", "A chest may also hold", "宝箱に入っていることもある道具", "Un cofre también puede tener",
+          "Un coffre peut aussi contenir", "Um baú também pode ter", "Eine Truhe kann auch enthalten", "В сундуке также может быть")
     }
     var dungeonDetailChestEggs: String {
         t("상자 하나의 알", "An egg in a chest", "宝箱のタマゴ", "Huevo por cofre", "Œuf par coffre", "Ovo por baú", "Ei pro Truhe", "Яйцо в сундуке")

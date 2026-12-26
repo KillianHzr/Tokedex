@@ -1143,10 +1143,10 @@ extension CompanionStore {
     /// The tier's extras on a victory (Q22, Q23, R10, R4): an egg sometimes, the very rare items, a Legendary Key
     /// from T3, one victory in two every time (the owner, 2026-11-09: no sure key at the first T3 victory any more,
     /// "que ça soit la 1e ou 15e fois").
-    static func victoryExtras(tier: DungeonTier, random: inout BattleRandom) -> ExpeditionLoot {
+    static func victoryExtras(tier: DungeonTier, dungeon: DungeonID?, random: inout BattleRandom) -> ExpeditionLoot {
         var loot = ExpeditionLoot()
         // In the table's order, a sure one drawing nothing: the rolls after it stay what they were.
-        for (item, percent) in victoryExtraOdds(tier)
+        for (item, percent) in victoryExtraOdds(tier, dungeon: dungeon)
         where percent >= 100 || Double(random.below(10_000)) < percent * 100 {
             loot.add(item)
         }
@@ -1159,8 +1159,8 @@ extension CompanionStore {
     }
 
     /// What a victory adds, each with its chance in percent: the roll's own table, which each dungeon's page shows.
-    static func victoryExtraOdds(_ tier: DungeonTier) -> [(item: ItemKind, percent: Double)] {
-        switch tier {
+    static func victoryExtraOdds(_ tier: DungeonTier, dungeon: DungeonID?) -> [(item: ItemKind, percent: Double)] {
+        let odds: [(item: ItemKind, percent: Double)] = switch tier {
         case .t1: [(.pokemonEgg, 10)]
         case .t2: [(.uncommonEgg, 10)]
         // A Legendary Key one T3 victory in two (the owner, 2026-11-06: one in ten made a key 3B and Arceus 450B).
@@ -1168,6 +1168,7 @@ extension CompanionStore {
         case .t4: [(.rareEgg, 25), (.legendaryEgg, 1), (.masterBall, 2), (.explorerChest, 1)]
         case .t5: [(.legendaryEgg, 5), (.masterBall, 10)]
         }
+        return odds.map { (ExpeditionEngine.given($0.item, in: dungeon), $0.percent) }
     }
 
     /// R4 (validated 2026-10-30, T4 and T5 lowered 2026-11-02): a successful expedition unlocks a Technical Capsule
@@ -1231,8 +1232,8 @@ extension CompanionStore {
                 let table = ExpeditionEngine.itemTable(dungeon.tier, dungeon: e.dungeon)
                 loot.add(table[random.below(table.count)])
             }
-            let extras = Self.victoryExtras(tier: dungeon.tier, random: &random)
-            for (item, percent) in Self.victoryExtraOdds(dungeon.tier) where percent < 100 {
+            let extras = Self.victoryExtras(tier: dungeon.tier, dungeon: e.dungeon, random: &random)
+            for (item, percent) in Self.victoryExtraOdds(dungeon.tier, dungeon: e.dungeon) where percent < 100 {
                 note(.victoryExtra, Self.perTenThousandOdds(percent), (extras.items[item.rawValue] ?? 0) > 0)
             }
             loot.add(extras)
@@ -1262,7 +1263,8 @@ extension CompanionStore {
         _ = grantRareCandies(loot.candies)
         for (key, count) in loot.items { if let kind = ItemKind(rawValue: key) { changeBag(kind, by: count) } }
         // A Legendary Fusion Egg is the Cinnabar Lab's fused boss caught (Mewtwo's Gene).
-        noteFusionBossesCaught((loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0) + loot.eggs.filter { $0.fusion != nil && $0.id.hasPrefix("fusion-") }.count)
+        noteFusionBossesCaught(e.dungeon.isFusionLab ? loot.eggs.filter { $0.fusion != nil && $0.id.hasPrefix("fusion-") }.count
+            : loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0)
         // An expedition set off before berries and Revives were read live took its stock out of the Bag: what it did
         // not use goes back. One read live never took any out, so nothing is returned (it ends after a step that
         // already settled the Bag; one abandoned before any step keeps its Bag untouched).
@@ -1272,11 +1274,13 @@ extension CompanionStore {
             changeBag(.revive, by: e.revives[ItemKind.revive.rawValue] ?? 0)
             changeBag(.maxRevive, by: e.revives[ItemKind.maxRevive.rawValue] ?? 0)
         }
+        let fusionCandies = e.dungeon.isFusionLab ? loot.items[ItemKind.fusionCandy.rawValue] ?? 0 : 0
         let record = DungeonRunRecord(dungeon: e.dungeon, endedAt: currentDate, won: won, left: leftEarly,
                                       floor: min(e.floor, e.floors), floors: e.floors, tokens: e.tokensIn,
-                                      candies: loot.candies, eggs: loot.eggs.count
+                                      candies: loot.candies + fusionCandies, eggs: loot.eggs.count
                                           + loot.items.filter { ItemKind(rawValue: $0.key)?.isEggItem == true }.values.reduce(0, +),
-                                      items: loot.items.filter { ItemKind(rawValue: $0.key)?.isEggItem != true }.values.reduce(0, +),
+                                      items: loot.items.filter { ItemKind(rawValue: $0.key)?.isEggItem != true }.values.reduce(0, +)
+                                          - fusionCandies,
                                       bossSpeciesID: e.boss.speciesID, caught: caught, log: e.log, team: e.team)
         // A hideout's leader beaten gives back all its team took (issue #180), and the hideout closes.
         let recovered = won ? e.dungeon.villain.flatMap(villainStash)?.items : nil

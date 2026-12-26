@@ -84,9 +84,9 @@ final class FusionLabEggTests: XCTestCase {
         let fusion = try capture(in: s, id: lab)
         let eggs = s.dungeonProgress.eggs
         XCTAssertEqual(eggs.filter { $0.id.hasPrefix("fusion-") }.compactMap(\.fusion), [fusion], "the first victory doubles the items, not the boss's own egg")
-        XCTAssertEqual(s.itemCount(.legendaryFusionEgg), 0)
+        let inChests = beatenBoss().loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0
+        XCTAssertEqual(s.itemCount(.legendaryFusionEgg), 2 * inChests, "the chests' own, doubled by the first victory")
         XCTAssertEqual(s.dungeonProgress.lastResult?.loot.eggs, eggs)
-        XCTAssertEqual(s.dungeonProgress.lastResult?.loot.items[ItemKind.legendaryFusionEgg.rawValue] ?? 0, 0)
     }
 
     private var kantoFusions: [FusionKey] {
@@ -163,6 +163,39 @@ final class FusionLabEggTests: XCTestCase {
         XCTAssertEqual(s.dungeonInfo(lab).bosses, birds, "every legendary stays in the draw")
     }
 
+    func testALabGivesNoOrdinaryCandyNorEgg() throws {
+        let ordinary: Set<String> = Set([ItemKind.rareCandy, .pokemonEgg, .uncommonEgg, .rareEgg, .legendaryEgg].map(\.rawValue))
+        var found: Set<String> = []
+        for seed in UInt64(1)...40 {
+            var (e, context) = started(lab, seed: seed)
+            walk(&e, context)
+            guard case .capture = e.phase else { XCTFail("seed \(seed): the boss stands"); continue }
+            for entry in e.log {
+                if case .chest(let loot) = entry.kind { XCTAssertEqual(loot.candies, 0) }
+            }
+            XCTAssertEqual(e.loot.candies, 0, "seed \(seed)")
+            XCTAssertGreaterThanOrEqual(e.loot.items[ItemKind.fusionCandy.rawValue] ?? 0, 4, "a T5's candies, a few lost to traps")
+            found.formUnion(e.loot.items.filter { $0.value > 0 }.keys)
+        }
+        XCTAssertEqual(found.intersection(ordinary), [])
+        XCTAssertTrue(found.isSuperset(of: [ItemKind.fusionCandy, .rareFusionEgg, .legendaryFusionEgg].map(\.rawValue)))
+        var random = BattleRandom(seed: 1)
+        let extras = (0..<400).reduce(into: Set<String>()) { kinds, _ in
+            kinds.formUnion(CompanionStore.victoryExtras(tier: .t5, dungeon: lab, random: &random).items.keys)
+        }
+        XCTAssertEqual(extras, [ItemKind.legendaryFusionEgg.rawValue, ItemKind.masterBall.rawValue])
+    }
+
+    func testAChestsLegendaryFusionEggIsNoBossCaught() throws {
+        let s = try store()
+        var run = beatenBoss()
+        run.loot.add(.legendaryFusionEgg)
+        s.changeDungeons { $0.expedition = run }
+        s.endCapture()
+        XCTAssertGreaterThan(s.itemCount(.legendaryFusionEgg), 0)
+        XCTAssertEqual(s.state.fusionBossesCaught, 0)
+    }
+
     func testTheFusionsNotCaughtYetComeFirst() throws {
         let s = try store()
         func drawn() -> Set<FusionKey> {
@@ -191,10 +224,10 @@ final class FusionLabEggTests: XCTestCase {
             s.endCapture()
             var added = try XCTUnwrap(s.dungeonProgress.lastResult?.loot.items)
             for (key, count) in run.loot.items { added[key, default: 0] -= 2 * count }
-            for extra in [ItemKind.legendaryEgg, .masterBall] { added[extra.rawValue] = nil }
+            for extra in [ItemKind.legendaryFusionEgg, .masterBall] { added[extra.rawValue] = nil }
             let kinds = added.filter { $0.value > 0 }.compactMap { ItemKind(rawValue: $0.key) }
             XCTAssertEqual(kinds.count, 1, "seed \(seed)")
-            XCTAssertTrue(kinds.allSatisfy(ExpeditionEngine.fusionLabItems.contains), "seed \(seed): \(kinds)")
+            XCTAssertTrue(kinds.allSatisfy(ExpeditionEngine.itemTable(.t5, dungeon: lab).contains), "seed \(seed): \(kinds)")
         }
     }
 

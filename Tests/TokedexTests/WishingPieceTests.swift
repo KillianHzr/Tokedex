@@ -219,7 +219,7 @@ final class WishingPieceTests: XCTestCase {
             default:
                 XCTAssertNil(piece)
             }
-            XCTAssertFalse(CompanionStore.victoryExtraOdds(tier).contains { $0.item == .wishingPiece })
+            XCTAssertFalse(CompanionStore.victoryExtraOdds(tier, dungeon: nil).contains { $0.item == .wishingPiece })
             XCTAssertFalse(ExpeditionEngine.itemTable(tier, dungeon: nil).contains(.wishingPiece))
         }
         XCTAssertFalse((0..<ExplorerKit.rollRange).contains { ExplorerKit.treasure(roll: $0).kind == .wishingPiece })

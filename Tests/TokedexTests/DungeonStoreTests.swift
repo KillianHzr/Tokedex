@@ -1228,10 +1228,10 @@ final class DungeonStoreTests: XCTestCase {
         // ten before, and the first one sure until 2026-11-09).
         var keys = 0
         for _ in 0..<2_000 {
-            keys += CompanionStore.victoryExtras(tier: .t3, random: &random).items[ItemKind.legendaryKey.rawValue] ?? 0
+            keys += CompanionStore.victoryExtras(tier: .t3, dungeon: nil, random: &random).items[ItemKind.legendaryKey.rawValue] ?? 0
         }
         XCTAssertEqual(Double(keys) / 2_000, 0.50, accuracy: 0.03)
-        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t3).first { $0.item == .legendaryKey }?.percent, 50)
+        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t3, dungeon: nil).first { $0.item == .legendaryKey }?.percent, 50)
     }
 
     /// The Ruins of Alph's boss is a legendary or mythical one the player has not (the owner, 2026-11-25: a Raichu

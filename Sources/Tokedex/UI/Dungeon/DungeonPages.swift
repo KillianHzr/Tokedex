@@ -250,13 +250,13 @@ struct DungeonDetailScreen: View {
     /// for a chest's, a crown for the boss's), the chests' items in a row, what a first victory adds.
     private func loot(_ dungeon: Dungeon, _ l: L) -> some View {
         let tier = dungeon.tier
-        let candies = ExpeditionEngine.candyRange(tier)
+        let candies = ExpeditionEngine.candyRange(tier), candy = ExpeditionEngine.given(.rareCandy, in: id)
         let items = Self.chestItems(dungeon)
-        let eggs = ExpeditionEngine.chestEggOdds(tier)
-        let extras = CompanionStore.victoryExtraOdds(tier)
+        let eggs = ExpeditionEngine.chestEggOdds(tier, dungeon: id)
+        let extras = CompanionStore.victoryExtraOdds(tier, dungeon: id)
         var tiles: [(kind: ItemKind?, name: String, value: String, symbol: String?, hint: String)] = [
-            (.rareCandy, l.itemName(.rareCandy), l.dungeonRange(candies.lowerBound, candies.upperBound), nil,
-             l.dungeonDetailCandies(candies.lowerBound, candies.upperBound)),
+            (candy, l.itemName(candy), l.dungeonRange(candies.lowerBound, candies.upperBound), nil,
+             l.dungeonDetailCandies(candy, candies.lowerBound, candies.upperBound)),
         ]
         tiles += eggs.map { ($0.egg, l.itemName($0.egg), l.oddsPercent(Double($0.perMille) / 10), "shippingbox.fill", l.dungeonDetailChestEggs) }
         tiles += extras.map { ($0.item, l.itemName($0.item), l.oddsPercent($0.percent), "crown.fill", l.dungeonDetailVictory) }
@@ -272,7 +272,8 @@ struct DungeonDetailScreen: View {
                         } else {
                             Image(systemName: "opticaldisc.fill").font(.system(size: 18)).foregroundStyle(.secondary).frame(height: 26)
                         }
-                        Text(tile.name).font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.65)
+                        Text(tile.name).font(.system(size: 10, weight: .semibold)).multilineTextAlignment(.center)
+                            .lineLimit(id.isFusionLab ? 2 : 1, reservesSpace: true).minimumScaleFactor(0.65)
                         HStack(spacing: 2) {
                             if let symbol = tile.symbol { Image(systemName: symbol).font(.system(size: 8)) }
                             Text(tile.value).font(.system(size: 10)).monospacedDigit()
