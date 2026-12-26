@@ -66,6 +66,18 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-26", entries: [
+            .new("2026-12-26-egg-chain") { l in
+                l.t("가방에 같은 알이 여러 개 있으면 \"\(l.eggChainStart)\"를 눌러 보세요. 포켓몬이 졸업할 때마다 다음 알이 저절로 부화를 시작하고, 다 쓰면 끝나요. 키우던 포켓몬은 그대로예요. \(l.itemName(.pokemonEgg))은 졸업하면 어차피 받으니 빼고요.",
+                    "Several of the same egg in the Bag? Press \"\(l.eggChainStart)\": each time your Pokémon graduates, the next one starts incubating, until none is left. The Pokémon you are raising stays. Not for the \(l.itemName(.pokemonEgg)): graduating already gives you one.",
+                    "バッグに同じタマゴがいくつもあるときは「\(l.eggChainStart)」を。ポケモンが卒業するたびに次のタマゴを自動で温め、なくなるまで続きます。育てているポケモンはそのままです。\(l.itemName(.pokemonEgg))は卒業でもらえるので対象外です。",
+                    "¿Tienes varios huevos iguales en la Bolsa? Pulsa \"\(l.eggChainStart)\": cada vez que tu Pokémon se gradúe, el siguiente empezará a incubarse, hasta que no quede ninguno. El Pokémon que crías se queda. No sirve para el \(l.itemName(.pokemonEgg)): graduarse ya te da uno.",
+                    "Plusieurs œufs identiques dans le Sac ? Appuie sur \"\(l.eggChainStart)\" : à chaque diplôme, le suivant se met à incuber, jusqu'au dernier. Le Pokémon que tu élèves reste avec toi. Pas pour l'\(l.itemName(.pokemonEgg)) : le diplôme en donne déjà un.",
+                    "Vários ovos iguais na Bolsa? Toque em \"\(l.eggChainStart)\": a cada formatura, o próximo começa a incubar, até acabarem. O Pokémon que você cria continua com você. Não vale para o \(l.itemName(.pokemonEgg)): a formatura já dá um.",
+                    "Mehrere gleiche Eier im Beutel? Drücke \"\(l.eggChainStart)\": Nach jedem Abschied wird das nächste ausgebrütet, bis keins mehr da ist. Das Pokémon, das du aufziehst, bleibt bei dir. Nicht für das \(l.itemName(.pokemonEgg)): Das gibt es beim Abschied ohnehin.",
+                    "В сумке несколько одинаковых яиц? Нажмите \"\(l.eggChainStart)\": после каждого выпуска начнёт высиживаться следующее, пока не закончатся. Покемон, которого вы растите, останется. Кроме предмета \"\(l.itemName(.pokemonEgg))\": такое яйцо и так даёт выпуск.")
+            },
+        ]),
         ChangelogDay(date: "2026-12-18", entries: [
             .fixed("2026-12-18-lab-fusion-boss-egg") { l in
                 let lab = l.dungeonName(.cinnabarLab), egg = l.itemName(.legendaryFusionEgg)

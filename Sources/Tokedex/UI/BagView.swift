@@ -295,6 +295,7 @@ private struct ItemCard: View {
             }
             if count > 0 {
                 useControls(l)
+                if kind.chainsAsEgg { EggChainControls(store: store, chain: .item(kind)) }
             }
         }
         .productCard()
