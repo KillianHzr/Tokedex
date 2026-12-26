@@ -13,6 +13,7 @@ extension CompanionStore {
         if !drawable.isEmpty { dungeon.bosses = drawable }
         let left = dungeon.bosses.filter { !state.dungeons.caughtInDungeon(id, $0) }
         if !left.isEmpty { dungeon.bosses = left }
+        dungeon.fusionsWon = Set(dungeon.bossFusions.filter(state.dungeons.wonFusionEgg))
         return dungeon
     }
 

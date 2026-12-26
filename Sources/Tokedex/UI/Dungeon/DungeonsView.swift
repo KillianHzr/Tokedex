@@ -509,14 +509,23 @@ struct BossSlots {
     private(set) var slots: [Slot]
     let hidden: Int
     let met: Int
+    let caught: Int
+    let total: Int
 
     init(store: CompanionStore, id: DungeonID, dungeon: Dungeon, size: CGFloat, shownAtMost: Int) {
         let progress = store.dungeonProgress
-        let reached = dungeon.bosses.filter { progress.bossesReached.contains(DungeonProgress.bossKey(id, $0)) }
+        let fusionsCaught = dungeon.bossFusions.filter(progress.wonFusionEgg)
+        func isInFusionCaught(_ species: Int) -> Bool { fusionsCaught.contains { $0.head == species || $0.body == species } }
+        func isCaught(_ species: Int) -> Bool { progress.caughtInDungeon(id, species) || isInFusionCaught(species) }
+        caught = id.isFusionLab ? fusionsCaught.count : dungeon.bosses.filter(isCaught).count
+        total = id.isFusionLab ? dungeon.bossFusions.count : dungeon.bosses.count
+        let reached = dungeon.bosses.filter {
+            progress.bossesReached.contains(DungeonProgress.bossKey(id, $0)) || isInFusionCaught($0)
+        }
         // Whole once caught in this dungeon, a silhouette until then, beaten or not (the owner, 2026-11-12: a shiny
         // Mewtwo missed showed as caught, the species already his from an egg).
         func slot(_ species: Int) -> Slot {
-            .met(speciesID: species, beaten: progress.caughtInDungeon(id, species))
+            .met(speciesID: species, beaten: isCaught(species))
         }
         met = reached.count
         if dungeon.bosses.count <= shownAtMost {

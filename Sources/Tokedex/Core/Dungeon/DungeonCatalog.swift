@@ -273,8 +273,16 @@ struct Dungeon: Sendable {
     var conditions: [Int: [Int]] = [:]
     /// Q67: how much harder (or easier) a place's foes are than its tier's, `PlaceDifficulty`; 0 outside the new places.
     var foeStep = 0
+    /// The Fusion Dungeon's fusions whose egg was won: the others come first.
+    var fusionsWon: Set<FusionKey> = []
     let name: @Sendable (L) -> String
     let scene: DungeonScene
+
+    /// Every exact fusion of two of its bosses, a Fusion Dungeon's.
+    var bossFusions: [FusionKey] {
+        guard id.isFusionLab else { return [] }
+        return bosses.flatMap { head in bosses.filter { $0 != head }.map { FusionKey(head: head, body: $0) } }
+    }
 
     /// The daily dungeon's eight floors and the weekly one's twelve, a hideout half its tier's (the owner, 2026-11-17:
     /// a quick strike to take back what was stolen, not a whole dungeon's price), else the tier's.

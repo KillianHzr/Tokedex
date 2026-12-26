@@ -142,6 +142,62 @@ final class FusionLabEggTests: XCTestCase {
         XCTAssertEqual(reward(try XCTUnwrap(run.boss.fusion), in: s), .ownEgg)
     }
 
+    func testThePageCountsTheFusionsCaught() throws {
+        let s = try store()
+        func slots() -> BossSlots {
+            BossSlots(store: s, id: lab, dungeon: DungeonCatalog.dungeon(lab), size: 44, shownAtMost: 12)
+        }
+        func whole() -> [Int] {
+            slots().slots.compactMap { if case .met(let species, true, _) = $0 { species } else { nil } }
+        }
+        XCTAssertEqual([slots().caught, slots().total], [0, 20])
+        XCTAssertEqual(whole(), [])
+        capture([FusionKey(head: 144, body: 150)], in: s)
+        XCTAssertEqual([slots().caught, slots().total], [1, 20])
+        XCTAssertEqual(whole(), [144, 150], "its head and its body")
+        capture([FusionKey(head: 150, body: 144)], in: s)
+        XCTAssertEqual(slots().caught, 2, "the other way round is another fusion")
+        capture(kantoFusions, in: s)
+        XCTAssertEqual([slots().caught, slots().total], [20, 20])
+        XCTAssertEqual(whole(), birds)
+        XCTAssertEqual(s.dungeonInfo(lab).bosses, birds, "every legendary stays in the draw")
+    }
+
+    func testTheFusionsNotCaughtYetComeFirst() throws {
+        let s = try store()
+        func drawn() -> Set<FusionKey> {
+            let dungeon = s.dungeonInfo(lab)
+            let context = ExpeditionContext(tier: dungeon.tier, shinyDenominator: 64, now: now)
+            return Set((1...60).compactMap { seed in
+                ExpeditionEngine.start(dungeon: dungeon, team: [], rules: [], teamSize: 6, seed: seed, cost: 0, berries: [:],
+                                       revives: [:], context: context).boss.fusion
+            })
+        }
+        let left = [FusionKey(head: 144, body: 150), FusionKey(head: 151, body: 146)]
+        XCTAssertGreaterThan(drawn().count, 15)
+        capture(kantoFusions.filter { !left.contains($0) }, in: s)
+        XCTAssertEqual(drawn(), Set(left))
+        capture(left, in: s)
+        XCTAssertGreaterThan(drawn().count, 15, "all caught: any of them")
+    }
+
+    func testAFirstVictoryAddsAnItemOfTheLabsChests() throws {
+        let beaten = beatenBoss()
+        for seed in UInt64(1)...16 {
+            let s = try store()
+            var run = beaten
+            run.seed = seed
+            s.changeDungeons { $0.expedition = run }
+            s.endCapture()
+            var added = try XCTUnwrap(s.dungeonProgress.lastResult?.loot.items)
+            for (key, count) in run.loot.items { added[key, default: 0] -= 2 * count }
+            for extra in [ItemKind.legendaryEgg, .masterBall] { added[extra.rawValue] = nil }
+            let kinds = added.filter { $0.value > 0 }.compactMap { ItemKind(rawValue: $0.key) }
+            XCTAssertEqual(kinds.count, 1, "seed \(seed)")
+            XCTAssertTrue(kinds.allSatisfy(ExpeditionEngine.fusionLabItems.contains), "seed \(seed): \(kinds)")
+        }
+    }
+
     func testAnEggWonLeavesTheLootOnlyWithNoThrow() throws {
         let s = try store()
         XCTAssertTrue(s.mayMeetALegendary(lab, boss: nil))

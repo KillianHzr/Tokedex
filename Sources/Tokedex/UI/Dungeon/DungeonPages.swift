@@ -209,9 +209,8 @@ struct DungeonDetailScreen: View {
     /// silhouette once met, a "?" before; its name under it.
     private func bosses(_ dungeon: Dungeon, _ l: L) -> some View {
         let slots = BossSlots(store: store, id: id, dungeon: dungeon, size: 44, shownAtMost: 12)
-        let caught = dungeon.bosses.filter { store.dungeonProgress.caughtInDungeon(id, $0) }.count
         return VStack(alignment: .leading, spacing: 8) {
-            title(l.dungeonBossesTitle, trailing: l.dungeonBossesCaught(caught, of: dungeon.bosses.count))
+            title(l.dungeonBossesTitle, trailing: l.dungeonBossesCaught(slots.caught, of: slots.total))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 8) {
                 ForEach(Array(slots.slots.enumerated()), id: \.offset) { _, slot in bossPortrait(slot, l) }
             }
@@ -243,12 +242,16 @@ struct DungeonDetailScreen: View {
         .frame(maxWidth: .infinity)
     }
 
+    static func chestItems(_ dungeon: Dungeon) -> [ItemKind] {
+        ExpeditionEngine.itemTable(dungeon.tier, dungeon: dungeon.id).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
     /// What it gives as the Bag shows items, from the rolls' own tables: an icon each with how many or how often (a box
     /// for a chest's, a crown for the boss's), the chests' items in a row, what a first victory adds.
     private func loot(_ dungeon: Dungeon, _ l: L) -> some View {
         let tier = dungeon.tier
         let candies = ExpeditionEngine.candyRange(tier)
-        let items = ExpeditionEngine.itemTable(tier).reduce(into: [ItemKind]()) { if !$0.contains($1) { $0.append($1) } }
+        let items = Self.chestItems(dungeon)
         let eggs = ExpeditionEngine.chestEggOdds(tier)
         let extras = CompanionStore.victoryExtraOdds(tier)
         var tiles: [(kind: ItemKind?, name: String, value: String, symbol: String?, hint: String)] = [

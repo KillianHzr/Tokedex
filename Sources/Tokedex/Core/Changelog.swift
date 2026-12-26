@@ -192,6 +192,17 @@ enum Changelog {
                 "Os dioramas de algumas masmorras não ficam mais cortados embaixo.",
                 "Die Dioramen einiger Dungeons sind unten nicht mehr abgeschnitten.",
                 "Диорамы нескольких подземелий больше не обрезаются снизу.") }),
+            .fixed("2026-12-24-cinnabar-lab-chests") { l in
+                let lab = l.dungeonName(.cinnabarLab)
+                return l.t("\"\(lab)\"의 페이지에 이제 상자에서 실제로 나오는 퓨전 아이템이 표시되고, 첫 승리에도 그 상자 아이템 중 하나를 줘요.",
+                           "The page of \"\(lab)\" now shows the fusion items its chests really hold, and a first victory there adds one of its chest items.",
+                           "「\(lab)」のページに、宝箱から実際に出るフュージョンの道具が表示されるようになり、初勝利でもその宝箱の道具が1つもらえます。",
+                           "La página de \"\(lab)\" muestra ahora los objetos de fusión que de verdad dan sus cofres, y la primera victoria añade uno de los objetos de esos cofres.",
+                           "La page de \"\(lab)\" montre maintenant les objets de fusion que ses coffres donnent vraiment, et la première victoire y ajoute un des objets de ces coffres.",
+                           "A página de \"\(lab)\" agora mostra os itens de fusão que seus baús realmente dão, e a primeira vitória acrescenta um dos itens desses baús.",
+                           "Die Seite von \"\(lab)\" zeigt jetzt die Fusions-Items, die in den Truhen wirklich stecken, und der erste Sieg bringt dort ein Item aus diesen Truhen dazu.",
+                           "На странице локации \"\(lab)\" теперь показаны предметы слияния, которые действительно лежат в её сундуках, а первая победа добавляет один из предметов этих сундуков.")
+            },
         ]),
         ChangelogDay(date: "2026-12-18", entries: [
             .fixed("2026-12-18-lab-fusion-boss-egg") { l in

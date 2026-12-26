@@ -178,6 +178,6 @@ final class FusionDungeonTests: XCTestCase {
         e.floor = 1
         XCTAssertTrue(ExpeditionEngine.fusionLabItems.contains(.superSplicers))
         XCTAssertEqual(ExpeditionEngine.itemTable(.t4, dungeon: .cinnabarLab), ExpeditionEngine.fusionLabItems)
-        XCTAssertNotEqual(ExpeditionEngine.itemTable(.t4), ExpeditionEngine.fusionLabItems)
+        XCTAssertNotEqual(ExpeditionEngine.itemTable(.t4, dungeon: nil), ExpeditionEngine.fusionLabItems)
     }
 }

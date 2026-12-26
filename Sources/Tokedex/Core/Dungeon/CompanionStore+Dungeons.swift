@@ -1228,7 +1228,7 @@ extension CompanionStore {
                     let boss = min(count, inPlace[key] ?? 0)
                     loot.items[key] = (count - boss) * 2 + boss
                 }
-                let table = ExpeditionEngine.itemTable(dungeon.tier)
+                let table = ExpeditionEngine.itemTable(dungeon.tier, dungeon: e.dungeon)
                 loot.add(table[random.below(table.count)])
             }
             let extras = Self.victoryExtras(tier: dungeon.tier, random: &random)

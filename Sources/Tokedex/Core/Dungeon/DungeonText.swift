@@ -415,10 +415,10 @@ extension L {
           "Se o chefe cair, também", "Fällt der Boss, zusätzlich", "Если босс падёт, ещё")
     }
     var dungeonDetailFirstVictory: String {
-        t("첫 승리: 전리품 두 배와 등급 아이템 하나 추가.", "First victory: the loot doubled and one more item of the tier.",
-          "初勝利：戦利品が2倍になり、ランクの道具がもう1つ。", "Primera victoria: botín doble y un objeto más del nivel.",
-          "Première victoire : butin doublé et un objet du palier en plus.", "Primeira vitória: espólio em dobro e mais um item do nível.",
-          "Erster Sieg: doppelte Beute und ein weiteres Item der Stufe.", "Первая победа: добыча удваивается и ещё один предмет уровня.")
+        t("첫 승리: 전리품 두 배와 상자 아이템 하나 추가.", "First victory: the loot doubled and one more chest item.",
+          "初勝利：戦利品が2倍になり、宝箱の道具がもう1つ。", "Primera victoria: botín doble y un objeto más de los cofres.",
+          "Première victoire : butin doublé et un objet des coffres en plus.", "Primeira vitória: espólio em dobro e mais um item dos baús.",
+          "Erster Sieg: doppelte Beute und ein weiteres Truhen-Item.", "Первая победа: добыча удваивается и ещё один предмет из сундуков.")
     }
     // MARK: A dungeon's page in the Pokémon page's look (issue #181, the owner's choice A, 2026-11-16)
 

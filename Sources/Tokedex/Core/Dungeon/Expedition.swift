@@ -334,14 +334,16 @@ enum ExpeditionEngine {
             guard !dungeon.bosses.isEmpty else {
                 return ExpeditionBoss(speciesID: dungeon.wild.first ?? 1, form: nil, isShiny: false)
             }
-            let bossID = dungeon.bosses[random.below(dungeon.bosses.count)]
+            let fusionsLeft = dungeon.bossFusions.filter { !dungeon.fusionsWon.contains($0) }
+            let heads = fusionsLeft.isEmpty ? dungeon.bosses : dungeon.bosses.filter { id in fusionsLeft.contains { $0.head == id } }
+            let bossID = heads[random.below(heads.count)]
             var boss = ExpeditionBoss(speciesID: bossID, form: dungeon.bossForms[bossID], isShiny: random.below(max(1, context.shinyDenominator)) == 0)
             // The Cinnabar Lab's boss: two of its legendaries fused.
             if dungeon.id.fusesItsPokemon, dungeon.bosses.count > 1 {
                 var body = dungeon.bosses[random.below(dungeon.bosses.count)]
                 if dungeon.id.isFusionLab {
-                    let others = dungeon.bosses.filter { $0 != bossID }
-                    body = others[random.below(others.count)]
+                    let bodies = (fusionsLeft.isEmpty ? dungeon.bossFusions : fusionsLeft).filter { $0.head == bossID }.map(\.body)
+                    body = bodies[random.below(bodies.count)]
                 } else {
                     for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
                 }
@@ -779,7 +781,7 @@ enum ExpeditionEngine {
     static let fusionLabItems: [ItemKind] = [.fusionCandy, .fusionCandy, .uncommonFusionEgg, .rareFusionEgg, .superSplicers,
                                              .dnaReverser, .sitrusBerry, .maxRevive, .revive]
 
-    static func itemTable(_ tier: DungeonTier, dungeon: DungeonID? = nil) -> [ItemKind] {
+    static func itemTable(_ tier: DungeonTier, dungeon: DungeonID?) -> [ItemKind] {
         if dungeon?.fusesItsPokemon == true { return fusionLabItems }
         return switch tier {
         // Drawn evenly: the Capsules, which raise IVs to 31 for good, one draw in nine or ten.

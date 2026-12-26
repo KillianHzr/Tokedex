@@ -149,6 +149,16 @@ final class FusionLabTests: XCTestCase {
         XCTAssertEqual(ExpeditionEngine.candyRange(DungeonCatalog.dungeon(lab).tier), ExpeditionEngine.candyRange(.t5))
     }
 
+    func testAFusionDungeonsPageShowsItsOwnChests() {
+        let found: [ItemKind] = [.fusionCandy, .uncommonFusionEgg, .rareFusionEgg, .superSplicers, .dnaReverser,
+                                 .sitrusBerry, .maxRevive, .revive]
+        for id in FusionLab.all.map({ DungeonID(fusionLab: $0.id) }) + [.cinnabarLab] {
+            XCTAssertEqual(DungeonDetailScreen.chestItems(DungeonCatalog.dungeon(id)), found, id.rawValue)
+        }
+        XCTAssertEqual(DungeonDetailScreen.chestItems(DungeonCatalog.dungeon(.hallOfOrigin)),
+                       [.maxRevive, .ultraBall, .sitrusBerry, .silverCapsule, .goldCapsule, .mint])
+    }
+
     func testItHasTheLabsScene() {
         XCTAssertEqual(DungeonCatalog.dungeon(lab).scene.still, DungeonCatalog.dungeon(.cinnabarLab).scene.still)
         XCTAssertNotNil(DungeonSprites.trimmedImage(lab))
