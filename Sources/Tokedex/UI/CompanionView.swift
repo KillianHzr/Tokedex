@@ -45,7 +45,9 @@ struct ItemIconView: View {
         default: EventEgg(item: kind).map { .event($0) }
         }
         // A Dungeons medal: its tier's first dungeon, drawn.
-        let medal = kind.dungeonTier.flatMap { DungeonMedals.dungeons($0).first }.flatMap(DungeonSprites.trimmedImage)
+        let medalDungeon = kind.dungeonTier.flatMap { DungeonMedals.dungeons($0).first }
+            ?? kind.dungeonRegion.flatMap { DungeonMedals.places($0).first.map { DungeonID(place: $0.id) } }
+        let medal = medalDungeon.flatMap(DungeonSprites.trimmedImage)
             .map { NSImage(cgImage: $0, size: NSSize(width: $0.width, height: $0.height)) }
         _img = State(initialValue: medal ?? drawnEgg.map(EggRenderer.still)
                      ?? kind.spriteName.flatMap { SpriteLoader.cachedItemImage(name: $0) })
@@ -2365,7 +2367,7 @@ struct FullDexView: View {
 
     /// The tip of a species not caught (`L.dexHowToGet`): a species owned is named, one not caught keeps its number.
     private func howToGet(_ id: Int) -> String {
-        let source = CompanionStore.source(of: id)
+        let source = CompanionStore.source(of: id, in: store.dungeonCatalog)
         let nextDig = source == .fossil ? store.excavationProgress.towardNext.map { ($0, FossilDig.rockPerDig) } : nil
         return store.l.dexHowToGet(id, source: source, name: { other in
             store.dexSpecies.first { $0.id == other }.map { "\($0.name) (#\(other))" } ?? "#\(other)"

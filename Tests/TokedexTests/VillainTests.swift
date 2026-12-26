@@ -6,6 +6,8 @@ import XCTest
 /// the item's tier and its leader's three (Giovanni with Mewtwo and Persian at the top).
 @MainActor
 final class VillainTests: XCTestCase {
+    override func setUp() { VillainRoster.current = .eleven }
+
     private final class Clock: @unchecked Sendable { var date: Date; init(_ date: Date) { self.date = date } }
 
     private func graduated(_ id: Int) -> DexEntry {
@@ -24,6 +26,7 @@ final class VillainTests: XCTestCase {
         st.active = MonState(baseID: 16, pathIDs: [16, 17, 18], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
         // The Bag holds what each test puts in it, without the starting Wishing Pieces.
         st.wishingPiecesGiven = true
+        st.dungeons.uniqueItemsReturned = true
         prepare(&st)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("villain-\(UUID().uuidString).json")
         try JSONEncoder().encode(st).write(to: url)
@@ -65,23 +68,25 @@ final class VillainTests: XCTestCase {
         let bag: [ItemKind: Int] = [.rareCandy: 50, .ultraBall: 50, .rareEgg: 50, .masterBall: 50, achievementArtifact: 50]
         func draw(runLoot: ExpeditionLoot?) -> [VillainTeam: Int] {
             var random = BattleRandom(seed: 1)
+            var teamRandom = BattleRandom(seed: 2)
             var counts: [VillainTeam: Int] = [:]
             for _ in 0..<4000 {
                 guard let target = VillainRules.target(bag, runLoot: runLoot, random: &random),
                       let tier = VillainRules.tier(of: target.kind) else { continue }
-                counts[VillainTeam.team(for: tier), default: 0] += 1
+                counts[VillainTeam.team(for: tier, random: &teamRandom), default: 0] += 1
             }
             return counts
         }
         let plain = draw(runLoot: nil)
         XCTAssertEqual(Set(plain.keys), Set(VillainTeam.allCases), "every team comes")
-        XCTAssertEqual(plain[.skull] ?? 0, 1600, accuracy: 250, "Team Skull about 40%")
-        XCTAssertLessThan(plain[.rocket] ?? 0, plain[.galactic] ?? 0, "Team Rocket the rarest")
+        XCTAssertEqual((plain[.skull] ?? 0) + (plain[.star] ?? 0) + (plain[.missFortunes] ?? 0), 1600, accuracy: 250,
+                       "the three T1 teams together about 40%")
+        XCTAssertLessThan(plain[.rocket] ?? 0, VillainTeam.teams(for: .t4).reduce(0) { $0 + (plain[$1] ?? 0) }, "Team Rocket the rarest tier")
         XCTAssertLessThan(plain[.galactic] ?? 0, plain[.aqua] ?? 0)
         // A run that brought only Rare Candy: the team still varies (the bug was Team Skull every return from a dungeon).
         let afterCandyRun = draw(runLoot: ExpeditionLoot(candies: 20))
         XCTAssertEqual(Set(afterCandyRun.keys), Set(VillainTeam.allCases), "still every team, not only Skull")
-        XCTAssertLessThan(afterCandyRun[.skull] ?? 0, 2600, "far from always Skull")
+        XCTAssertLessThan((afterCandyRun[.skull] ?? 0) + (afterCandyRun[.star] ?? 0) + (afterCandyRun[.missFortunes] ?? 0), 2600, "far from always the T1 teams")
     }
 
     /// Every day, at a minute from 8:00 to 17:30 (the owner, 2026-11-13), the same on every launch; one team a tier,
@@ -97,8 +102,7 @@ final class VillainTests: XCTestCase {
         XCTAssertTrue(minutes.contains { $0 < 9 * 60 } && minutes.contains { $0 > 17 * 60 }, "the whole span drawn")
         XCTAssertEqual(minutes.filter { $0 < 12 * 60 + 45 }.count, 1500, accuracy: 150, "evenly")
         XCTAssertEqual(VillainRules.minute("2026-11-10"), VillainRules.minute("2026-11-10"))
-        XCTAssertEqual(DungeonTier.allCases.map(VillainTeam.team), [.skull, .magma, .aqua, .galactic, .rocket])
-        XCTAssertTrue(VillainTeam.allCases.allSatisfy { VillainTeam.team(for: $0.tier) == $0 })
+        XCTAssertTrue(VillainTeam.allCases.allSatisfy { VillainTeam.teams(for: $0.tier).contains($0) })
     }
 
     /// The day 2026-11-`day` and the minute its team comes at.
@@ -181,7 +185,8 @@ final class VillainTests: XCTestCase {
         XCTAssertEqual(thefts.count, 2, "two days running, then nothing left: \(thefts)")
         XCTAssertEqual(Set(thefts), ["rareCandy", "leafStone"], "both taken, the first theft never chased")
         XCTAssertEqual(s.itemCount(.rareCandy) + s.itemCount(.leafStone), 0, "nothing left: no one comes any more")
-        XCTAssertEqual(Set(s.villainStashes.map(\.team)), [.skull, .magma], "each team to its hideout")
+        XCTAssertEqual(s.villainStashes.map(\.team.tier), [.t2, .t1], "each team to its hideout, by the tier of its item")
+        XCTAssertTrue(s.villainStashes.allSatisfy { $0.team.tier == .t2 ? $0.team == .magma : [.skull, .star, .missFortunes].contains($0.team) })
         XCTAssertFalse(s.villainAmbushes.contains { $0.team == .rocket }, "no artifact, no Team Rocket")
     }
 
@@ -292,7 +297,7 @@ final class VillainTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(s.itemCount(.masterBall), 1, "the one taken back")
         // The leader's chest: one draw of Team Rocket's table (2026-11-17).
         let r = try XCTUnwrap(s.dungeonProgress.lastResult)
-        let chestKinds = VillainRules.leaderChestTable(.t5).compactMap { entry -> ItemKind? in
+        let chestKinds = VillainRules.leaderChestTable(.rocket).compactMap { entry -> ItemKind? in
             if case .items(let kind, _) = entry.drop { kind } else { nil }
         }
         XCTAssertTrue(chestKinds.contains { (r.loot.items[$0.rawValue] ?? 0) > 0 } || r.battleForm == ArmoredMewtwo.battleForm.key)
@@ -413,7 +418,7 @@ final class VillainTests: XCTestCase {
         let clock = Clock(try date(10, hour: 12))
         func winRate(dex: [DexEntry], tier: DungeonTier) throws -> Double {
             let s = try store(dex: dex, clock: clock) { $0.dungeons.savedTeam = dex.map(\.id) }
-            let team = VillainTeam.team(for: tier)
+            let team = VillainTeam.teams(for: tier)[0]
             var won = 0, played = 0
             for n in 0..<40 {
                 var rng = VillainRules.random("scale-\(n)")
@@ -448,8 +453,8 @@ final class VillainTests: XCTestCase {
     func testTheLeaderComesWithThree() throws {
         var random = BattleRandom(seed: 3)
         let giovanni = VillainRules.leaderSpecs(.rocket, tier: .t5, random: &random)
-        XCTAssertEqual(giovanni.map(\.speciesID), [150, 53, 34], "Mewtwo, Persian and Nidoking (the owner)")
-        XCTAssertEqual(giovanni.first?.form, ArmoredMewtwo.form, "Team Rocket's armored Mewtwo")
+        XCTAssertEqual(giovanni.map(\.speciesID), [53, 34, 150], "Persian, Nidoking and Mewtwo last (Q111)")
+        XCTAssertEqual(giovanni.last?.form, ArmoredMewtwo.form, "Team Rocket's armored Mewtwo")
         let plain = try XCTUnwrap(BattlerSpec.make(id: "m", speciesID: 150, level: 100))
         let armored = try XCTUnwrap(BattlerSpec.make(id: "m", speciesID: 150, form: ArmoredMewtwo.form, level: 100))
         XCTAssertEqual(armored.stats, plain.stats, "Mewtwo's own battle data")
@@ -459,8 +464,8 @@ final class VillainTests: XCTestCase {
         for team in VillainTeam.allCases {
             XCTAssertEqual(VillainRules.leaderSpecs(team, tier: team.tier, random: &random).count, 3, "\(team)")
             XCTAssertTrue(team.grunts.allSatisfy { SpeciesBattleTable.data(speciesID: $0, form: nil) != nil }, "\(team)")
-            XCTAssertNotNil(VillainTeam.portraitURLs[team.gruntPortrait])
-            XCTAssertNotNil(VillainTeam.portraitURLs[team.leaderPortrait])
+            XCTAssertNotNil(VillainTeam.portraits[team.gruntPortrait(seed: 3)])
+            XCTAssertNotNil(VillainTeam.portraits[team.leaderPortrait])
         }
     }
 
@@ -483,7 +488,8 @@ final class VillainTests: XCTestCase {
         let s = try store(dex: strong, clock: Clock(try date(10, hour: 12))) { $0.dungeons.wins[DungeonID.skullHideout.rawValue] = 3 }
         XCTAssertFalse(s.isMet(.wonTier(.t1)))
         XCTAssertFalse(s.isDungeonOpen(.skullHideout), "no stash, no hideout")
-        XCTAssertEqual(VillainTeam.allCases.map { DungeonCatalog.dungeon($0.hideoutID).tier }, DungeonTier.allCases)
+        VillainRoster.current = .eleven
+        XCTAssertEqual(VillainTeam.allCases.map { DungeonCatalog.dungeon($0.hideoutID).tier }, VillainTeam.allCases.map(\.tier))
     }
 
     func testTheirWordsInEveryLanguage() {
@@ -505,25 +511,25 @@ final class VillainTests: XCTestCase {
     /// The owner, 2026-11-17: the leader's chest is one draw among several items, no sure Legendary Egg or Master Ball;
     /// Giovanni's armor one chest in a hundred at Team Rocket's, only for a player with a Mewtwo, only once.
     func testTheLeaderChestIsOneDrawOfItsTiersTable() {
-        for tier in DungeonTier.allCases {
-            XCTAssertEqual(VillainRules.leaderChestTable(tier).reduce(0) { $0 + $1.weight }, 1000, "\(tier)")
+        for team in VillainTeam.allCases {
+            XCTAssertEqual(VillainRules.leaderChestTable(team).reduce(0) { $0 + $1.weight }, 1000, "\(team)")
         }
-        func weight(_ tier: DungeonTier, _ drop: VillainRules.ChestDrop) -> Int {
-            VillainRules.leaderChestTable(tier).first { $0.drop == drop }?.weight ?? 0
+        func weight(_ team: VillainTeam, _ drop: VillainRules.ChestDrop) -> Int {
+            VillainRules.leaderChestTable(team).first { $0.drop == drop }?.weight ?? 0
         }
-        XCTAssertEqual(weight(.t4, .items(.masterBall, 1)), 30, "a T4 dungeon's 2%, a little more")
-        XCTAssertEqual(weight(.t5, .items(.masterBall, 1)), 100, "a T5 dungeon's 10%")
-        XCTAssertEqual(weight(.t5, .armoredMewtwo), 10)
+        XCTAssertEqual(weight(.galactic, .items(.masterBall, 1)), 30, "a T4 dungeon's 2%, a little more")
+        XCTAssertEqual(weight(.rocket, .items(.masterBall, 1)), 100, "a T5 dungeon's 10%")
+        XCTAssertEqual(weight(.rocket, .armoredMewtwo), 10)
         var counts: [VillainRules.ChestDrop: Int] = [:]
         var random = BattleRandom(seed: 17)
         let draws = 100_000
-        for _ in 0..<draws { counts[VillainRules.drawLeaderChest(.t5, armorAllowed: true, random: &random), default: 0] += 1 }
-        for entry in VillainRules.leaderChestTable(.t5) {
+        for _ in 0..<draws { counts[VillainRules.drawLeaderChest(.rocket, armorAllowed: true, random: &random), default: 0] += 1 }
+        for entry in VillainRules.leaderChestTable(.rocket) {
             XCTAssertEqual(Double(counts[entry.drop] ?? 0) / Double(draws), Double(entry.weight) / 1000, accuracy: 0.006,
                            "\(entry.drop)")
         }
         for _ in 0..<20_000 {
-            XCTAssertNotEqual(VillainRules.drawLeaderChest(.t5, armorAllowed: false, random: &random), .armoredMewtwo)
+            XCTAssertNotEqual(VillainRules.drawLeaderChest(.rocket, armorAllowed: false, random: &random), .armoredMewtwo)
         }
     }
 

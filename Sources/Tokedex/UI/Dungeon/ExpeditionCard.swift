@@ -243,12 +243,12 @@ struct ExpeditionLogRow: View {
             line("drop.fill", l.dungeonLogSpring(percent: percent))
         case .center:
             line("cross.case.fill", l.dungeonLogCenter)
-        case .lost(let species, let percent, let loot):
-            sprite(species)
+        case .lost(let species, let percent, let loot, let body):
+            sprite(species, fusion: body.map { FusionKey(head: species, body: $0) })
             line(nil, l.dungeonLogLost(percent: percent))
             ExpeditionLootIcons(loot: loot, l: l, language: store.language)
-        case .shiny(let species, let caught):
-            sprite(species, shiny: true)
+        case .shiny(let species, let caught, let body):
+            sprite(species, shiny: true, fusion: body.map { FusionKey(head: species, body: $0) })
             line("sparkles", l.dungeonLogShiny(caught: caught))
         case .secretPassage(let skipped, let loot):
             line("door.left.hand.open", skipped ? l.dungeonLogSecretSkip(entry.floor + 1) : l.dungeonLogSecretRoom)
@@ -366,8 +366,7 @@ struct ExpeditionLootIcons: View {
             }
             ForEach(loot.eggs) { egg in
                 SpriteView(speciesID: nil, size: 16, egg: egg.eggKind)
-                    .hoverTip(DungeonEggTitle.text(egg.baseID, l: l, language: language,
-                                                   secret: egg.isSecret == true, names: displayStore.names))
+                    .hoverTip(DungeonEggTitle.text(egg, l: l, language: language, names: displayStore.names))
             }
         }
         .task(id: loot.eggs.map(\.baseID)) { await DungeonEggTitle.loadNames(loot.eggs, store: displayStore, provider: provider) }
@@ -400,7 +399,7 @@ struct ExpeditionLootStrip: View {
         var loot = ExpeditionLoot()
         for entry in e.log where entry.floor == floor {
             switch entry.kind {
-            case .chest(let found), .lost(_, _, let found), .secretPassage(_, let found?): loot.add(found)
+            case .chest(let found), .lost(_, _, let found, _), .secretPassage(_, let found?): loot.add(found)
             default: break
             }
         }
@@ -432,7 +431,7 @@ struct ExpeditionLootStrip: View {
                     }
                 }
                 ForEach(e.loot.eggs) { egg in
-                    chip(name: DungeonEggTitle.text(egg.baseID, l: l, language: store.language, secret: egg.isSecret == true), count: 1,
+                    chip(name: DungeonEggTitle.text(egg, l: l, language: store.language), count: 1,
                          fresh: fresh.flatMap { $0.loot.eggs.contains(egg) ? $0.floor : nil }) {
                         SpriteView(speciesID: nil, size: 20, egg: egg.eggKind)
                     }
@@ -605,10 +604,10 @@ struct ExpeditionResultCard: View {
 
     /// The boss: whole once beaten, a check once caught, a cross when it got away; a silhouette when not reached.
     private func bossFace(_ r: ExpeditionResult, fell: Bool) -> some View {
-        let reached = r.log.contains { if case .bossReached = $0.kind { true } else { false } }
+        let reached = r.log.contains { if case .bossReached(let species, _, _, _) = $0.kind { species == r.boss.speciesID } else { false } }
         let missed = ExpeditionResultGuide.missedCapture(r)
         // A hideout's leader in its own look (Giovanni's armored Mewtwo), as the prize above shows it.
-        let leaderForm = r.villain.flatMap { team in team.leaderTeam.first == r.boss.speciesID ? team.leaderForms[0] : nil }
+        let leaderForm = r.villain.flatMap { team in team.leaderTeam[team.bossIndex] == r.boss.speciesID ? team.leaderForms[team.bossIndex] : nil }
         // Not reached: a boss's icon, never its face (the owner, 2026-11-16).
         let look = ExpeditionFloorCards.bossLook(dungeon: r.dungeon, reachedHere: reached)
         var boss = r.boss
@@ -717,7 +716,8 @@ struct ExpeditionLootTiles: View {
                 tile {
                     SpriteView(speciesID: nil, size: 26, egg: egg.eggKind)
                 } name: {
-                    DungeonEggTitle(speciesID: egg.baseID, l: l, language: store.language, secret: egg.isSecret == true)
+                    DungeonEggTitle(speciesID: egg.baseID, l: l, language: store.language, secret: egg.isSecret == true,
+                                    fusion: egg.fusion)
                 } count: {
                     if egg.isShiny { Image(systemName: "sparkles") } else { Text("×1") }
                 }

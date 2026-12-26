@@ -319,6 +319,7 @@ final class DungeonStoreTests: XCTestCase {
     func testAVictoryFillsTheBag() throws {
         let s = try store(dex: strong, inventory: [.oranBerry: 3, .masterBall: 1, .ultraBall: 3]) {
             $0.dungeons.wins["diglettsCave"] = 1
+            $0.dungeons.catalog = .legacy
         }
         XCTAssertTrue(s.startExpedition(.viridianForest, team: Array(strong.prefix(3)).map(\.id)))
         let cost = DungeonTier.t1.cost(difficulty: 0.1)
@@ -640,7 +641,7 @@ final class DungeonStoreTests: XCTestCase {
     func testAnEndedExpeditionIsKeptForItsPage() throws {
         let old = DungeonRunRecord(dungeon: .diglettsCave, endedAt: now, won: true, left: false, floor: 5, floors: 5,
                                    tokens: 1, candies: 2, eggs: 1, items: 3, bossSpeciesID: 51, caught: true)
-        let s = try store(dex: strong) { $0.dungeons.history = Array(repeating: old, count: 100) }
+        let s = try store(dex: strong) { $0.dungeons.history = Array(repeating: old, count: 100); $0.dungeons.catalog = .legacy }
         XCTAssertTrue(s.runs(of: .viridianForest).isEmpty)
         XCTAssertTrue(s.startExpedition(.viridianForest, team: Array(strong.prefix(3)).map(\.id)))
         s.abandonExpedition()
@@ -1227,10 +1228,10 @@ final class DungeonStoreTests: XCTestCase {
         // ten before, and the first one sure until 2026-11-09).
         var keys = 0
         for _ in 0..<2_000 {
-            keys += CompanionStore.victoryExtras(tier: .t3, random: &random).items[ItemKind.legendaryKey.rawValue] ?? 0
+            keys += CompanionStore.victoryExtras(tier: .t3, dungeon: nil, random: &random).items[ItemKind.legendaryKey.rawValue] ?? 0
         }
         XCTAssertEqual(Double(keys) / 2_000, 0.50, accuracy: 0.03)
-        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t3).first { $0.item == .legendaryKey }?.percent, 50)
+        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t3, dungeon: nil).first { $0.item == .legendaryKey }?.percent, 50)
     }
 
     /// The Ruins of Alph's boss is a legendary or mythical one the player has not (the owner, 2026-11-25: a Raichu
@@ -1312,17 +1313,21 @@ final class DungeonStoreTests: XCTestCase {
             }
         }
 
-        let none = try store(dex: strong)
+        let none = try store(dex: strong) { $0.dungeons.catalog = .legacy }
         XCTAssertEqual(none.regionTiers(.discoveryMedal).filter(\.isReady).count, 0)
         XCTAssertFalse(none.claimAchievement(.discoveryMedal))
 
-        let one = try store(dex: strong) { $0.dungeons.wins[DungeonID.viridianForest.rawValue] = 1 }
+        let one = try store(dex: strong) {
+            $0.dungeons.catalog = .legacy
+            $0.dungeons.wins[DungeonID.viridianForest.rawValue] = 1
+        }
         XCTAssertEqual(one.regionTiers(.discoveryMedal).map(\.isReady), [true, false, false], "a dungeon, not the tier")
         XCTAssertTrue(one.claimAchievement(.discoveryMedal))
         XCTAssertEqual(one.itemCount(.greatBall), 1)
         XCTAssertEqual(one.itemCount(.discoveryMedal), 0, "the medal gives, it is not kept")
 
         let both = try store(dex: strong) {
+            $0.dungeons.catalog = .legacy
             $0.dungeons.wins[DungeonID.viridianForest.rawValue] = 3
             $0.dungeons.wins[DungeonID.diglettsCave.rawValue] = 1
         }
@@ -1332,7 +1337,10 @@ final class DungeonStoreTests: XCTestCase {
         XCTAssertTrue(both.isClaimed(.discoveryMedal))
         XCTAssertFalse(both.claimAchievement(.discoveryMedal), "claimed once")
 
-        let origin = try store(dex: strong) { $0.dungeons.wins[DungeonID.hallOfOrigin.rawValue] = 1 }
+        let origin = try store(dex: strong) {
+            $0.dungeons.catalog = .legacy
+            $0.dungeons.wins[DungeonID.hallOfOrigin.rawValue] = 1
+        }
         XCTAssertEqual(origin.regionTiers(.originMedal).count, 1, "a single dungeon has no whole-tier step")
         XCTAssertTrue(origin.claimAchievement(.originMedal))
         XCTAssertEqual(origin.itemCount(.goldCapsule), 1)

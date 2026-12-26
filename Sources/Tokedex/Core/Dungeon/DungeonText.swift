@@ -130,6 +130,17 @@ extension L {
           "Босса ещё нет в коллекции: с шансом победы от \(least) стоит попробовать.")
     }
 
+    func oakDungeonCondition(_ dungeon: String) -> String {
+        t("닫힌 곳을 열려면 이곳의 보스를 쓰러뜨려야 해요: \(dungeon)",
+          "One of its bosses must be beaten to open a closed place: \(dungeon).",
+          "閉じた場所を開くには、ここのボスを倒す必要があります：\(dungeon)",
+          "Hay que vencer a uno de sus jefes para abrir un lugar cerrado: \(dungeon).",
+          "Un de ses boss est à battre pour ouvrir un lieu fermé : \(dungeon).",
+          "É preciso vencer um dos chefes daqui para abrir um lugar fechado: \(dungeon).",
+          "Einer seiner Bosse muss besiegt werden, um einen geschlossenen Ort zu öffnen: \(dungeon).",
+          "Чтобы открыть закрытое место, нужно победить одного из здешних боссов: \(dungeon).")
+    }
+
     func oakDungeonKey(_ dungeon: String, key: String) -> String {
         t("\(dungeon)에 들어가려면 \(KoreanParticle.subject.attach(to: key)) 필요해요. 이 던전에서 얻을 수 있어요.",
           "You need a \(key) for \(dungeon), and this dungeon drops them.",
@@ -197,6 +208,75 @@ extension L {
         t("던전", "Dungeons", "ダンジョン", "Mazmorras", "Donjons", "Masmorras", "Dungeons", "Подземелья")
     }
 
+    /// The toggle that moves a player off the Legacy Dungeons (Dylan, 2026-12-15); the new catalog is `dungeonsTab`.
+    var newDungeonsName: String {
+        t("새 던전", "New Dungeons", "新しいダンジョン", "Nuevas mazmorras", "Nouveaux donjons", "Novas masmorras",
+          "Neue Dungeons", "Новые подземелья")
+    }
+
+    /// The closing date in the language's own format.
+    var legacyClosingDate: String {
+        let calendar = DungeonCatalog.parisCalendar
+        return DungeonCatalog.date(of: DungeonCatalog.legacyClosing)
+            .formatted(Date.FormatStyle(date: .long, time: .omitted, locale: lang.displayLocale, calendar: calendar,
+                                        timeZone: calendar.timeZone))
+    }
+
+    var legacyClosesOn: String {
+        let d = legacyClosingDate
+        return t("이전 던전은 \(d)에 닫혀요.", "The Legacy Dungeons close on \(d).", "旧ダンジョンは\(d)に閉鎖されます。",
+                 "Las mazmorras antiguas cierran el \(d).", "Les anciens donjons ferment le \(d).",
+                 "As masmorras antigas fecham em \(d).", "Die alten Dungeons schließen am \(d).",
+                 "Старые подземелья закроются \(d).")
+    }
+
+    var leaveLegacyTitle: String {
+        t("새 던전으로 넘어갈까요?", "Move to the new dungeons?", "新しいダンジョンに移りますか？",
+          "¿Pasar a las nuevas mazmorras?", "Passer aux nouveaux donjons ?", "Passar para as novas masmorras?",
+          "Zu den neuen Dungeons wechseln?", "Перейти к новым подземельям?")
+    }
+
+    var leaveLegacyBody: String {
+        let d = legacyClosingDate
+        return t("다시 이전 던전으로 돌아올 수 없어요. 거기서 얻은 것은 모두 그대로 남아요: 포켓몬, 전투 형태, 알, 도구, 열쇠. 어차피 이전 던전은 \(d)에 닫혀요.",
+                 "You will not be able to go back to the Legacy Dungeons. Everything you won there stays yours: Pokémon, Battle Forms, eggs, items and Keys. They close on \(d) anyway.",
+                 "旧ダンジョンには戻れなくなります。そこで手に入れたものはそのまま残ります: ポケモン、バトルのすがた、タマゴ、道具、カギ。旧ダンジョンはどのみち\(d)に閉鎖されます。",
+                 "No podrás volver a las mazmorras antiguas. Todo lo que ganaste en ellas sigue siendo tuyo: Pokémon, formas de combate, huevos, objetos y Llaves. De todos modos cierran el \(d).",
+                 "Tu ne pourras plus revenir aux anciens donjons. Tout ce que tu y as gagné reste à toi : Pokémon, formes de combat, œufs, objets et Clés. Ils ferment de toute façon le \(d).",
+                 "Você não poderá voltar às masmorras antigas. Tudo o que ganhou nelas continua seu: Pokémon, formas de batalha, ovos, itens e Chaves. Elas fecham em \(d) de qualquer maneira.",
+                 "Du kannst nicht mehr zu den alten Dungeons zurück. Alles, was du dort gewonnen hast, bleibt dir: Pokémon, Kampfformen, Eier, Items und Schlüssel. Sie schließen am \(d) sowieso.",
+                 "Вернуться в старые подземелья будет нельзя. Всё, что ты там выиграл, остаётся у тебя: покемоны, боевые формы, яйца, предметы и ключи. Они всё равно закроются \(d).")
+    }
+
+    var leaveLegacyConfirm: String {
+        t("넘어가기", "Move", "移る", "Pasar", "Passer", "Passar", "Wechseln", "Перейти")
+    }
+
+    var finishYourExpeditionFirst: String {
+        t("먼저 탐험을 끝내세요", "Finish your expedition first", "先に探検を終えてください", "Termina primero tu expedición",
+          "Termine d'abord ton expédition", "Termine sua expedição primeiro", "Beende zuerst deine Expedition",
+          "Сначала закончи экспедицию")
+    }
+
+    var dungeonChallengesTitle: String {
+        t("도전", "Challenges", "チャレンジ", "Desafíos", "Défis", "Desafios", "Herausforderungen", "Испытания")
+    }
+
+    func regionName(_ region: DungeonRegion) -> String {
+        switch region {
+        case .kanto: t("관동", "Kanto", "カントー", "Kanto", "Kanto", "Kanto", "Kanto", "Канто")
+        case .johto: t("성도", "Johto", "ジョウト", "Johto", "Johto", "Johto", "Johto", "Джото")
+        case .hoenn: t("호연", "Hoenn", "ホウエン", "Hoenn", "Hoenn", "Hoenn", "Hoenn", "Хоэнн")
+        case .sinnoh: t("신오", "Sinnoh", "シンオウ", "Sinnoh", "Sinnoh", "Sinnoh", "Sinnoh", "Синно")
+        case .unova: t("하나", "Unova", "イッシュ", "Teselia", "Unys", "Unova", "Einall", "Юнова")
+        case .kalos: t("칼로스", "Kalos", "カロス", "Kalos", "Kalos", "Kalos", "Kalos", "Калос")
+        case .alola: t("알로라", "Alola", "アローラ", "Alola", "Alola", "Alola", "Alola", "Алола")
+        case .galar: t("가라르", "Galar", "ガラル", "Galar", "Galar", "Galar", "Galar", "Галар")
+        case .hisui: t("히스이", "Hisui", "ヒスイ", "Hisui", "Hisui", "Hisui", "Hisui", "Гисуи")
+        case .paldea: t("팔데아", "Paldea", "パルデア", "Paldea", "Paldea", "Paldea", "Paldea", "Пальдея")
+        }
+    }
+
     /// The tiers' names (Découverte to Origine).
     func dungeonTierName(_ tier: DungeonTier) -> String {
         switch tier {
@@ -223,6 +303,11 @@ extension L {
                             "Um tipo em comum", "Ein gemeinsamer Typ", "Общий тип")
         case .oneRegion: t("한 지방", "One region", "ひとつの地方", "Una sola región", "Une seule région", "Uma só região",
                            "Eine Region", "Один регион")
+        case .onlyRegion(let region): t("\(regionName(region))만", "\(regionName(region)) only", "\(regionName(region))のみ",
+                                        "Solo \(regionName(region))", "\(regionName(region)) seulement",
+                                        "Só \(regionName(region))", "Nur \(regionName(region))", "Только \(regionName(region))")
+        case .onlyFusions: t("퓨전만", "Fusions only", "フュージョンのみ", "Solo fusiones", "Fusions seulement", "Só fusões",
+                             "Nur Fusionen", "Только слияния")
         case .maxRarity(.common): t("일반만", "Commons only", "コモンのみ", "Solo comunes", "Que des communs", "Só comuns",
                                     "Nur Gewöhnliche", "Только обычные")
         case .maxRarity(let rarity): t("최대 \(rarityLabel(rarity))", "\(rarityLabel(rarity)) at most",
@@ -299,6 +384,10 @@ extension L {
     var dungeonDetailWild: String {
         t("야생 포켓몬", "Wild Pokémon", "やせいのポケモン", "Pokémon salvajes", "Pokémon sauvages", "Pokémon selvagens", "Wilde Pokémon", "Дикие покемоны")
     }
+    var dungeonOtherFusions: String {
+        t("다른 퓨전", "Other fusions", "ほかのフュージョン", "Otras fusiones", "Autres fusions", "Outras fusões", "Andere Fusionen", "Другие слияния")
+    }
+    func fusionCount(_ count: Int) -> String { count.formatted(.number.locale(lang.displayLocale)) }
     func dungeonDetailBosses(met: Int, of total: Int) -> String {
         t("보스: \(total)마리 중 \(met)마리 만남", "Bosses: \(met) met of \(total)", "ボス：\(total)体中\(met)体と出会った",
           "Jefes: \(met) vistos de \(total)", "Boss : \(met) rencontrés sur \(total)", "Chefes: \(met) vistos de \(total)",
@@ -308,15 +397,16 @@ extension L {
         t("전리품과 확률", "Loot and odds", "戦利品と確率", "Botín y probabilidades", "Butin et taux", "Espólio e chances", "Beute und Chancen",
           "Добыча и шансы")
     }
-    func dungeonDetailCandies(_ low: Int, _ high: Int) -> String {
-        let candy = itemName(.rareCandy)
+    func dungeonDetailCandies(_ kind: ItemKind, _ low: Int, _ high: Int) -> String {
+        let candy = itemName(kind)
         return t("\(candy): 탐험마다 \(low)~\(high)개", "\(candy): \(low) to \(high) an expedition", "\(candy)：1回の探検で\(low)〜\(high)個",
                  "\(candy): de \(low) a \(high) por expedición", "\(candy) : \(low) à \(high) par expédition",
                  "\(candy): de \(low) a \(high) por expedição", "\(candy): \(low) bis \(high) pro Expedition",
                  "\"\(candy)\": от \(low) до \(high) за экспедицию")
     }
     var dungeonDetailChestItems: String {
-        t("상자 아이템", "Chest items", "宝箱の道具", "Objetos de los cofres", "Objets des coffres", "Itens dos baús", "Truhen-Items", "Предметы в сундуках")
+        t("상자에 들어 있을 수도 있는 아이템", "A chest may also hold", "宝箱に入っていることもある道具", "Un cofre también puede tener",
+          "Un coffre peut aussi contenir", "Um baú também pode ter", "Eine Truhe kann auch enthalten", "В сундуке также может быть")
     }
     var dungeonDetailChestEggs: String {
         t("상자 하나의 알", "An egg in a chest", "宝箱のタマゴ", "Huevo por cofre", "Œuf par coffre", "Ovo por baú", "Ei pro Truhe", "Яйцо в сундуке")
@@ -326,10 +416,10 @@ extension L {
           "Se o chefe cair, também", "Fällt der Boss, zusätzlich", "Если босс падёт, ещё")
     }
     var dungeonDetailFirstVictory: String {
-        t("첫 승리: 전리품 두 배와 등급 아이템 하나 추가.", "First victory: the loot doubled and one more item of the tier.",
-          "初勝利：戦利品が2倍になり、ランクの道具がもう1つ。", "Primera victoria: botín doble y un objeto más del nivel.",
-          "Première victoire : butin doublé et un objet du palier en plus.", "Primeira vitória: espólio em dobro e mais um item do nível.",
-          "Erster Sieg: doppelte Beute und ein weiteres Item der Stufe.", "Первая победа: добыча удваивается и ещё один предмет уровня.")
+        t("첫 승리: 전리품 두 배와 상자 아이템 하나 추가.", "First victory: the loot doubled and one more chest item.",
+          "初勝利：戦利品が2倍になり、宝箱の道具がもう1つ。", "Primera victoria: botín doble y un objeto más de los cofres.",
+          "Première victoire : butin doublé et un objet des coffres en plus.", "Primeira vitória: espólio em dobro e mais um item dos baús.",
+          "Erster Sieg: doppelte Beute und ein weiteres Truhen-Item.", "Первая победа: добыча удваивается и ещё один предмет из сундуков.")
     }
     // MARK: A dungeon's page in the Pokémon page's look (issue #181, the owner's choice A, 2026-11-16)
 
@@ -421,6 +511,13 @@ extension L {
         DungeonMedals.dungeons(tier).map(dungeonName).joined(separator: ", ")
     }
 
+    private func regionTierUnlock(_ r: String, _ n: Int) -> String {
+        t("\(r)의 T\(n) 던전 모두 클리어", "Finish every T\(n) dungeon in \(r)", "\(r)のT\(n)のダンジョンをすべてクリア",
+          "Superar todas las mazmorras T\(n) de \(r)", "Finir tous les donjons T\(n) de \(r)",
+          "Concluir todas as masmorras T\(n) de \(r)", "Alle T\(n)-Dungeons in \(r) abschließen",
+          "Пройти все подземелья T\(n): \(r)")
+    }
+
     func dungeonUnlock(_ unlock: DungeonUnlock) -> String {
         switch unlock {
         case .graduated(let n): t("졸업한 포켓몬 \(n)마리", "\(n) graduated Pokémon", "卒業したポケモン\(n)ひき",
@@ -438,6 +535,7 @@ extension L {
               "Concluir todas as masmorras T\(tier.rawValue): \(tierDungeonNames(tier))",
               "Alle T\(tier.rawValue)-Dungeons abschließen: \(tierDungeonNames(tier))",
               "Пройти все подземелья T\(tier.rawValue): \(tierDungeonNames(tier))")
+        case .wonRegionTier(let region, let tier): regionTierUnlock(regionName(region), tier.rawValue)
         case .won(let id): t("\(dungeonName(id)) 클리어", "Finish \(dungeonName(id))", "\(dungeonName(id))をクリア",
                              "Superar \(dungeonName(id))", "Finir \(dungeonName(id))", "Concluir \(dungeonName(id))",
                              "\(dungeonName(id)) abschließen", "Пройти: \(dungeonName(id))")
@@ -462,6 +560,11 @@ extension L {
                                "Легендарный или мифический покемон, которого у тебя ещё нет")
         case .fusionGraduated: t("졸업한 퓨전 하나", "A graduated fusion", "卒業したフュージョンひとつ", "Una fusión graduada",
                                  "Une fusion diplômée", "Uma fusão formada", "Eine abgeschlossene Fusion", "Выпущенное слияние")
+        case .fusionsGraduated(let n): t("졸업한 퓨전 \(n)종류", "\(n) different graduated fusions", "卒業したフュージョン\(n)種類",
+                                         "\(n) fusiones distintas graduadas", "\(n) fusions différentes diplômées",
+                                         "\(n) fusões diferentes formadas", "\(n) verschiedene abgeschlossene Fusionen",
+                                         "Разных выпущенных слияний: \(n)")
+        case .openDays(let days): placeOpenDays(days)
         }
     }
 
@@ -1296,45 +1399,16 @@ extension L {
                  "Tout T\(tier.rawValue)", "Todo T\(tier.rawValue)", "Ganz T\(tier.rawValue)", "Весь T\(tier.rawValue)")
     }
 
-    /// The places' official names (Q26).
-    func dungeonName(_ id: DungeonID) -> String {
-        switch id {
-        case .daily: t("오늘의 던전", "Daily dungeon", "今日のダンジョン", "Mazmorra del día", "Donjon du jour", "Masmorra do dia",
-                       "Tages-Dungeon", "Подземелье дня")
-        case .weekly: t("이번 주 던전", "Weekly dungeon", "今週のダンジョン", "Mazmorra de la semana", "Donjon de la semaine",
-                        "Masmorra da semana", "Wochen-Dungeon", "Подземелье недели")
-        case .viridianForest: t("상록숲", "Viridian Forest", "トキワのもり", "Bosque Verde", "Forêt de Jade",
-                                "Floresta de Viridian", "Vertania-Wald", "Виридиан-лес")
-        case .diglettsCave: t("디그다굴", "Diglett's Cave", "ディグダのあな", "Cueva Diglett", "Grotte Taupiqueur",
-                              "Caverna do Diglett", "Digda-Höhle", "Пещера Диглетта")
-        case .mtMoon: t("달맞이산", "Mt. Moon", "おつきみやま", "Mt. Moon", "Mont Sélénite", "Monte Lua", "Mondberg",
-                        "Гора Луны")
-        case .mtEmber: t("불꽃산", "Mt. Ember", "ともしびやま", "Monte Ascuas", "Mont Braise", "Monte Brasa", "Glutberg",
-                         "Гора Эмбер")
-        case .victoryRoad: t("챔피언로드", "Victory Road", "チャンピオンロード", "Calle Victoria", "Route Victoire",
-                             "Estrada Vitória", "Siegesstraße", "Дорога победы")
-        case .pokemonTower: t("포켓몬타워", "Pokémon Tower", "ポケモンタワー", "Torre Pokémon", "Tour Pokémon",
-                              "Torre Pokémon", "Pokémon-Turm", "Покемон-башня")
-        case .dragonsDen: t("용의굴", "Dragon's Den", "りゅうのあな", "Guarida Dragón", "Antre du Dragon",
-                            "Covil do Dragão", "Drachenhöhle", "Логово дракона")
-        case .powerPlant: t("무인발전소", "Power Plant", "むじんはつでんしょ", "Central Energía", "Centrale",
-                            "Usina de Energia", "Kraftwerk", "Электростанция")
-        case .seafoamIslands: t("쌍둥이섬", "Seafoam Islands", "ふたごじま", "Islas Espuma", "Îles Écume",
-                                "Ilhas Seafoam", "Seeschauminseln", "Острова Сифоум")
-        case .ceruleanCave: t("블루시티동굴", "Cerulean Cave", "ハナダのどうくつ", "Cueva Celeste", "Caverne Azurée",
-                              "Caverna Celeste", "Azuria-Höhle", "Церулинская пещера")
-        case .cinnabarLab: t("홍련섬 연구소", "Cinnabar Lab", "グレンじまのけんきゅうじょ", "Laboratorio de Isla Canela",
-                             "Labo de Cramois'Île", "Laboratório da Ilha Cinnabar", "Labor der Zinnoberinsel", "Лаборатория Синнабара")
-        case .mtCoronet: t("천관산", "Mt. Coronet", "テンガンざん", "Monte Corona", "Mont Couronné", "Monte Coronet",
-                           "Kraterberg", "Гора Коронет")
-        case .ruinsOfAlph: t("알프의 유적", "Ruins of Alph", "アルフのいせき", "Ruinas Alfa", "Ruines d'Alpha",
-                             "Ruínas de Alfa", "Alph-Ruinen", "Руины Альфа")
-        case .hallOfOrigin: t("시작의 방", "Hall of Origin", "はじまりのま", "Sala del Origen", "Salle Originelle",
-                              "Salão da Origem", "Saal des Ursprungs", "Зал Истоков")
-        case .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout:
-            villainHideoutName(id.villain ?? .rocket)
-        }
+    /// A region medal's step: its place, or the whole region.
+    func medalStepName(_ region: DungeonRegion, step: Int) -> String {
+        let places = DungeonMedals.places(region)
+        if step <= places.count { return places[step - 1].name(self) }
+        let name = regionName(region)
+        return t("\(name) 전부", "All of \(name)", "\(name)すべて", "Todo \(name)", "Tout \(name)", "Todo \(name)", "Ganz \(name)", "Весь \(name)")
     }
+
+    /// The places' official names (Q26), declared with the dungeon (`DungeonCatalog`).
+    func dungeonName(_ id: DungeonID) -> String { DungeonCatalog.dungeon(id).name(self) }
 }
 
 // MARK: Home during an expedition, the dungeon eggs' names (02/11 review)

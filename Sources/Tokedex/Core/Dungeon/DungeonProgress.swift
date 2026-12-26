@@ -112,6 +112,10 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     /// The legendary bosses whose egg was won, or the Legendary Egg in its place: once per species (the owner,
     /// 2026-11-04). They give the loot only afterwards.
     var legendaryEggsWon: Set<Int> = []
+    /// The same for a form other than the species' first ("144:galar"): its egg is won apart from the base form's (Q69).
+    var legendaryFormsWon: Set<String> = []
+    /// The Fusion Dungeons' bosses whose egg was won, once per exact fusion, its head then its body ("144:150", F29).
+    var fusionEggsWon: Set<String> = []
     /// The player's general team (entry ids, six at most): a dungeon's team screen starts from it (a player, 2026-11-05).
     var savedTeam: [String] = []
     /// The expeditions that ended, the latest last, every one: each dungeon's page lists its own.
@@ -138,8 +142,35 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     /// (`CompanionState.bossesCaughtBefore`).
     var bossesCaught: Set<String>? = []
     var budget: DungeonBudget?
+    /// The catalog the player explores (Q4): nil until the first read from the opening day, which takes the Legacy
+    /// Dungeons when one is won (Q8), then keeps it, whatever is won later.
+    var catalog: DungeonCatalogKind?
+    /// Q99: set once the uniques kept at the hideouts went back to the Bag (`returnUniqueItemsFromHideouts`).
+    var uniqueItemsReturned: Bool?
 
     init() {}
+
+    func wonLegendaryEgg(_ speciesID: Int, form: PokemonForm?) -> Bool {
+        PokemonForm.isDefault(form, speciesID: speciesID)
+            ? legendaryEggsWon.contains(speciesID)
+            : legendaryFormsWon.contains(Self.formKey(speciesID, form))
+    }
+
+    mutating func markLegendaryEggWon(_ speciesID: Int, form: PokemonForm?) {
+        if PokemonForm.isDefault(form, speciesID: speciesID) {
+            legendaryEggsWon.insert(speciesID)
+        } else {
+            legendaryFormsWon.insert(Self.formKey(speciesID, form))
+        }
+    }
+
+    func wonFusionEgg(_ fusion: FusionKey) -> Bool { fusionEggsWon.contains("\(fusion.head):\(fusion.body)") }
+
+    mutating func markFusionEggWon(_ fusion: FusionKey) { fusionEggsWon.insert("\(fusion.head):\(fusion.body)") }
+
+    private static func formKey(_ speciesID: Int, _ form: PokemonForm?) -> String {
+        "\(speciesID):\(PokemonForm.resolved(speciesID: speciesID, form: form)?.rawValue ?? "")"
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -160,6 +191,8 @@ struct DungeonProgress: Codable, Sendable, Equatable {
         weeklyTried = c.lenientOptional(String.self, forKey: .weeklyTried)
         challengeDraws = c.lenient([String: String].self, forKey: .challengeDraws, default: [:])
         legendaryEggsWon = c.lenient(Set<Int>.self, forKey: .legendaryEggsWon, default: [])
+        legendaryFormsWon = c.lenient(Set<String>.self, forKey: .legendaryFormsWon, default: [])
+        fusionEggsWon = c.lenient(Set<String>.self, forKey: .fusionEggsWon, default: [])
         secretsMet = c.lenient(Set<String>.self, forKey: .secretsMet, default: [])
         secretsCaught = c.lenient(Set<String>.self, forKey: .secretsCaught, default: [])
         bossesCaught = c.lenientOptional(Set<String>.self, forKey: .bossesCaught)
@@ -167,6 +200,8 @@ struct DungeonProgress: Codable, Sendable, Equatable {
         history = c.lenient([Lossy<DungeonRunRecord>].self, forKey: .history, default: []).compactMap(\.value)
         luckDraws = c.lenientOptional([Lossy<LuckDraw>].self, forKey: .luckDraws)?.compactMap(\.value)
         budget = c.lenientOptional(DungeonBudget.self, forKey: .budget)
+        catalog = c.lenientOptional(DungeonCatalogKind.self, forKey: .catalog)
+        uniqueItemsReturned = c.lenientOptional(Bool.self, forKey: .uniqueItemsReturned)
         battleFormsWonAt = c.lenient([String: Date].self, forKey: .battleFormsWonAt, default: [:])
             .filter { battleForms.contains($0.key) }
         for key in battleForms where battleFormsWonAt[key] == nil {
@@ -207,11 +242,18 @@ struct DungeonProgress: Codable, Sendable, Equatable {
 
     static func bossKey(_ dungeon: DungeonID, _ species: Int) -> String { "\(dungeon.rawValue):\(species)" }
 
-    /// Whether this boss fell anywhere.
-    func beat(_ species: Int) -> Bool { bossesBeaten.contains { $0.hasSuffix(":\(species)") } }
+    /// Whether this boss fell in a Legacy Dungeon or a shared one: a place's boss counts only in its own place.
+    func beat(_ species: Int) -> Bool { bossesBeaten.contains { !$0.hasPrefix(DungeonID.placePrefix) && $0.hasSuffix(":\(species)") } }
 
-    /// Caught in its dungeon, in any of those it is a boss of.
-    func caughtInDungeon(_ species: Int) -> Bool { bossesCaught?.contains { $0.hasSuffix(":\(species)") } ?? false }
+    /// Whether this species fell as a boss in any place of the new dungeons: the Legacy Dungeons' bosses do not count (Q5).
+    func beatInPlace(_ species: Int) -> Bool {
+        bossesBeaten.contains { $0.hasPrefix(DungeonID.placePrefix) && $0.hasSuffix(":\(species)") }
+    }
+
+    /// Caught in its dungeon, in any of those it is a boss of, a place excepted.
+    func caughtInDungeon(_ species: Int) -> Bool {
+        bossesCaught?.contains { !$0.hasPrefix(DungeonID.placePrefix) && $0.hasSuffix(":\(species)") } ?? false
+    }
 
     func caughtInDungeon(_ dungeon: DungeonID, _ species: Int) -> Bool {
         bossesCaught?.contains(Self.bossKey(dungeon, species)) ?? false

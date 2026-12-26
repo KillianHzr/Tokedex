@@ -2131,6 +2131,10 @@ struct L {
             let tier = dungeonTierName(kind.dungeonTier ?? .t1)
             return t("\(tier) 메달", "\(tier) Medal", "\(tier)のメダル", "Medalla \(tier)", "Médaille \(tier)", "Medalha \(tier)",
                      "\(tier)-Medaille", "Медаль: \(tier)")
+        case .kantoMedal, .johtoMedal, .hoennMedal, .sinnohMedal, .unovaMedal, .kalosMedal, .alolaMedal, .galarMedal, .hisuiMedal, .paldeaMedal:
+            let region = regionName(kind.dungeonRegion ?? .kanto)
+            return t("\(region) 메달", "\(region) Medal", "\(region)のメダル", "Medalla \(region)", "Médaille \(region)", "Medalha \(region)",
+                     "\(region)-Medaille", "Медаль: \(region)")
         }
     }
     /// `rareCandyXP`: what a candy grants now, with the Soul Dew's +50% when owned (`CompanionStore.rareCandyXP`).
@@ -2823,6 +2827,15 @@ struct L {
                      "Vença cada masmorra T\(n) uma vez: uma recompensa por masmorra e mais uma por todas.",
                      "Gewinne jeden T\(n)-Dungeon einmal: eine Belohnung pro Dungeon, eine weitere für alle.",
                      "Пройди каждое подземелье T\(n) один раз: награда за каждое и ещё одна за все.")
+        case .kantoMedal, .johtoMedal, .hoennMedal, .sinnohMedal, .unovaMedal, .kalosMedal, .alolaMedal, .galarMedal, .hisuiMedal, .paldeaMedal:
+            return t("지역의 던전을 각각 한 번씩 이기세요. 던전마다 보상, 전부 이기면 하나 더.",
+                     "Beat a boss in each dungeon of the region: a reward per dungeon, one more for them all.",
+                     "地方の各ダンジョンでボスを倒そう。ダンジョンごとにごほうび、全部でもう1つ。",
+                     "Vence a un jefe en cada mazmorra de la región: una recompensa por mazmorra y otra por todas.",
+                     "Bats un boss dans chaque donjon de la région : une récompense par donjon, une de plus pour tous.",
+                     "Vença um chefe em cada masmorra da região: uma recompensa por masmorra e mais uma por todas.",
+                     "Besiege in jedem Dungeon der Region einen Boss: eine Belohnung pro Dungeon, eine weitere für alle.",
+                     "Победи босса в каждом подземелье региона: награда за каждое и ещё одна за все.")
         case .legendaryKey:
             return t("T4 던전이나 시작의 방에 한 번 들어가요. 들어갈 때 사라지고, 져도 돌아오지 않아요.",
                      "Opens a T4 dungeon or the Hall of Origin once: spent at the entry, kept by the dungeon even after a defeat.",

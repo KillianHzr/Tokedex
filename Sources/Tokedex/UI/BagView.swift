@@ -476,6 +476,7 @@ extension CompanionStore {
         case .maxRevive: return "100%"
         case .treasureMap, .explorerChest, .legendaryKey, .wishingPiece: return l.dungeonItemHint
         case .discoveryMedal, .adventureMedal, .expertMedal, .legendsMedal, .originMedal, .battleFormsMedal: return l.dungeonsTab
+        case .kantoMedal, .johtoMedal, .hoennMedal, .sinnohMedal, .unovaMedal, .kalosMedal, .alolaMedal, .galarMedal, .hisuiMedal, .paldeaMedal: return l.dungeonsTab
         case .costumeMedal, .costumeLotsMedal: return l.costumesTitle
         case .silverCapsule: return "IV 31"
         case .goldCapsule: return "IV 31 ×6"

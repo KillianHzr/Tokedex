@@ -12,10 +12,12 @@ struct DungeonEgg: Codable, Sendable, Equatable, Identifiable {
     var sourceSpeciesID: Int
     /// A secret boss's: the Secret Egg, one look for all of them (the owner, 2026-11-10).
     var isSecret: Bool?
+    /// A Fusion Dungeon boss's egg: this exact fusion, hatched with `sourceSpeciesID` as its head.
+    var fusion: FusionKey?
 
     /// A legendary boss's egg (the owner, 2026-11-04): won once per species; its Pokémon graduates for 200M
     /// (`MonState.graduationTotal`) and is never sent off while raised.
-    var isLegendary: Bool { SpeciesInfo.lineRarity(of: sourceSpeciesID) == .legendary }
+    var isLegendary: Bool { fusion == nil && SpeciesInfo.lineRarity(of: sourceSpeciesID) == .legendary }
 }
 
 /// What an expedition has gathered, kept unless the team leaves without an Escape Rope (Q4, the owner 2026-11-04).
@@ -29,6 +31,11 @@ struct ExpeditionLoot: Codable, Sendable, Equatable {
     mutating func add(_ kind: ItemKind, _ count: Int = 1) {
         guard count > 0 else { return }
         items[kind.rawValue, default: 0] += count
+    }
+
+    mutating func addCandies(_ count: Int, in dungeon: DungeonID) {
+        let kind = ExpeditionEngine.given(.rareCandy, in: dungeon)
+        if kind == .rareCandy { candies += count } else { add(kind, count) }
     }
 
     mutating func add(_ other: ExpeditionLoot) {
@@ -70,8 +77,9 @@ enum ExpeditionLogKind: Codable, Sendable, Equatable {
     case trap(percent: Int, item: String?)
     case spring(percent: Int)
     case center
-    case lost(speciesID: Int, percent: Int, loot: ExpeditionLoot)
-    case shiny(speciesID: Int, caught: Bool)
+    /// `body`: the other half of the fusion a Fusion Dungeon's Pokémon is.
+    case lost(speciesID: Int, percent: Int, loot: ExpeditionLoot, body: Int? = nil)
+    case shiny(speciesID: Int, caught: Bool, body: Int? = nil)
     /// The dice of a branch (Q14 C) and the path it took.
     case branch(roll: Int, risky: Bool)
     /// #141 (DyRize's idea, the owner's rule of 2026-11-06): a secret passage, the next floor skipped unpaid, or a
@@ -173,6 +181,8 @@ struct Expedition: Codable, Sendable, Equatable {
     var bossReward: BossReward?
     /// A secret boss met this time (`SecretBosses`): in the boss's place, or after it in the Hall of Origin.
     var secret: SecretEncounter?
+    /// A mixed place's Mid-Boss (`MidBossEncounter`); nil elsewhere and for an expedition saved before it.
+    var midBoss: MidBossEncounter?
     /// Its draws for the luck journal (`LuckDraw`), noted as they come and added to the journal at its end. Nil for an
     /// expedition saved before the journal: its draws are read back from its log then (`DungeonLuck.draws`).
     var draws: [LuckDraw]?
@@ -193,7 +203,9 @@ struct Expedition: Codable, Sendable, Equatable {
         return total > 0 ? Double(team.reduce(0) { $0 + max(0, $1.spec.hp) }) / Double(total) : 0
     }
     var isOver: Bool { if case .finished = phase { return true }; return false }
-    var bossReached: Bool { log.contains { if case .bossReached = $0.kind { return true }; return false } }
+    var bossReached: Bool {
+        log.contains { if case .bossReached(let species, _, _, _) = $0.kind { return species == boss.speciesID }; return false }
+    }
 }
 
 /// What the floors gave is used on the way when needed (the owner, 2026-12-01: "les loots trouvés pendant le donjon
@@ -253,6 +265,12 @@ struct ExpeditionContext: Sendable {
     /// The shiny odds' denominator (1 in 64, 48 with the Shiny Charm).
     var shinyDenominator: Int
     var now: Date
+    /// The Unown forms the player owns, read where a v2 place can draw an Unown (`CompanionStore.ownedUnownForms`).
+    var ownedUnownForms: Set<PokemonForm> = []
+    /// The fusions of the player's fusion Pokédex, read where a Fusion Dungeon draws its boss.
+    var ownedFusions: Set<FusionKey> = []
+
+    func owns(_ fusion: FusionKey) -> Bool { ownedFusions.contains { $0.normalized == fusion.normalized } }
 }
 
 /// The expedition's rules, pure and deterministic: each floor draws from the expedition's seed and its number, so the
@@ -321,13 +339,24 @@ enum ExpeditionEngine {
             guard !dungeon.bosses.isEmpty else {
                 return ExpeditionBoss(speciesID: dungeon.wild.first ?? 1, form: nil, isShiny: false)
             }
-            let bossID = dungeon.bosses[random.below(dungeon.bosses.count)]
-            var boss = ExpeditionBoss(speciesID: bossID, form: nil, isShiny: random.below(max(1, context.shinyDenominator)) == 0)
+            let fusionsLeft = dungeon.bossFusions.filter { !dungeon.fusionsWon.contains($0) }
+            let heads = fusionsLeft.isEmpty ? dungeon.bosses : dungeon.bosses.filter { id in fusionsLeft.contains { $0.head == id } }
+            let bossID = heads[random.below(heads.count)]
+            var boss = ExpeditionBoss(speciesID: bossID, form: dungeon.bossForms[bossID], isShiny: random.below(max(1, context.shinyDenominator)) == 0)
             // The Cinnabar Lab's boss: two of its legendaries fused.
             if dungeon.id.fusesItsPokemon, dungeon.bosses.count > 1 {
                 var body = dungeon.bosses[random.below(dungeon.bosses.count)]
-                for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
+                if dungeon.id.isFusionLab {
+                    let bodies = (fusionsLeft.isEmpty ? dungeon.bossFusions : fusionsLeft).filter { $0.head == bossID }.map(\.body)
+                    body = bodies[random.below(bodies.count)]
+                } else {
+                    for _ in 0..<4 where body == bossID { body = dungeon.bosses[random.below(dungeon.bosses.count)] }
+                }
                 boss.fusionBody = body
+                if dungeon.id.isFusionLab, let fusion = boss.fusion, context.owns(fusion) { boss.isShiny = true }
+            }
+            if dungeon.id.isPlace, bossID == PokemonForm.unownSpeciesID {
+                boss.form = unownForm(owned: context.ownedUnownForms, random: &random)
             }
             return boss
         }()
@@ -337,6 +366,7 @@ enum ExpeditionEngine {
                            candiesLeft: random.between(range.lowerBound, range.upperBound), berries: berries,
                            revives: revives)
         e.draws = []
+        e.midBoss = drawMidBoss(dungeon: dungeon, seed: seed, shinyDenominator: context.shinyDenominator)
         return e
     }
 
@@ -380,17 +410,22 @@ enum ExpeditionEngine {
             fightBoss(&e, dungeon: dungeon, random: &random, context: context)
             return
         }
+        let atMidBoss = isAtMidBoss(e)
         // A Pokémon Center halfway through the long dungeons heals everything (Q16).
         if context.tier >= .t3, e.floor == e.floors / 2 {
             for i in e.team.indices { e.team[i].spec.hp = e.team[i].spec.stats.hp }
             append(&e, .center, context: context)
-        } else {
+        } else if !atMidBoss {
             let kind = drawEvent(e, tier: context.tier, shinyDenominator: context.shinyDenominator, random: &random)
             if context.tier >= .t3 {
                 e.note(.shinyMeeting, odds: Double(shinyEncounterPerTenThousand(shinyDenominator: context.shinyDenominator)) / 10_000,
                        hit: kind == .shiny)
             }
             playEvent(&e, kind: kind, dungeon: dungeon, random: &random, context: context)
+        }
+        if atMidBoss {
+            fightMidBoss(&e, dungeon: dungeon, random: &random, context: context)
+            return
         }
         guard !e.isOver else { return }
         if e.team.allSatisfy(\.isFainted) {
@@ -420,8 +455,9 @@ enum ExpeditionEngine {
         let found = random.below(100) < secretPassagePercent
         e.note(.secretPassage, odds: Double(secretPassagePercent) / 100, hit: found)
         guard found else { return }
-        // Never the boss's floor, nor the Pokémon Center's (Q16): a passage never costs the team its heal.
+        // Never the boss's floor, nor the Mid-Boss's, nor the Pokémon Center's (Q16): a passage never costs the team its heal.
         let canSkip = e.floor + 1 < e.floors && !(context.tier >= .t3 && e.floor + 1 == e.floors / 2)
+            && !(e.midBossAhead && e.floor + 1 == midBossFloor(floors: e.floors))
         if canSkip, random.below(2) == 0 {
             append(&e, .secretPassage(skipped: true, loot: nil), rare: true, context: context)
             e.floor += 1
@@ -488,9 +524,9 @@ enum ExpeditionEngine {
             switch kind {
             case .horde: count = 3 + random.below(3)
             case .trainer: count = 3
-            default: count = tier.wildCounts[random.below(tier.wildCounts.count)]
+            default: count = dungeon.foeCount(tier.wildCounts[random.below(tier.wildCounts.count)])
             }
-            let foes = drawFoes(count: count, kind: kind, dungeon: dungeon, tier: tier, random: &random)
+            let foes = drawFoes(count: count, kind: kind, dungeon: dungeon, tier: tier, context: context, random: &random)
             fight(&e, kind: kind, foes: foes, random: &random,
                   context: context)
             if kind == .trainer, !e.team.allSatisfy(\.isFainted), !e.isOver {
@@ -519,30 +555,32 @@ enum ExpeditionEngine {
             append(&e, .spring(percent: 50), context: context)
         case .lost:
             let species = dungeon.wild.isEmpty ? 25 : dungeon.wild[random.below(dungeon.wild.count)]
+            let body = dungeon.id.isFusionLab ? fusionOfWild(head: species, in: dungeon.wild, random: &random).body : nil
             let percent = 10 + random.below(11)
             for i in e.team.indices where !e.team[i].isFainted {
                 e.team[i].spec.hp = max(1, e.team[i].spec.hp - e.team[i].spec.stats.hp * percent / 100)
             }
             var loot = ExpeditionLoot()
             if random.below(10) < 3 {
-                loot.add(.pokemonEgg)
+                loot.add(given(.pokemonEgg, in: e.dungeon))
             } else {
                 let table = itemTable(tier, dungeon: e.dungeon)
                 loot.add(table[random.below(table.count)])
             }
             e.loot.add(loot)
-            append(&e, .lost(speciesID: species, percent: percent, loot: loot), context: context)
+            append(&e, .lost(speciesID: species, percent: percent, loot: loot, body: body), context: context)
         case .shiny:
             let species = dungeon.wild.isEmpty ? 25 : dungeon.wild[random.below(dungeon.wild.count)]
+            let fusion = dungeon.id.isFusionLab ? fusionOfWild(head: species, in: dungeon.wild, random: &random) : nil
             let odds = captureOdds(SpeciesInfo.lineRarity(of: species))
             let caught = Double(random.below(1000)) / 1000 < odds
             e.note(.shinyCatch, odds: perMilleOdds(odds), hit: caught)
             if caught {
                 let base = SpeciesInfo.baseID(of: species)
-                e.loot.eggs.append(DungeonEgg(id: "egg-\(e.seed)-\(e.floor)", baseID: base, form: nil, isShiny: true,
-                                              sourceSpeciesID: species))
+                e.loot.eggs.append(DungeonEgg(id: "egg-\(e.seed)-\(e.floor)", baseID: fusion == nil ? base : species, form: nil,
+                                              isShiny: true, sourceSpeciesID: species, isSecret: nil, fusion: fusion))
             }
-            append(&e, .shiny(speciesID: species, caught: caught), rare: true, context: context)
+            append(&e, .shiny(speciesID: species, caught: caught, body: fusion?.body), rare: true, context: context)
         case .center, .boss:
             break
         }
@@ -550,11 +588,11 @@ enum ExpeditionEngine {
 
     // MARK: Battles
 
-    private static func drawFoes(count: Int, kind: ExpeditionEventKind, dungeon: Dungeon, tier: DungeonTier,
-                                 random: inout BattleRandom) -> [BattlerSpec] {
+    static func drawFoes(count: Int, kind: ExpeditionEventKind, dungeon: Dungeon, tier: DungeonTier,
+                         context: ExpeditionContext, random: inout BattleRandom) -> [BattlerSpec] {
         var picked: [Int] = []
         var foes: [BattlerSpec] = []
-        let levels = tier.wildLevels
+        let levels = dungeon.foeLevels(tier.wildLevels)
         for i in 0..<count where !dungeon.wild.isEmpty {
             var species = dungeon.wild[random.below(dungeon.wild.count)]
             for _ in 0..<4 where picked.contains(species) { species = dungeon.wild[random.below(dungeon.wild.count)] }
@@ -562,7 +600,7 @@ enum ExpeditionEngine {
             var level = random.between(levels.lowerBound, levels.upperBound)
             if kind == .horde { level = max(1, level - 8) }
             if kind == .trainer { level = levels.upperBound }
-            let floorIV = min(31, tier.foeIVFloor + (kind == .trainer ? 10 : 0))
+            let floorIV = min(31, dungeon.foeIVFloor(tier.foeIVFloor) + (kind == .trainer ? 10 : 0))
             let ivs = (0..<6).map { _ in floorIV + random.below(32 - floorIV) }
             let nature = PokemonNature.allCases[random.below(PokemonNature.allCases.count)]
             let abilities = SpeciesBattleTable.data(speciesID: species)?.abilities.filter { !$0.hidden } ?? []
@@ -581,6 +619,7 @@ enum ExpeditionEngine {
                 foes.append(spec)
             }
         }
+        assignUnownForms(&foes, dungeon: dungeon, owned: context.ownedUnownForms, random: &random)
         return foes
     }
 
@@ -641,9 +680,10 @@ enum ExpeditionEngine {
     private static func fightBoss(_ e: inout Expedition, dungeon: Dungeon, random: inout BattleRandom,
                                   context: ExpeditionContext) {
         let secretHere = e.secret.map { !$0.after } ?? false
-        append(&e, .bossReached(speciesID: e.boss.speciesID, isShiny: e.boss.isShiny, form: secretHere ? e.boss.form : nil,
+        append(&e, .bossReached(speciesID: e.boss.speciesID, isShiny: e.boss.isShiny, form: e.boss.form,
                                 secret: secretHere ? true : nil), rare: true, context: context)
-        let boss = bossSpec(e.boss, tier: dungeon.tier, challenge: dungeon.id.isChallenge ? dungeon.id : nil, random: &random)
+        let boss = bossSpec(e.boss, tier: dungeon.tier, challenge: dungeon.id.isChallenge ? dungeon.id : nil,
+                            step: dungeon.foeStep, random: &random)
         let alive = e.team.filter { !$0.isFainted }
         guard let boss, !alive.isEmpty else {
             finish(&e, won: false, context: context)
@@ -665,7 +705,7 @@ enum ExpeditionEngine {
         append(&e, .battle(ExpeditionBattle(kind: .boss, setup: setup, won: won, duration: outcome.duration,
                                             foes: foes.map(\.speciesID))), rare: won, context: context)
         if won {
-            e.loot.candies += e.candiesLeft
+            e.loot.addCandies(e.candiesLeft, in: e.dungeon)
             e.candiesLeft = 0
             append(&e, .victory, rare: true, context: context)
             // A challenge's battle form is won as the boss falls: no throws (one try a day, the owner); nor at a
@@ -685,9 +725,11 @@ enum ExpeditionEngine {
     /// R13: level 100, IVs of 20 to 31, its HP and stats raised: deeper, the more (balanced 2026-11-02 so a full
     /// Pokédex still has a fight), a legendary four times the HP and ×1.18, Arceus ×4.5 and ×1.2, a challenge's boss
     /// the most (`challengeFactors`).
-    static func bossSpec(_ boss: ExpeditionBoss, tier: DungeonTier, challenge: DungeonID? = nil,
+    static func bossSpec(_ boss: ExpeditionBoss, tier: DungeonTier, challenge: DungeonID? = nil, step: Int = 0,
                          random: inout BattleRandom) -> BattlerSpec? {
-        let ivs = (0..<6).map { _ in 20 + random.below(12) }
+        let ivFloor = min(31, max(0, 20 + 4 * step)), ivCeiling = min(31, max(0, 31 + 4 * step))
+        let ivs = (0..<6).map { _ in ivFloor + random.below(ivCeiling - ivFloor + 1) }
+        let level = min(100, max(1, 100 + 3 * step))
         let legendary = SpeciesInfo.all[boss.speciesID]?.isLegendary ?? false
         let (hp, stats): (Double, Double)
         if let challenge, let data = SpeciesBattleTable.data(speciesID: boss.speciesID, form: boss.form),
@@ -709,10 +751,10 @@ enum ExpeditionEngine {
             : boss.speciesID == DungeonCatalog.arceusID ? oneOnOneArceus
             : legendary ? oneOnOneLegendary : tier <= .t2 ? oneOnOneBossEarly : oneOnOneBoss
         if let fusion = boss.fusion {
-            return BattlerSpec.make(id: "boss-\(fusion.head)-\(fusion.body)", fusion: fusion, level: 100, ivs: ivs,
+            return BattlerSpec.make(id: "boss-\(fusion.head)-\(fusion.body)", fusion: fusion, level: level, ivs: ivs,
                                     isShiny: boss.isShiny, isBoss: true, hpFactor: hp * oneOnOne, statFactor: stats * oneOnOne)
         }
-        return BattlerSpec.make(id: "boss-\(boss.speciesID)", speciesID: boss.speciesID, form: boss.form, level: 100,
+        return BattlerSpec.make(id: "boss-\(boss.speciesID)", speciesID: boss.speciesID, form: boss.form, level: level,
                                 ivs: ivs, isShiny: boss.isShiny, isBoss: true, hpFactor: hp * oneOnOne,
                                 statFactor: stats * oneOnOne)
     }
@@ -744,8 +786,23 @@ enum ExpeditionEngine {
     static let fusionLabItems: [ItemKind] = [.fusionCandy, .fusionCandy, .uncommonFusionEgg, .rareFusionEgg, .superSplicers,
                                              .dnaReverser, .sitrusBerry, .maxRevive, .revive]
 
-    static func itemTable(_ tier: DungeonTier, dungeon: DungeonID? = nil) -> [ItemKind] {
-        if dungeon?.fusesItsPokemon == true { return fusionLabItems }
+    /// A Fusion Dungeon gives the fusions' candies and eggs in place of the Pokémon's (F33).
+    static func given(_ kind: ItemKind, in dungeon: DungeonID?) -> ItemKind {
+        guard dungeon?.isFusionLab == true else { return kind }
+        return switch kind {
+        case .rareCandy: .fusionCandy
+        case .pokemonEgg: .fusionEgg
+        case .rareEgg: .rareFusionEgg
+        case .legendaryEgg: .legendaryFusionEgg
+        default: kind
+        }
+    }
+
+    static func itemTable(_ tier: DungeonTier, dungeon: DungeonID?) -> [ItemKind] {
+        if dungeon == .cinnabarLab { return fusionLabItems }
+        if dungeon?.isFusionLab == true {
+            return [.maxRevive, .maxRevive, .ultraBall, .ultraBall, .sitrusBerry, .sitrusBerry, .revive, .dnaReverser]
+        }
         return switch tier {
         // Drawn evenly: the Capsules, which raise IVs to 31 for good, one draw in nine or ten.
         case .t1: [.oranBerry, .oranBerry, .greatBall]
@@ -764,7 +821,7 @@ enum ExpeditionEngine {
         // Most candies in the chests rather than with the boss (2026-11-04): a defeat keeps the floors' loot.
         if e.candiesLeft > 0, random.below(10) < (better ? 10 : 8) {
             let give = min(e.candiesLeft, 1 + random.below(max(1, e.candiesLeft / 2)))
-            loot.candies = give
+            loot.addCandies(give, in: e.dungeon)
             e.candiesLeft -= give
         }
         if better || random.below(10) < 6 {
@@ -772,8 +829,8 @@ enum ExpeditionEngine {
             loot.add(table[random.below(table.count)])
         }
         // The dungeon's own tier for every chest, a trainer's too: its odds are the chest's (the owner, 2026-11-04).
-        let egg = chestEgg(tier, random: &random)
-        for (kind, perMille) in chestEggOdds(tier) {
+        let egg = chestEgg(tier, dungeon: e.dungeon, random: &random)
+        for (kind, perMille) in chestEggOdds(tier, dungeon: e.dungeon) {
             e.note(.chestEgg, odds: Double(perMille) / 1000, hit: egg == kind)
         }
         if let egg { loot.add(egg) }
@@ -785,8 +842,8 @@ enum ExpeditionEngine {
     /// The egg a chest may hold (the owner, 2026-11-04: once the bosses are caught, the dungeons are run again for
     /// their loot): none in T1; an Uncommon Egg one chest in 8 in T2; a Rare Egg one in 10 in T3; in T4 a Legendary
     /// Egg one in 50, else a Rare Egg 3 in 20; in T5 a Legendary Egg one in 15, else a Rare Egg one in 5.
-    static func chestEgg(_ tier: DungeonTier, random: inout BattleRandom) -> ItemKind? {
-        let odds = chestEggOdds(tier)
+    static func chestEgg(_ tier: DungeonTier, dungeon: DungeonID?, random: inout BattleRandom) -> ItemKind? {
+        let odds = chestEggOdds(tier, dungeon: dungeon)
         guard !odds.isEmpty else { return nil }
         var roll = random.below(1000)
         for (egg, perMille) in odds {
@@ -797,14 +854,15 @@ enum ExpeditionEngine {
     }
 
     /// The eggs a chest may hold, each in chests per thousand: the draw's own table, which each dungeon's page shows.
-    static func chestEggOdds(_ tier: DungeonTier) -> [(egg: ItemKind, perMille: Int)] {
-        switch tier {
+    static func chestEggOdds(_ tier: DungeonTier, dungeon: DungeonID?) -> [(egg: ItemKind, perMille: Int)] {
+        let odds: [(egg: ItemKind, perMille: Int)] = switch tier {
         case .t1: []
         case .t2: [(.uncommonEgg, 125)]
         case .t3: [(.rareEgg, 100)]
         case .t4: [(.legendaryEgg, 20), (.rareEgg, 150)]
         case .t5: [(.legendaryEgg, 67), (.rareEgg, 200)]
         }
+        return odds.map { (given($0.egg, in: dungeon), $0.perMille) }
     }
 
     /// The egg the boss's capture gives in place of its own: the tier's (`tierEgg`) or a Legendary Egg; nil for its own.
@@ -828,12 +886,13 @@ enum ExpeditionEngine {
 
     static func isRare(_ loot: ExpeditionLoot) -> Bool {
         !loot.eggs.isEmpty || [ItemKind.goldCapsule, .silverCapsule, .masterBall, .treasureMap, .explorerChest,
-                               .legendaryKey, .wishingPiece, .legendaryEgg, .rareEgg].contains { (loot.items[$0.rawValue] ?? 0) > 0 }
+                               .legendaryKey, .wishingPiece, .legendaryEgg, .rareEgg, .legendaryFusionEgg,
+                               .rareFusionEgg].contains { (loot.items[$0.rawValue] ?? 0) > 0 }
     }
 
     // MARK: The emergency heal
 
-    private static func offerHealIfCritical(_ e: inout Expedition) {
+    static func offerHealIfCritical(_ e: inout Expedition) {
         guard !e.healOffered, !e.isOver, case .exploring = e.phase, e.hpShare < healThreshold,
               !e.team.allSatisfy(\.isFainted) else { return }
         e.healOffered = true
@@ -946,6 +1005,7 @@ enum ExpeditionEngine {
             e.secret = secret
             return caught
         }
+        if e.midBoss?.capturing == true { return throwAtMidBoss(&e, ball: ball, context: context) }
         var random = BattleRandom(seed: e.seed &+ 0xC0FFEE &+ UInt64(left))
         let odds = throwOdds(e.boss, ball: ball)
         let caught = Double(random.below(1000)) / 1000 < odds
@@ -954,9 +1014,14 @@ enum ExpeditionEngine {
         if caught {
             // A boss already caught gives an egg of the tier's rarity rather than a second of its own, a legendary had
             // shiny already a Legendary Egg (2026-11-04).
-            if e.boss.fusion != nil {
-                // A fused boss gives a Legendary Fusion Egg, found nowhere else.
-                e.loot.add(.legendaryFusionEgg)
+            if let fusion = e.boss.fusion {
+                if e.dungeon.isFusionLab {
+                    e.loot.eggs.append(DungeonEgg(id: "fusion-\(e.seed)", baseID: fusion.head, form: nil, isShiny: e.boss.isShiny,
+                                                  sourceSpeciesID: fusion.head, isSecret: nil, fusion: fusion))
+                } else {
+                    // The Cinnabar Lab's fused boss gives a Legendary Fusion Egg, found nowhere else.
+                    e.loot.add(.legendaryFusionEgg)
+                }
             } else if let egg = eggInPlace(e.bossReward, tier: context.tier) {
                 e.loot.add(egg)
             } else {

@@ -46,7 +46,7 @@ struct VillainAmbushCard: View {
                         .padding(.leading, Self.bustWidth + 4)
                         .background(alignment: .topLeading) {
                             // Team Rocket chased: Giovanni himself answers (the owner, 2026-11-19).
-                            PortraitBust(name: rocketTaunts ? ambush.team.leaderPortrait : ambush.team.gruntPortrait,
+                            PortraitBust(name: rocketTaunts ? ambush.team.leaderPortrait : ambush.gruntPortrait,
                                          width: Self.bustWidth, symbol: "exclamationmark.triangle")
                                 .frame(width: Self.bustWidth).frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
                                 .clipped()
@@ -76,7 +76,7 @@ struct VillainAmbushCard: View {
     private func banner(_ kind: ItemKind, _ l: L) -> some View {
         Button { store.setVillainAmbushCollapsed(ambush.id, false) } label: {
             HStack(spacing: 8) {
-                PortraitBust(name: ambush.team.gruntPortrait, width: 30, symbol: "exclamationmark.triangle")
+                PortraitBust(name: ambush.gruntPortrait, width: 30, symbol: "exclamationmark.triangle")
                     .frame(width: 30, height: 30, alignment: .top).clipped()
                     .clipShape(Circle())
                 VStack(alignment: .leading, spacing: 1) {

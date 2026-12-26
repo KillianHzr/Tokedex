@@ -132,10 +132,11 @@ enum DungeonTeamBuilder {
         let foes = sampleFoes(dungeon)
         var random = BattleRandom(seed: 1)
         let bosses = boss.map { known in
-            [ExpeditionEngine.bossSpec(known, tier: dungeon.tier, challenge: dungeon.id.isChallenge ? dungeon.id : nil,
+            [ExpeditionEngine.bossSpec(known, tier: dungeon.tier, challenge: dungeon.id.isChallenge ? dungeon.id : nil, step: dungeon.foeStep,
                                        random: &random)].compactMap { $0 }
         } ?? dungeon.bosses.prefix(8).compactMap {
-            ExpeditionEngine.bossSpec(ExpeditionBoss(speciesID: $0, form: nil, isShiny: false), tier: dungeon.tier, random: &random)
+            ExpeditionEngine.bossSpec(ExpeditionBoss(speciesID: $0, form: nil, isShiny: false), tier: dungeon.tier,
+                                         step: dungeon.foeStep, random: &random)
         }
         let admitted = pool.filter { DungeonTeamRules.admits($0.candidate, rules: rules) }
         let theme = admitted.map { themeScore($0.spec, foes: foes) }
@@ -154,7 +155,7 @@ enum DungeonTeamBuilder {
             var team: [DungeonCandidate] = [], picked: [Int] = [], total = 0.0
             func take(_ i: Int) -> Bool {
                 let item = admitted[i]
-                guard team.count < size, !team.contains(where: { $0.speciesID == item.candidate.speciesID }) else { return false }
+                guard team.count < size, !team.contains(where: { $0.teamKey == item.candidate.teamKey }) else { return false }
                 let next = team + [item.candidate]
                 guard rules.allSatisfy({ rule in
                     DungeonTeamRules.holds(rule, for: next) || rule == .sharedType || rule == .oneRegion || rule.isTeamMinimum
@@ -375,6 +376,7 @@ enum DungeonTeamBuilder {
                                                 context: context, boss: boss)
         // Bounded: every feed walks a floor or ends the run.
         for _ in 0...(dungeon.floors * 4) {
+            ExpeditionEngine.endMidBossCapture(&expedition)
             if case .capture = expedition.phase { break }
             if expedition.isOver { break }
             ExpeditionEngine.feed(&expedition, tokens: expedition.floorCost, context: context)
@@ -403,6 +405,7 @@ enum DungeonTeamBuilder {
                                                     context: context, boss: boss)
             // Bounded: every feed walks a floor or ends the run.
             for _ in 0...(dungeon.floors * 4) {
+                ExpeditionEngine.endMidBossCapture(&expedition)
                 if case .capture = expedition.phase { break }
                 if expedition.isOver { break }
                 ExpeditionEngine.feed(&expedition, tokens: expedition.floorCost, context: context)
@@ -462,6 +465,7 @@ enum DungeonTeamBuilder {
             var atBoss = false
             // Bounded: every feed walks a floor or ends the run.
             for _ in 0...(dungeon.floors * 4) {
+                ExpeditionEngine.endMidBossCapture(&expedition)
                 if case .capture = expedition.phase { break }
                 if expedition.isOver { break }
                 if !atBoss, expedition.floor >= expedition.floors, !expedition.team.allSatisfy(\.isFainted) { atBoss = true }
@@ -496,6 +500,7 @@ enum DungeonTeamBuilder {
                                                     context: context, boss: boss)
             // Walk every floor but the boss's; an emergency heal is taken, as the estimate assumes the player answers.
             while expedition.floor < expedition.floors, !expedition.isOver {
+                ExpeditionEngine.endMidBossCapture(&expedition)
                 ExpeditionEngine.feed(&expedition, tokens: expedition.floorCost, context: context)
                 if case .awaitingHeal = expedition.phase {
                     ExpeditionEngine.answerHeal(&expedition, paid: false, context: context)

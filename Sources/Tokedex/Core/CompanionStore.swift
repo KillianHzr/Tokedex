@@ -177,6 +177,7 @@ final class CompanionStore {
         // Before the first update moves the save's last day to today: a previous version that ran before Christmas counts.
         noteAdventVisit()
         recoverFromACrashedDungeonStep()
+        settleDungeonDates()
         // A save left waiting at the boss's throws, from before they were automatic, throws them now.
         throwAutomatically()
         refreshRepresentativeSubject()
@@ -1165,7 +1166,7 @@ final class CompanionStore {
         case fossil, dungeon(DungeonID), legendary, mythical, egg
     }
 
-    nonisolated static func source(of speciesID: Int) -> SpeciesSource {
+    nonisolated static func source(of speciesID: Int, in catalog: DungeonCatalogKind = .legacy) -> SpeciesSource {
         if let parent = PokemonEvolutionData.parents[speciesID] {
             var base = parent
             while let up = PokemonEvolutionData.parents[base] { base = up }
@@ -1173,7 +1174,9 @@ final class CompanionStore {
         }
         if FossilDig.isFossilLine(speciesID) { return .fossil }
         if PokemonOdds.dungeonOnly.contains(speciesID),
-           let dungeon = DungeonCatalog.all.first(where: { $0.bosses.contains(speciesID) }) {
+           let dungeon = DungeonCatalog.all.first(where: {
+               $0.id.isIn(catalog) && ($0.bosses + $0.midBosses + $0.secrets.map(\.speciesID)).contains(speciesID)
+           }) {
             return .dungeon(dungeon.id)
         }
         if SpeciesGoal.mythicals.contains(speciesID) { return .mythical }
@@ -2058,6 +2061,7 @@ final class CompanionStore {
 
     func update(todayTokensByProvider: [String: Int], todayDate: String, monthTotal: Int,
                 burnTier: BurnTier, limitWarning: Bool, hasUsageData: Bool) {
+        settleDungeonDates()
         let todayTokens = todayTokensByProvider.values.reduce(0, +)
         // `hasUsageData`는 표시용 snapshot 존재 여부이고, 이 map은 오늘 날짜가 확인된
         // provider 데이터만 담는다. stale snapshot이나 today == nil carrier만 있는 refresh는
@@ -3314,9 +3318,16 @@ final class CompanionStore {
 
     /// The regional tiers of an achievement, in generation order. Empty for an item claimed once.
     func regionTiers(_ kind: ItemKind, registered: Set<Int>? = nil) -> [RegionTier] {
-        guard let goals = kind.regionGoals else { return [] }
+        guard let goals = kind.regionGoals, showsMedal(kind) else { return [] }
         if kind == .excavation { return excavationTiers(goals) }
         if let tier = kind.dungeonTier { return medalTiers(tier, goals) }
+        if let region = kind.dungeonRegion {
+            let beaten = DungeonMedals.beatenSteps(region, in: state.dungeons)
+            return goals.map { generation, goal in
+                RegionTier(generation: generation, progress: GoalProgress(goal: goal, registered: goal.species.filter(beaten.contains)),
+                           isClaimed: isRegionTierClaimed(kind, generation: generation))
+            }
+        }
         if kind.isCostumeMedal {
             // Its goal's ids stand for the costumes (`CostumeMedals.id`), or the months: those collected count.
             let owned = ownedCostumeKeys().all
@@ -3347,7 +3358,7 @@ final class CompanionStore {
 
     /// A Dungeons medal's steps: a dungeon counts once it was won, the whole tier once each was. Its goal's species
     /// are the bosses; a dungeon won counts its first one, as the goal reads it.
-    private func medalTiers(_ tier: DungeonTier, _ goals: [(generation: Int, goal: SpeciesGoal)]) -> [RegionTier] {
+    func medalTiers(_ tier: DungeonTier, _ goals: [(generation: Int, goal: SpeciesGoal)]) -> [RegionTier] {
         let won = DungeonMedals.dungeons(tier).filter { state.dungeons.wins($0) > 0 }
             .compactMap { DungeonCatalog.dungeon($0).bosses.first }
         return goals.map { generation, goal in
@@ -3634,6 +3645,7 @@ final class CompanionStore {
         let regions = ready.map { tier in
             if kind == .excavation { return "#\(tier.generation)" }
             if let dungeonTier = kind.dungeonTier { return l.medalStepName(dungeonTier, step: tier.generation) }
+            if let region = kind.dungeonRegion { return l.medalStepName(region, step: tier.generation) }
             if kind == .battleFormsMedal { return l.battleFormsMedalStep(tier.generation) }
             if kind == .costumeMedal { return l.costumeMedalStep(tier.generation) }
             if kind == .costumeLotsMedal { return l.costumeLotsMedalStep(tier.generation) }
@@ -3684,7 +3696,7 @@ final class CompanionStore {
 
     /// Records one regional tier: a badge stays one in the Bag, where its effect line lives; each tier of the
     /// Legendary Egg adds an egg.
-    private func grantRegionTier(_ kind: ItemKind, generation: Int) {
+    func grantRegionTier(_ kind: ItemKind, generation: Int) {
         let key = CompanionState.regionTierKey(kind, generation: generation)
         state.claimedAchievements.insert(key)
         if kind.isPassive {
@@ -3694,7 +3706,8 @@ final class CompanionStore {
             let rewards = kind == .battleFormsMedal ? BattleFormsMedal.rewards(step: generation)
                 : kind == .costumeMedal ? CostumeMedals.rewards(step: generation)
                 : kind == .costumeLotsMedal ? CostumeMedals.lotRewards(step: generation)
-                : kind.dungeonTier.map { DungeonMedals.rewards($0, step: generation) } ?? kind.achievementRewards
+                : kind.dungeonTier.map { DungeonMedals.rewards($0, step: generation) }
+                ?? kind.dungeonRegion.map { DungeonMedals.rewards($0, step: generation) } ?? kind.achievementRewards
             for reward in rewards { state.inventory[reward.kind.rawValue, default: 0] += reward.count }
         }
         AppLog.write("achievement claimed: \(key)")
@@ -3727,7 +3740,7 @@ final class CompanionStore {
         }
         // The fusion achievements show once fusions are open, or one was claimed.
         let items = ItemKind.allCases.filter { kind in
-            guard kind.collectorGroup == group else { return false }
+            guard kind.collectorGroup == group, showsMedal(kind) else { return false }
             if case .fusions? = kind.unlock { return fusionsOpen || isClaimed(kind) }
             return true
         }
@@ -3971,7 +3984,14 @@ final class CompanionStore {
         guard canUseDungeonEgg(id), let egg = state.dungeons.eggs.first(where: { $0.id == id }) else { return false }
         state.dungeons.eggs.removeAll { $0.id == id }
         replaceActiveWithEgg(price: 0, tier: nil, type: nil)
-        state.eggFromDungeon = egg
+        if let fusion = egg.fusion {
+            state.eggIsFusion = true
+            state.pendingHatchID = fusion.head
+            state.pendingFusionPartner = FusionPartner(speciesID: fusion.body, form: nil, isHead: false)
+            state.pendingShiny = egg.isShiny
+        } else {
+            state.eggFromDungeon = egg
+        }
         save()
         AppLog.write("dungeon egg used: line \(egg.baseID) shiny=\(egg.isShiny)")
         return true

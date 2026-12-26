@@ -112,10 +112,22 @@ actor SpriteStore {
     nonisolated static func firstFrame(of gif: Data) -> Data? {
         guard let source = CGImageSourceCreateWithData(gif as CFData, nil),
               let frame = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        return png(frame)
+    }
+
+    nonisolated static func cropped(_ picture: Data, to crop: PortraitCrop) -> Data? {
+        guard let source = CGImageSourceCreateWithData(picture as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        let width = Double(image.width), height = Double(image.height), top = (height * crop.y).rounded()
+        let rect = CGRect(x: (width * crop.x).rounded(), y: top, width: (width * crop.width).rounded(), height: height - top)
+        return image.cropping(to: rect).flatMap(png)
+    }
+
+    private nonisolated static func png(_ image: CGImage) -> Data? {
         let png = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(png, UTType.png.identifier as CFString, 1, nil)
         else { return nil }
-        CGImageDestinationAddImage(destination, frame, nil)
+        CGImageDestinationAddImage(destination, image, nil)
         return CGImageDestinationFinalize(destination) ? png as Data : nil
     }
 
@@ -272,6 +284,7 @@ actor SpriteStore {
         if let d = try? Data(contentsOf: file) { remember(key, d); return d }
         if failedKeys.contains(key) { return nil }
         let urlStr: String
+        var crop: PortraitCrop?
         if itemName.hasPrefix("badge-") {
             let badgeNum = itemName.dropFirst(6)
             urlStr = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/badges/\(badgeNum).png"
@@ -279,8 +292,9 @@ actor SpriteStore {
             urlStr = "https://images.wikidexcdn.net/mwuploads/wikidex/b/b3/latest/20200210170142/Profesor_Oak_Masters.png"
         } else if let merchant = TravellingMerchant.portraitURLs[itemName] {
             urlStr = merchant
-        } else if let villain = VillainTeam.portraitURLs[itemName] {
-            urlStr = villain
+        } else if let villain = VillainTeam.portraits[itemName] {
+            urlStr = villain.url
+            crop = villain.crop
         } else if itemName.hasPrefix("merchant-") {
             return nil
         } else {
@@ -292,9 +306,14 @@ actor SpriteStore {
             if (resp as? HTTPURLResponse)?.statusCode == 404 { failedKeys.insert(key) }
             return nil
         }
-        try? d.write(to: file, options: .atomic)
-        remember(key, d)
-        return d
+        var image = d
+        if let crop {
+            guard let part = Self.cropped(d, to: crop) else { return nil }
+            image = part
+        }
+        try? image.write(to: file, options: .atomic)
+        remember(key, image)
+        return image
     }
 
     /// in-memory 캐시에 넣고 LRU 상한 유지(#H1) — 세션 중 종이 여러 번 바뀌어도 무한 성장 방지.

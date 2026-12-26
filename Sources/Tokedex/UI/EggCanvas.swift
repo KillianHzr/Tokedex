@@ -134,6 +134,16 @@ struct EggCanvas {
         }
     }
 
+    /// The square of `side` pixels at this canvas's left edge whose first row is `top`.
+    func square(_ side: Int, top: Int) -> EggCanvas {
+        var square = EggCanvas(size: side)
+        for y in 0..<min(side, size - top) {
+            let from = ((top + y) * size) * 4, to = y * side * 4
+            square.pixels.replaceSubrange(to..<(to + side * 4), with: pixels[from..<(from + side * 4)])
+        }
+        return square
+    }
+
     /// A four-point sparkle.
     mutating func sparkle(_ cx: Double, _ cy: Double, _ r: Double, _ color: EggColor) {
         fill(cx - r, cy - r, cx + r, cy + r) { x, y in

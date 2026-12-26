@@ -35,6 +35,19 @@ final class PopoverNavigationTests: XCTestCase {
         XCTAssertEqual(nav.luckTab, .summary)
     }
 
+    /// The new dungeons' regions open one by one: a region stays open back from a team screen, and all fold again
+    /// when the popover opens.
+    func testTheDungeonRegionsFoldAgainWhenThePopoverOpens() {
+        let nav = PopoverNavigation()
+        XCTAssertTrue(nav.unfoldedRegions.isEmpty)
+        nav.unfoldedRegions.insert(.kanto)
+        nav.dungeonTeam = DungeonID(place: "viridianForest")
+        nav.dungeonTeam = nil
+        XCTAssertEqual(nav.unfoldedRegions, [.kanto])
+        nav.reset()
+        XCTAssertTrue(nav.unfoldedRegions.isEmpty)
+    }
+
     func testOpenRepresentativeDexLeavesSettingsForCollection() {
         let nav = PopoverNavigation()
         nav.showSettings = true

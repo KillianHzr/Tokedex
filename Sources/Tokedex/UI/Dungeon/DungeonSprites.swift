@@ -360,13 +360,32 @@ enum DungeonSprites {
 
     // MARK: The villains' hideouts (issue #180, the owner, 2026-11-10: "design l'icône de donjon de chaque team")
 
-    static func hideout(_ team: VillainTeam) -> (Double, inout EggCanvas) -> Void {
-        switch team {
-        case .skull: skullHideout
-        case .magma: magmaHideout
-        case .aqua: aquaHideout
-        case .galactic: galacticHideout
-        case .rocket: rocketHideout
+    static func hideout(_ team: VillainTeam) -> @Sendable (Double, inout EggCanvas) -> Void {
+        { t, canvas in
+            if VillainRoster.current == .eleven {
+                switch team {
+                case .skull: shadyHouse(t, &canvas)
+                case .magma: magmaSecretBase(t, &canvas)
+                case .aqua: aquaSecretBase(t, &canvas)
+                case .galactic: galacticVeilstone(t, &canvas)
+                case .rocket: rocketHeadquarters(t, &canvas)
+                case .plasma: nsCastle(t, &canvas)
+                case .flare: lysandreLabs(t, &canvas)
+                case .aether: aetherParadiseIsland(t, &canvas)
+                case .macroCosmos: roseTower(t, &canvas)
+                case .star: starCamp(t, &canvas)
+                case .missFortunes: missFortunesCamp(t, &canvas)
+                }
+            } else {
+                switch team {
+                case .skull: skullHideout(t, &canvas)
+                case .magma: magmaHideout(t, &canvas)
+                case .aqua: aquaHideout(t, &canvas)
+                case .galactic: galacticHideout(t, &canvas)
+                case .rocket: rocketHideout(t, &canvas)
+                case .plasma, .flare, .aether, .macroCosmos, .star, .missFortunes: break
+                }
+            }
         }
     }
 
@@ -647,62 +666,60 @@ enum DungeonSprites {
         }
     }
 
-    /// The moment each diorama is frozen at (they stay still, 2026-10-30): a Diglett out of its hole, the lava bright.
-    static func still(_ id: DungeonID) -> Double {
-        switch id {
-        case .diglettsCave: 0.42
-        case .mtEmber: 0.25
-        case .dragonsDen: 0.2
-        default: 0
-        }
+    /// The provisional scene of a place without its own (`PlaceScenes`): a slab of grass, a rock and a small tree.
+    static func provisionalPlace(_ t: Double, _ canvas: inout EggCanvas) {
+        var s = Scene()
+        s.ground({ _, _ in 1 }, top: { x, z, _ in rgb(0x7DB86A).mixed(with: rgb(0x5E9A52), h(x, z, 9)) }, side: rgb(0x8A6A48))
+        s.box(1...2, 1...2, 1...2, rgb(0x9A9A9A))
+        for y in 1...3 { s.add(5, y, 5, rgb(0x7A4A24)) }
+        s.box(4...6, 4...4, 4...6, rgb(0x3B9E44))
+        s.draw(&canvas)
+        canvas.outline(rgb(0x2A3A20))
     }
 
-    static func draw(_ id: DungeonID) -> (Double, inout EggCanvas) -> Void {
-        switch id {
-        case .viridianForest: viridianForest
-        case .diglettsCave: diglettsCave
-        case .mtMoon: mtMoon
-        case .mtEmber: mtEmber
-        case .victoryRoad: victoryRoad
-        case .pokemonTower: pokemonTower
-        case .dragonsDen: dragonsDen
-        case .powerPlant: powerPlant
-        case .seafoamIslands: seafoamIslands
-        case .ceruleanCave: ceruleanCave
-        case .cinnabarLab: cinnabarLab
-        case .mtCoronet: mtCoronet
-        case .ruinsOfAlph: ruinsOfAlph
-        case .hallOfOrigin: hallOfOrigin
-        // Never seen while their boss is known: it stands in for them (`DungeonIcon`, the menu bar).
-        case .daily: mtCoronet
-        case .weekly: hallOfOrigin
-        // The villains' hideouts, one a team (issue #180).
-        case .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout: hideout(id.villain ?? .rocket)
-        }
-    }
+    static func still(_ id: DungeonID) -> Double { DungeonCatalog.dungeon(id).scene.still }
+
+    static func draw(_ id: DungeonID) -> @Sendable (Double, inout EggCanvas) -> Void { DungeonCatalog.dungeon(id).scene.draw }
 
     /// The dungeon's diorama on the eggs' 64-pixel canvas, drawn once.
     @MainActor
     static func image(_ id: DungeonID) -> CGImage? {
-        if let cached = cache[id] { return cached }
-        var canvas = EggCanvas(size: 64)
-        draw(id)(still(id), &canvas)
-        let image = canvas.image()
-        cache[id] = image
+        let key = CacheKey(id: id, roster: VillainRoster.current)
+        if let cached = cache[key] { return cached }
+        let image = fitted(draw(id), at: still(id)).image()
+        cache[key] = image
         return image
     }
 
-    @MainActor private static var cache: [DungeonID: CGImage] = [:]
+    /// A diorama whose ground runs past the 64 pixels' bottom, raised by what runs past.
+    static func fitted(_ draw: (Double, inout EggCanvas) -> Void, at t: Double) -> EggCanvas {
+        var room = EggCanvas(size: 96)
+        draw(t, &room)
+        guard let bottom = (0..<room.size).last(where: { y in (0..<64).contains { !room.isEmpty($0, y) } }), bottom > 63 else {
+            var canvas = EggCanvas(size: 64)
+            draw(t, &canvas)
+            return canvas
+        }
+        return room.square(64, top: bottom - 63)
+    }
+
+    private struct CacheKey: Hashable {
+        let id: DungeonID
+        let roster: VillainRoster
+    }
+
+    @MainActor private static var cache: [CacheKey: CGImage] = [:]
 
     /// The diorama cropped to what is drawn: the menu bar fits its 20 points to it, not to the empty sky above.
-    @MainActor private static var trimmedCache: [DungeonID: CGImage] = [:]
+    @MainActor private static var trimmedCache: [CacheKey: CGImage] = [:]
 
     /// Cropped once: the menu bar and the medals' icons asked at every redraw.
     @MainActor
     static func trimmedImage(_ id: DungeonID) -> CGImage? {
-        if let cached = trimmedCache[id] { return cached }
+        let key = CacheKey(id: id, roster: VillainRoster.current)
+        if let cached = trimmedCache[key] { return cached }
         let trimmed = cropped(id)
-        if let trimmed { trimmedCache[id] = trimmed }
+        if let trimmed { trimmedCache[key] = trimmed }
         return trimmed
     }
 

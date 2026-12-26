@@ -29,11 +29,20 @@ enum Changelog {
     static var entries: [ChangelogEntry] { days.flatMap(\.entries) }
     static var ids: Set<String> { Set(entries.map(\.id)) }
 
+    /// The days dated no later than today in Paris: a day dated after it, a scheduled update, shows nowhere until its date.
+    static func published(_ days: [ChangelogDay] = Changelog.days, at now: Date) -> [ChangelogDay] {
+        let parts = DungeonCatalog.parisCalendar.dateComponents([.year, .month, .day], from: now)
+        let today = String(format: "%04d-%02d-%02d", parts.year!, parts.month!, parts.day!)
+        return days.filter { $0.date <= today }
+    }
+
     /// The changes a player who has seen `seen` has not: what came with the updates since their last look.
-    static func unseen(_ seen: Set<String>) -> [ChangelogEntry] { entries.filter { !seen.contains($0.id) } }
+    static func unseen(_ seen: Set<String>, in days: [ChangelogDay]) -> [ChangelogEntry] {
+        days.flatMap(\.entries).filter { !seen.contains($0.id) }
+    }
 
     /// What a player who never opened the page has seen: everything but the latest day.
-    static var initialSeen: Set<String> { Set(days.dropFirst().flatMap(\.entries).map(\.id)) }
+    static func initialSeen(in days: [ChangelogDay]) -> Set<String> { Set(days.dropFirst().flatMap(\.entries).map(\.id)) }
 
     /// The changes of the page's first release, the only ones on its first day then.
     static let firstRelease: Set<String> = [
@@ -45,7 +54,7 @@ enum Changelog {
 
     /// What a player had seen when the page only kept the last day read (`date`): the days before it, and of that day
     /// what it held then. Days only had one release so far, the page's first.
-    static func seen(throughDay date: String) -> Set<String> {
+    static func seen(throughDay date: String, in days: [ChangelogDay]) -> Set<String> {
         var seen = Set(days.filter { $0.date < date }.flatMap(\.entries).map(\.id))
         if date >= "2026-10-26" { seen.formUnion(firstRelease) }
         return seen
@@ -66,6 +75,135 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2027-01-01", entries: [
+            .new("2027-01-01-dungeons-by-region", { $0.t(
+                "새 던전이 열렸어요. 게임 속 장소들을 관동부터 팔데아까지 지역별로 모았어요. 지역마다 난이도 단계가 따로 있어요. 첫 단계는 졸업한 포켓몬 6마리가 있으면 열리고, 다음 단계는 앞 단계의 모든 장소를 이기면 열려요. 닫힌 장소는 무엇이 열어 주는지 알려 줘요.",
+                "The new dungeons are here: places from the games, grouped by region from Kanto to Paldea. Each region has its own ladder of tiers. The first opens once you have 6 graduated Pokémon, and each next one when you have won every place of the tier before. A closed place tells you what will open it.",
+                "新しいダンジョンが登場しました。ゲームに出てくる場所を、カントーからパルデアまで地方ごとにまとめています。段階は地方ごとに別々で、最初の段階は卒業したポケモンが6匹いれば開き、次の段階は前の段階のすべての場所に勝つと開きます。閉じている場所は、何で開くかを教えてくれます。",
+                "Ya están las nuevas mazmorras: lugares de los juegos, agrupados por región de Kanto a Paldea. Cada región tiene su propia escalera de niveles. El primero se abre con 6 Pokémon graduados, y cada siguiente cuando has ganado todos los lugares del nivel anterior. Un lugar cerrado te dice qué lo abrirá.",
+                "Les nouveaux donjons sont là : des lieux des jeux, rangés par région de Kanto à Paldea. Chaque région a sa propre échelle de paliers. Le premier s'ouvre avec 6 Pokémon diplômés, et chaque suivant quand tu as gagné tous les lieux du palier d'avant. Un lieu fermé te dit ce qui l'ouvrira.",
+                "As novas masmorras chegaram: lugares dos jogos, agrupados por região, de Kanto a Paldea. Cada região tem a sua própria escada de níveis. O primeiro abre com 6 Pokémon formados, e cada seguinte quando você venceu todos os lugares do nível anterior. Um lugar fechado diz o que vai abri-lo.",
+                "Die neuen Dungeons sind da: Orte aus den Spielen, nach Region von Kanto bis Paldea geordnet. Jede Region hat ihre eigene Stufenleiter. Die erste öffnet sich mit 6 verabschiedeten Pokémon, jede weitere, wenn du alle Orte der Stufe davor gewonnen hast. Ein geschlossener Ort sagt dir, was ihn öffnet.",
+                "Новые подземелья здесь: места из игр, сгруппированные по регионам от Канто до Палдеи. У каждого региона своя лестница ступеней. Первая открывается, когда у вас есть 6 выпущенных покемонов, каждая следующая, когда вы выиграли все места предыдущей ступени. Закрытое место подскажет, что его откроет.") }),
+            .new("2027-01-01-dungeon-places-rules", { l in
+                let map = l.itemName(.treasureMap)
+                return l.t("장소마다 규칙이 있어요. 어떤 보스는 다른 포켓몬을 먼저 이겨야 나타나요. 비밀 보스가 마지막 보스 대신 나올 수 있고, 몇몇 장소는 가는 길 중간에 중간 보스가 있어요. 숨겨진 장소는 가방에 \(KoreanParticle.subject.attach(to: map)) 있을 때만 보여요. 상대는 타입을 따져 보게 만들고, 안농은 아직 없는 모양으로 나와요. 몇몇 장소는 게임처럼 특정 요일에만 열려요. T4와 T5 장소는 저마다 팀 규칙이 하나씩 있고, 카드에 적혀 있어요.",
+                           "Places have their own rules. Some bosses only show up once you have beaten other Pokémon. A secret boss can come out in place of the final boss, and a few places have a middle boss halfway through. Hidden places only show up with a \(map) in your Bag. Foes make your types count, and Unown come in the forms you do not have yet. A few places only open on certain days, as in the games. Each T4 and T5 place also has a rule for your team, written on its card.",
+                           "場所ごとにルールがあります。ほかのポケモンを先に倒さないと現れないボスがいます。ひみつのボスが最後のボスの代わりに出ることがあり、道の途中に中ボスがいる場所もあります。かくされた場所は、バッグに\(map)があるときだけ見えます。相手はタイプを考えさせ、アンノーンはまだ持っていないすがたで出てきます。いくつかの場所は、ゲームと同じように決まった曜日にしか開きません。T4とT5の場所にはそれぞれチームのルールが1つあり、カードに書かれています。",
+                           "Cada lugar tiene sus reglas. Algunos jefes solo aparecen cuando has vencido a otros Pokémon. Un jefe secreto puede salir en lugar del jefe final, y unos pocos lugares tienen un jefe intermedio a mitad de camino. Los lugares ocultos solo aparecen con un \(map) en la Bolsa. Los rivales hacen que cuenten tus tipos, y los Unown salen en las formas que aún no tienes. Unos pocos lugares solo abren ciertos días, como en los juegos. Cada lugar T4 y T5 tiene además una regla para tu equipo, escrita en su tarjeta.",
+                           "Les lieux ont leurs règles. Certains boss ne se montrent qu'après avoir battu d'autres Pokémon. Un boss secret peut sortir à la place du boss final, et quelques lieux ont un boss intermédiaire à mi-parcours. Les lieux cachés n'apparaissent qu'avec une \(map) dans le Sac. Les adversaires font compter les types, et les Zarbi sortent dans les formes que tu n'as pas encore. Quelques lieux n'ouvrent que certains jours, comme dans les jeux. Chaque lieu T4 et T5 a aussi une règle d'équipe, écrite sur sa carte.",
+                           "Cada lugar tem suas regras. Alguns chefes só aparecem depois que você vence outros Pokémon. Um chefe secreto pode surgir no lugar do chefe final, e alguns lugares têm um chefe intermediário no meio do caminho. Os lugares escondidos só aparecem com um \(map) na Bolsa. Os adversários fazem os tipos contarem, e os Unown surgem nas formas que você ainda não tem. Alguns lugares só abrem em certos dias, como nos jogos. Cada lugar T4 e T5 também tem uma regra para a sua equipe, escrita no cartão.",
+                           "Jeder Ort hat seine eigenen Regeln. Manche Bosse zeigen sich erst, nachdem du andere Pokémon besiegt hast. Ein geheimer Boss kann anstelle des letzten Bosses auftauchen, und ein paar Orte haben auf halbem Weg einen Zwischenboss. Versteckte Orte erscheinen nur mit einer \(map) im Beutel. Die Gegner lassen deine Typen zählen, und Icognito kommen in den Formen, die du noch nicht hast. Ein paar Orte öffnen nur an bestimmten Tagen, wie in den Spielen. Jeder T4- und T5-Ort hat außerdem eine Regel für dein Team, sie steht auf seiner Karte.",
+                           "У каждого места свои правила. Некоторые боссы появляются, только когда вы победили других покемонов. Секретный босс может выйти вместо последнего, а в нескольких местах на полпути ждёт промежуточный босс. Скрытые места видны, только если в сумке есть \(map). Противники заставляют считаться с типами, а Аноуны выходят в формах, которых у вас ещё нет. Несколько мест открываются только в определённые дни, как в играх. У каждого места T4 и T5 есть ещё и правило для команды, оно написано на карточке.")
+            }),
+            .new("2027-01-01-region-medals", { $0.t(
+                "지역마다 메달이 하나씩 생겼어요. 그 지역 장소의 보스를 쓰러뜨려 모아요. 오박사도 이제 새 던전의 장소를 추천해요.",
+                "Each region now has a medal, earned by beating the bosses of its places. Prof. Oak now also advises you on the places of the new dungeons.",
+                "地方ごとにメダルが1つできました。その地方の場所のボスを倒して集めます。オーキド博士も、新しいダンジョンの場所をすすめてくれるようになりました。",
+                "Cada región tiene ahora una medalla, que se gana venciendo a los jefes de sus lugares. El Profesor Oak también te aconseja ya los lugares de las nuevas mazmorras.",
+                "Chaque région a maintenant une médaille, qui se gagne en battant les boss de ses lieux. Le Prof. Chen te conseille aussi les lieux des nouveaux donjons.",
+                "Cada região agora tem uma medalha, ganha vencendo os chefes dos seus lugares. O Prof. Carvalho também aconselha os lugares das novas masmorras.",
+                "Jede Region hat jetzt eine Medaille, die du verdienst, indem du die Bosse ihrer Orte besiegst. Auch Prof. Eich berät dich jetzt zu den Orten der neuen Dungeons.",
+                "У каждого региона теперь есть медаль, её получают за победу над боссами его мест. Профессор Оук теперь советует и места новых подземелий.") }),
+            .new("2027-01-01-fusion-dungeons", { l in
+                let lab = l.dungeonName(.cinnabarLab)
+                return l.t("새 던전에 퓨전 던전 다섯 곳이 생겼어요. 관동부터 하나까지 지역마다 하나씩이고, 보스는 그 지역 전설의 포켓몬 둘을 합친 퓨전이에요. 도감의 절반을 채워 퓨전이 열리면 나타나고, 그 지역의 T4 장소를 모두 이기고 서로 다른 퓨전 6종류가 졸업하면 열려요. 팀에는 퓨전만 들어갈 수 있어요. 거기서 잡은 보스는 바로 그 퓨전의 알을 한 번 주고, 그다음부터는 전리품만 줘요. 예전 \(lab)도 이전 던전이 되어 함께 닫혀요.",
+                           "Five Fusion Dungeons come with the new dungeons, one per region from Kanto to Unova: their boss is two of the region's legendaries fused. They show up with fusions, once half your Pokédex is filled, and each opens when you have won every T4 place of its region and graduated 6 different fusions. Only fusions can join the team. A boss caught there gives the egg of its exact fusion once, then only the loot. The former \(lab) joins the Legacy Dungeons and closes with them.",
+                           "新しいダンジョンにフュージョンのダンジョンが5つ加わりました。カントーからイッシュまで地方ごとに1つずつで、ボスはその地方の伝説のポケモン2匹のフュージョンです。図鑑の半分がうまってフュージョンが開くと現れ、その地方のT4の場所すべてに勝ち、フュージョンが6種類卒業すると入れるようになります。チームに入れるのはフュージョンだけです。そこでつかまえたボスは、そのフュージョンそのもののタマゴを一度だけくれ、そのあとは戦利品だけになります。これまでの\(lab)は旧ダンジョンになり、いっしょに閉鎖されます。",
+                           "Las nuevas mazmorras suman cinco mazmorras de fusión, una por región de Kanto a Teselia: su jefe es la fusión de dos legendarios de la región. Aparecen con las fusiones, al completar la mitad de tu Pokédex, y cada una se abre cuando has ganado todos los lugares T4 de su región y graduado 6 fusiones distintas. En el equipo solo entran fusiones. Un jefe capturado allí da una vez el huevo de su fusión exacta; después, solo el botín. El \(lab) de antes pasa a las mazmorras antiguas y cierra con ellas.",
+                           "Cinq donjons de fusion s'ajoutent aux nouveaux donjons, un par région de Kanto à Unys : leur boss est la fusion de deux légendaires de la région. Ils apparaissent avec les fusions, à la moitié du Pokédex, et chacun s'ouvre quand tu as gagné tous les lieux T4 de sa région et diplômé 6 fusions différentes. L'équipe n'accepte que des fusions. Un boss capturé y donne une fois l'œuf de sa fusion exacte, puis le butin seulement. Le \(lab) d'avant rejoint les anciens donjons et ferme avec eux.",
+                           "Cinco masmorras de fusão chegam com as novas masmorras, uma por região de Kanto a Unova: o chefe é a fusão de dois lendários da região. Aparecem com as fusões, quando metade da Pokédex está completa, e cada uma abre quando você venceu todos os lugares T4 da região dela e formou 6 fusões diferentes. Só fusões entram na equipe. Um chefe capturado ali dá uma vez o ovo da sua fusão exata e, depois, só o saque. O \(lab) de antes passa para as masmorras antigas e fecha com elas.",
+                           "Fünf Fusions-Dungeons kommen mit den neuen Dungeons, einer pro Region von Kanto bis Einall: Ihr Boss ist eine Fusion aus zwei Legendären der Region. Sie erscheinen mit den Fusionen, sobald dein Pokédex zur Hälfte gefüllt ist, und jeder öffnet sich, wenn du alle T4-Orte seiner Region gewonnen und 6 verschiedene Fusionen abgeschlossen hast. Ins Team dürfen nur Fusionen. Ein dort gefangener Boss gibt einmal das Ei genau seiner Fusion, danach nur noch die Beute. Das bisherige \(lab) gehört jetzt zu den alten Dungeons und schließt mit ihnen.",
+                           "Новые подземелья включают пять подземелий слияния, по одному на регион от Канто до Юновы, и в каждом босс представляет собой слияние двух легендарных покемонов региона. Они появляются вместе со слияниями, когда покедекс заполнен наполовину, и каждое открывается, когда вы выиграли все места T4 его региона и выпустили 6 разных слияний. В команду можно взять только слияния. Пойманный там босс один раз даёт яйцо именно своего слияния, а потом только добычу. Прежняя \(lab) переходит в старые подземелья и закрывается вместе с ними.")
+            }),
+            .new("2027-01-01-villain-hideouts", { $0.t(
+                "악당 팀이 다섯에서 열하나로 늘었어요. 게임 속 조직마다 하나씩이고, 저마다 게임과 같은 이름의 아지트에 있어요. 플라스마단, 플레어단, 에테르재단, 매크로코스모스, 스타단, 송죽매가 합류해요. 훔친 물건이 귀할수록 팀도 강하고, 로켓단은 혼자 맨 위에 있어요. 아지트에 있던 아티팩트나 한 번만 얻을 수 있는 물건은 가방으로 돌아와요. 이제 퓨전 도구도 도둑맞을 수 있어요.",
+                "The villain teams go from five to eleven, one for each organization of the games, each in a hideout named as in the games: Team Plasma, Team Flare, the Aether Foundation, Macro Cosmos, Team Star and the Miss Fortunes join the others. The more precious the stolen item, the tougher the team, and Team Rocket stays alone at the top. An artifact or an item you can only get once, kept in a hideout, comes back to your Bag. Fusion items can now be stolen too.",
+                "悪の組織が5つから11になりました。ゲームの組織ごとに1つずつで、それぞれゲームと同じ名前のアジトにいます。プラズマ団、フレア団、エーテル財団、マクロコスモス、スター団、ショウチクバイが加わります。盗んだ物が貴重なほど組織も手ごわく、ロケット団はただ1つ頂点にいます。アジトにあったアーティファクトや一度しか手に入らない物は、バッグに戻ります。フュージョンの道具も盗まれるようになりました。",
+                "Los equipos villanos pasan de cinco a once, uno por cada organización de los juegos, cada uno en una guarida con el nombre de los juegos: el Equipo Plasma, el Team Flare, la Fundación Æther, Macrocosmos, el Team Star y las Tres Malezas se unen a los demás. Cuanto más valioso es el objeto robado, más duro es el equipo, y el Team Rocket sigue solo en la cima. Un artefacto o un objeto que solo se consigue una vez, guardado en una guarida, vuelve a tu Bolsa. Los objetos de fusión también pueden robarse ahora.",
+                "Les Teams de méchants passent de cinq à onze, une par organisation des jeux, chacune dans un repaire au nom du jeu : la Team Plasma, la Team Flare, la Fondation Æther, Macro Cosmos, la Team Star et les Détroussœurs rejoignent les autres. Plus l'objet volé est précieux, plus la Team est redoutable, et la Team Rocket reste seule au sommet. Un artefact ou un objet qu'on n'obtient qu'une fois, gardé dans un repaire, revient dans ton Sac. Les objets de fusion peuvent maintenant être volés eux aussi.",
+                "As equipes vilãs passam de cinco para onze, uma para cada organização dos jogos, cada uma num esconderijo com o nome dos jogos: a Equipe Plasma, a Equipe Flare, a Fundação Aether, a Macro Cosmos, a Equipe Star e as Irmãs Infortúnio se juntam às outras. Quanto mais valioso o item roubado, mais forte a equipe, e a Equipe Rocket continua sozinha no topo. Um artefato ou um item que só se obtém uma vez, guardado num esconderijo, volta para a sua Bolsa. Os itens de fusão agora também podem ser roubados.",
+                "Die Schurkenteams wachsen von fünf auf elf, eines für jede Organisation der Spiele, jedes in einem Versteck mit dem Namen aus den Spielen: Team Plasma, Team Flare, die Æther Foundation, Macro Cosmos, Team Star und die Unbeugsamen Drei kommen zu den anderen. Je wertvoller der gestohlene Gegenstand, desto härter das Team, und Team Rocket bleibt allein an der Spitze. Ein Artefakt oder ein Gegenstand, den es nur einmal gibt, kommt aus einem Versteck in deinen Beutel zurück. Auch Fusionsgegenstände können jetzt gestohlen werden.",
+                "Злодейских команд теперь не пять, а одиннадцать, по одной на каждую организацию из игр, и у каждой логово с названием из игр: к остальным присоединяются Команда Плазма, Команда Пламя, Фонд Этер, Macro Cosmos, Team Star и Miss Fortunes. Чем ценнее украденный предмет, тем сильнее команда, а Команда R по-прежнему одна на вершине. Артефакт или предмет, который можно получить лишь раз, хранившийся в логове, возвращается в вашу сумку. Теперь могут украсть и предметы слияния.") }),
+            .new("2027-01-01-legacy-dungeons-toggle", { $0.t(
+                "이전 던전도 계속 할 수 있어요. 던전 탭 맨 위에서 고르면 돼요. 새 던전으로 넘어가면 돌아올 수 없지만, 거기서 얻은 것은 그대로 남고, 아직 받지 않은 이전 던전의 메달 보상은 가방에 들어와요.",
+                "The Legacy Dungeons stay playable: pick from the top of the Dungeons tab. Moving to the new dungeons is final, but everything you won stays yours, and the medals of the Legacy Dungeons you earned but had not claimed are paid out to your Bag.",
+                "旧ダンジョンもそのまま遊べます。ダンジョンタブの一番上で選びます。新しいダンジョンに移ると戻れませんが、手に入れたものはそのまま残り、まだ受け取っていない旧ダンジョンのメダルの報酬はバッグに届きます。",
+                "Las mazmorras antiguas siguen jugables: elige arriba en la pestaña Mazmorras. Pasar a las nuevas mazmorras no tiene vuelta atrás, pero todo lo que ganaste sigue siendo tuyo, y las medallas de las mazmorras antiguas que ganaste sin reclamar se abonan en tu Bolsa.",
+                "Les anciens donjons restent jouables : on choisit en haut de l'onglet Donjons. Passer aux nouveaux donjons est sans retour, mais tout ce que tu as gagné reste à toi, et les médailles des anciens donjons gagnées mais pas encore réclamées sont versées au Sac.",
+                "As masmorras antigas continuam jogáveis: escolha no alto da aba Masmorras. Passar para as novas masmorras não tem volta, mas tudo o que você ganhou continua seu, e as medalhas das masmorras antigas ganhas e ainda não resgatadas são pagas na sua Bolsa.",
+                "Die alten Dungeons bleiben spielbar: Du wählst oben im Dungeons-Tab. Der Wechsel zu den neuen Dungeons ist endgültig, aber alles, was du gewonnen hast, bleibt dir, und die verdienten, aber noch nicht abgeholten Medaillen der alten Dungeons werden in deinen Beutel gezahlt.",
+                "Старые подземелья остаются доступными: выбор в верхней части вкладки подземелий. Переход к новым подземельям необратим, но всё, что вы выиграли, остаётся у вас, а заработанные и ещё не полученные медали старых подземелий выплачиваются в сумку.") }),
+            .new("2027-01-01-legacy-dungeons-closing", { l in
+                let d = l.legacyClosingDate
+                return l.t("이전 던전은 \(d)에 닫혀요. 그날 모두 새 던전으로 넘어가요. 진행 중인 탐험은 끝까지 할 수 있어요.",
+                           "The Legacy Dungeons close on \(d). That day everyone moves to the new dungeons. An expedition under way is finished first.",
+                           "旧ダンジョンは\(d)に閉鎖されます。その日にみんな新しいダンジョンに移ります。進行中の探検は最後まで続けられます。",
+                           "Las mazmorras antiguas cierran el \(d). Ese día todo el mundo pasa a las nuevas mazmorras. Una expedición en curso se termina antes.",
+                           "Les anciens donjons ferment le \(d). Ce jour-là, tout le monde passe aux nouveaux donjons. Une expédition en cours se termine d'abord.",
+                           "As masmorras antigas fecham em \(d). Nesse dia todos passam para as novas masmorras. Uma expedição em andamento termina antes.",
+                           "Die alten Dungeons schließen am \(d). An diesem Tag wechseln alle zu den neuen Dungeons. Eine laufende Expedition wird vorher beendet.",
+                           "Старые подземелья закроются \(d). В этот день все переходят к новым подземельям. Идущая экспедиция сначала завершается.")
+            }),
+        ]),
+        ChangelogDay(date: "2026-12-24", entries: [
+            .improved("2026-12-24-villains-official-art", { $0.t(
+                "악당 팀이 이제 공식 일러스트로 나와요.",
+                "The villain teams now appear in their official art.",
+                "悪の組織が公式イラストで登場するようになりました。",
+                "Los equipos villanos aparecen ahora con su ilustración oficial.",
+                "Les Teams de méchants apparaissent maintenant avec leur illustration officielle.",
+                "As equipes vilãs agora aparecem com sua ilustração oficial.",
+                "Die Schurkenteams erscheinen jetzt mit ihrer offiziellen Illustration.",
+                "Злодейские команды теперь показаны на официальных иллюстрациях.") }),
+            .improved("2026-12-24-dungeon-entry-icons", { $0.t(
+                "던전 카드의 입장 비용이 이제 아이템 아이콘으로 보여요.",
+                "A dungeon's card now shows what the entry costs with the item's icon.",
+                "ダンジョンのカードで、入場に必要な道具がアイコンで表示されるようになりました。",
+                "En la tarjeta de una mazmorra, lo que cuesta la entrada se muestra ahora con el icono del objeto.",
+                "Sur la carte d'un donjon, le prix de l'entrée s'affiche maintenant avec l'icône de l'objet.",
+                "No cartão de uma masmorra, o custo da entrada agora aparece com o ícone do item.",
+                "Auf der Karte eines Dungeons steht der Eintrittspreis jetzt als Symbol des Gegenstands.",
+                "На карточке подземелья цена входа теперь показана значком предмета.") }),
+            .fixed("2026-12-24-fusions-sharing-body", { $0.t(
+                "몸이 같은 퓨전 둘도 이제 한 팀에 함께 들어갈 수 있어요.",
+                "Two fusions with the same body can now join the same team.",
+                "体が同じフュージョンを、同じチームに入れられるようになりました。",
+                "Dos fusiones con el mismo cuerpo ya pueden ir en el mismo equipo.",
+                "Deux fusions qui ont le même corps peuvent maintenant aller dans la même équipe.",
+                "Duas fusões com o mesmo corpo agora podem entrar na mesma equipe.",
+                "Zwei Fusionen mit demselben Körper können jetzt ins selbe Team.",
+                "Два слияния с одинаковым телом теперь могут быть в одной команде.") }),
+            .fixed("2026-12-24-legendary-boss-own-form", { $0.t(
+                "전설의 보스는 이제 같은 모습으로 가지고 있을 때만 이미 가진 것으로 쳐요. 가라르의 모습을 가지고 있는 것은 세지 않아요.",
+                "A legendary boss now counts as yours only in its own form: having its Galarian form no longer counts.",
+                "伝説のボスは、同じすがたを持っているときだけ、持っているものとして数えるようになりました。ガラルのすがたを持っていても数えません。",
+                "Un jefe legendario solo cuenta ahora como tuyo en su propia forma: tener su forma de Galar ya no cuenta.",
+                "Un boss légendaire ne compte maintenant comme à toi que dans sa propre forme : avoir sa forme de Galar ne compte plus.",
+                "Um chefe lendário agora só conta como seu na própria forma: ter a forma de Galar dele não conta mais.",
+                "Ein legendärer Boss zählt jetzt nur noch in seiner eigenen Form als deiner: Seine Galar-Form zu haben, zählt nicht mehr.",
+                "Легендарный босс теперь считается вашим только в своей форме: его галарская форма больше не учитывается.") }),
+            .fixed("2026-12-24-dioramas-cut", { $0.t(
+                "몇몇 던전의 디오라마 아래쪽이 이제 잘리지 않아요.",
+                "The dioramas of a few dungeons are no longer cut at the bottom.",
+                "いくつかのダンジョンのジオラマで、下が切れなくなりました。",
+                "Los dioramas de algunas mazmorras ya no se cortan por abajo.",
+                "Les dioramas de quelques donjons ne sont plus coupés en bas.",
+                "Os dioramas de algumas masmorras não ficam mais cortados embaixo.",
+                "Die Dioramen einiger Dungeons sind unten nicht mehr abgeschnitten.",
+                "Диорамы нескольких подземелий больше не обрезаются снизу.") }),
+            .fixed("2026-12-24-cinnabar-lab-chests") { l in
+                let lab = l.dungeonName(.cinnabarLab)
+                return l.t("\"\(lab)\"의 페이지에 이제 상자에서 실제로 나오는 퓨전 아이템이 표시되고, 첫 승리에도 그 상자 아이템 중 하나를 줘요.",
+                           "The page of \"\(lab)\" now shows the fusion items its chests really hold, and a first victory there adds one of its chest items.",
+                           "「\(lab)」のページに、宝箱から実際に出るフュージョンの道具が表示されるようになり、初勝利でもその宝箱の道具が1つもらえます。",
+                           "La página de \"\(lab)\" muestra ahora los objetos de fusión que de verdad dan sus cofres, y la primera victoria añade uno de los objetos de esos cofres.",
+                           "La page de \"\(lab)\" montre maintenant les objets de fusion que ses coffres donnent vraiment, et la première victoire y ajoute un des objets de ces coffres.",
+                           "A página de \"\(lab)\" agora mostra os itens de fusão que seus baús realmente dão, e a primeira vitória acrescenta um dos itens desses baús.",
+                           "Die Seite von \"\(lab)\" zeigt jetzt die Fusions-Items, die in den Truhen wirklich stecken, und der erste Sieg bringt dort ein Item aus diesen Truhen dazu.",
+                           "На странице локации \"\(lab)\" теперь показаны предметы слияния, которые действительно лежат в её сундуках, а первая победа добавляет один из предметов этих сундуков.")
+            },
+        ]),
         ChangelogDay(date: "2026-12-18", entries: [
             .fixed("2026-12-18-lab-fusion-boss-egg") { l in
                 let lab = l.dungeonName(.cinnabarLab), egg = l.itemName(.legendaryFusionEgg)

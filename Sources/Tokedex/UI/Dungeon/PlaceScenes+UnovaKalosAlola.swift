@@ -1,0 +1,35 @@
+import Foundation
+
+extension PlaceScenes {
+    static let unovaKalosAlola: [String: DungeonScene] = [
+        "relicCastle": DungeonScene(draw: DungeonSprites.relicCastleLore, still: 0),
+        "desertResort": DungeonScene(draw: DungeonSprites.desertResortLore, still: 0),
+        "chargestoneCave": DungeonScene(draw: DungeonSprites.chargestoneCaveLore, still: 0),
+        "celestialTower": DungeonScene(draw: DungeonSprites.celestialTowerLore, still: 0),
+        "moorOfIcirrus": DungeonScene(draw: DungeonSprites.moorOfIcirrusLore, still: 0),
+        "dragonspiralTower": DungeonScene(draw: DungeonSprites.dragonspiralTowerLore, still: 0),
+        "giantChasm": DungeonScene(draw: DungeonSprites.giantChasmLore, still: 0),
+        "mistraltonCave": DungeonScene(draw: DungeonSprites.mistraltonCaveLore, still: 0),
+        "victoryRoadUnova": DungeonScene(draw: DungeonSprites.victoryRoadUnovaLore, still: 0),
+        "pinwheelForest": DungeonScene(draw: DungeonSprites.pinwheelForestLore, still: 0),
+        "abundantShrine": DungeonScene(draw: DungeonSprites.abundantShrineLore, still: 0),
+        "libertyGarden": DungeonScene(draw: DungeonSprites.libertyGardenLore, still: 0),
+        "towerOfMastery": DungeonScene(draw: DungeonSprites.towerOfMasteryLore, still: 0),
+        "glitteringCave": DungeonScene(draw: DungeonSprites.glitteringCaveLore, still: 0),
+        "pokemonVillage": DungeonScene(draw: DungeonSprites.pokemonVillageLore, still: 0),
+        "frostCavern": DungeonScene(draw: DungeonSprites.frostCavernLore, still: 0),
+        "terminusCave": DungeonScene(draw: DungeonSprites.terminusCaveLore, still: 0),
+        "teamFlareSecretHq": DungeonScene(draw: DungeonSprites.teamFlareSecretHqLore, still: 0),
+        "lumioseCity": DungeonScene(draw: DungeonSprites.lumioseCityLore, still: 0),
+        "thriftyMegamartAbandonedSite": DungeonScene(draw: DungeonSprites.thriftyMegamartAbandonedSiteLore, still: 0),
+        "vastPoniCanyon": DungeonScene(draw: DungeonSprites.vastPoniCanyonLore, still: 0),
+        "tenCaratHill": DungeonScene(draw: DungeonSprites.tenCaratHillLore, still: 0),
+        "aetherParadise": DungeonScene(draw: DungeonSprites.aetherParadiseLore, still: 0),
+        "altarOfTheSunne": DungeonScene(draw: DungeonSprites.altarOfTheSunneLore, still: 0),
+        "altarOfTheMoone": DungeonScene(draw: DungeonSprites.altarOfTheMooneLore, still: 0),
+        "ruinsOfConflict": DungeonScene(draw: DungeonSprites.ruinsOfConflictLore, still: 0),
+        "ruinsOfLife": DungeonScene(draw: DungeonSprites.ruinsOfLifeLore, still: 0),
+        "ruinsOfAbundance": DungeonScene(draw: DungeonSprites.ruinsOfAbundanceLore, still: 0),
+        "ruinsOfHope": DungeonScene(draw: DungeonSprites.ruinsOfHopeLore, still: 0),
+    ]
+}
