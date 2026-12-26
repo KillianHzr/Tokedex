@@ -145,7 +145,10 @@ final class FusionLabTests: XCTestCase {
     }
 
     func testItsChestsAreTheLabsAndItsCandiesAreAT5s() {
-        XCTAssertEqual(ExpeditionEngine.itemTable(.t5, dungeon: lab).count, ExpeditionEngine.itemTable(.t5, dungeon: nil).count)
+        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t5, dungeon: lab).first { $0.item == .superSplicers }?.percent, 30)
+        for id in [nil, DungeonID.cinnabarLab] {
+            XCTAssertFalse(CompanionStore.victoryExtraOdds(.t5, dungeon: id).contains { $0.item == .superSplicers })
+        }
         let eggs = ExpeditionEngine.chestEggOdds(.t5, dungeon: lab)
         XCTAssertEqual(eggs.map(\.egg), [.legendaryFusionEgg, .rareFusionEgg])
         XCTAssertEqual(eggs.map(\.perMille), ExpeditionEngine.chestEggOdds(.t5, dungeon: nil).map(\.perMille))
@@ -155,7 +158,7 @@ final class FusionLabTests: XCTestCase {
     func testAFusionDungeonsPageShowsItsOwnChests() {
         for id in FusionLab.all.map({ DungeonID(fusionLab: $0.id) }) {
             XCTAssertEqual(DungeonDetailScreen.chestItems(DungeonCatalog.dungeon(id)),
-                           [.maxRevive, .ultraBall, .sitrusBerry, .revive, .superSplicers, .dnaReverser], id.rawValue)
+                           [.maxRevive, .ultraBall, .sitrusBerry, .revive, .dnaReverser], id.rawValue)
         }
         XCTAssertEqual(DungeonDetailScreen.chestItems(DungeonCatalog.dungeon(.cinnabarLab)),
                        [.fusionCandy, .uncommonFusionEgg, .rareFusionEgg, .superSplicers, .dnaReverser, .sitrusBerry, .maxRevive, .revive])

@@ -1169,6 +1169,7 @@ extension CompanionStore {
         case .t5: [(.legendaryEgg, 5), (.masterBall, 10)]
         }
         return odds.map { (ExpeditionEngine.given($0.item, in: dungeon), $0.percent) }
+            + (dungeon?.isFusionLab == true ? [(.superSplicers, 30)] : [])
     }
 
     /// R4 (validated 2026-10-30, T4 and T5 lowered 2026-11-02): a successful expedition unlocks a Technical Capsule

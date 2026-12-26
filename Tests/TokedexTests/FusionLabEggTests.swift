@@ -183,7 +183,8 @@ final class FusionLabEggTests: XCTestCase {
         let extras = (0..<400).reduce(into: Set<String>()) { kinds, _ in
             kinds.formUnion(CompanionStore.victoryExtras(tier: .t5, dungeon: lab, random: &random).items.keys)
         }
-        XCTAssertEqual(extras, [ItemKind.legendaryFusionEgg.rawValue, ItemKind.masterBall.rawValue])
+        XCTAssertEqual(extras, Set([ItemKind.legendaryFusionEgg, .masterBall, .superSplicers].map(\.rawValue)))
+        XCTAssertFalse(found.contains(ItemKind.superSplicers.rawValue), "the boss's alone")
     }
 
     func testAChestsLegendaryFusionEggIsNoBossCaught() throws {
@@ -224,7 +225,7 @@ final class FusionLabEggTests: XCTestCase {
             s.endCapture()
             var added = try XCTUnwrap(s.dungeonProgress.lastResult?.loot.items)
             for (key, count) in run.loot.items { added[key, default: 0] -= 2 * count }
-            for extra in [ItemKind.legendaryFusionEgg, .masterBall] { added[extra.rawValue] = nil }
+            for extra in [ItemKind.legendaryFusionEgg, .masterBall, .superSplicers] { added[extra.rawValue] = nil }
             let kinds = added.filter { $0.value > 0 }.compactMap { ItemKind(rawValue: $0.key) }
             XCTAssertEqual(kinds.count, 1, "seed \(seed)")
             XCTAssertTrue(kinds.allSatisfy(ExpeditionEngine.itemTable(.t5, dungeon: lab).contains), "seed \(seed): \(kinds)")

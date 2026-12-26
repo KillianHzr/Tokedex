@@ -801,7 +801,7 @@ enum ExpeditionEngine {
     static func itemTable(_ tier: DungeonTier, dungeon: DungeonID?) -> [ItemKind] {
         if dungeon == .cinnabarLab { return fusionLabItems }
         if dungeon?.isFusionLab == true {
-            return [.maxRevive, .maxRevive, .ultraBall, .ultraBall, .sitrusBerry, .sitrusBerry, .revive, .superSplicers, .dnaReverser]
+            return [.maxRevive, .maxRevive, .ultraBall, .ultraBall, .sitrusBerry, .sitrusBerry, .revive, .dnaReverser]
         }
         return switch tier {
         // Drawn evenly: the Capsules, which raise IVs to 31 for good, one draw in nine or ten.
