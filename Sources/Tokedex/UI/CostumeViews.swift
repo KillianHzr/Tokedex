@@ -41,6 +41,7 @@ struct CostumeEggCard: View {
                                   lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil) {
                 store.useCostumeEgg(egg.id)
             }
+            EggChainControls(store: store, chain: .costume(month: egg.month))
         }
         .productCard()
     }

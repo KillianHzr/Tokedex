@@ -685,6 +685,9 @@ enum ItemKind: String, Codable, Sendable, CaseIterable {
     /// An egg in the Bag: the Shop's, the Legendary and the Fossil Eggs.
     var isEggItem: Bool { isShopEgg || isFusionEgg || self == .legendaryEgg || self == .fossilEgg }
 
+    /// An egg the Bag counts and may use one after another (`EggChain`): every one but the stones, which are no eggs.
+    var chainsAsEgg: Bool { isEggItem || self == .birthdayEgg || self == .typeNullEgg || EventEgg(item: self) != nil }
+
     /// The Bag item a Shop egg of `tier` becomes (`FreshEgg.shopTiers`).
     init?(shopEgg tier: Rarity?) {
         switch tier {
@@ -1844,6 +1847,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     var pendingFusionPartner: FusionPartner?
     /// What the eggs make once fusions are open, chosen on Home.
     var hatchMode: HatchMode = .pokemon
+    /// The Bag's eggs used one after another, at each graduation, until none is left (`setEggChain`).
+    var eggChain: EggChain?
     /// The opening of fusions was told, once.
     var fusionsAnnounced = false
     /// Every fusion had, in the order first had (`FusionDexEntry`).
@@ -2043,6 +2048,7 @@ struct CompanionState: Codable, Sendable, Equatable {
         eggIsFusion = c.lenient(Bool.self, forKey: .eggIsFusion, default: false)
         pendingFusionPartner = c.lenientOptional(FusionPartner.self, forKey: .pendingFusionPartner)
         hatchMode = c.lenient(HatchMode.self, forKey: .hatchMode, default: .pokemon)
+        eggChain = c.lenientOptional(EggChain.self, forKey: .eggChain)
         fusionsAnnounced = c.lenient(Bool.self, forKey: .fusionsAnnounced, default: false)
         fusionDex = c.lenient([Lossy<FusionDexEntry>].self, forKey: .fusionDex, default: []).compactMap(\.value)
         graduatedFusions = c.lenient([Lossy<GraduatedFusion>].self, forKey: .graduatedFusions, default: [])
