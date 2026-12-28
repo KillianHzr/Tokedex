@@ -1239,19 +1239,26 @@ final class CompanionStore {
     }
 
     /// 시간순(과거 졸업분부터 현재 키우는 개체까지)으로 중복 포획된 개체들의 ID 집합.
+    /// What brought something new is none, as on Home (`ActiveNews.isDuplicate`): a first shiny, a first costume and
+    /// a first Gigantamax wearer included.
     var duplicateCatchEntryIDs: Set<String> {
         var seenGraduatedSpecies = Set<DexSpeciesKey>()
+        var seenShiny = Set<DexSpeciesKey>()
+        var seenCostumes = Set<String>()
         var duplicates = Set<String>()
         var earlier = [DexEntry]()
+        // Once for the whole walk: each is made from the state.
+        let activeID = activeDexEntry?.id, news = activeNews
         for e in entriesInCatchOrder {
             defer { earlier.append(e) }
-            let bringsWearer = isActiveDexEntry(e) ? activeNews?.firstGigantamaxWearer == true
+            let isActive = e.id == activeID
+            let bringsWearer = isActive ? news?.firstGigantamaxWearer == true
                 : !e.isReleased && GigantamaxFactor.bringsFirstWearer(finalID: e.finalID, hasFactor: e.hasGigantamaxFactor, among: earlier)
             let reachedSpeciesSeen = e.chainOrder.allSatisfy { id in
                 seenGraduatedSpecies.contains(DexSpeciesKey(speciesID: id, form: e.form))
             }
 
-            if e.isReleased || isActiveDexEntry(e) {
+            if e.isReleased || isActive {
                 if hidesFormNews(e) { continue }
                 let uncollected = hasUncollectedEvolutions(
                     from: e.finalID,
@@ -1259,17 +1266,23 @@ final class CompanionStore {
                     collectedSpecies: seenGraduatedSpecies
                 )
                 // The one being raised still brings a costume while one is missing (`ActiveNews.costume`, `newCostume`).
-                let bringsCostume = isActiveDexEntry(e) && (activeNews?.costume == true || activeNews?.newCostume == true)
-                if reachedSpeciesSeen && !uncollected && !bringsCostume && !bringsWearer {
+                let bringsCostume = isActive && (news?.costume == true || news?.newCostume == true)
+                let bringsShiny = isActive && news?.firstShiny == true
+                if reachedSpeciesSeen && !uncollected && !bringsCostume && !bringsShiny && !bringsWearer {
                     duplicates.insert(e.id)
                 }
             } else {
-                if reachedSpeciesSeen && !bringsWearer {
+                let keys = e.chainOrder.map { DexSpeciesKey(speciesID: $0, form: e.form) }
+                let costumes = e.costume.map { code in
+                    CostumeCatalog.stages(code: code, chain: e.chainOrder, form: e.form).map(\.key)
+                } ?? []
+                let bringsShiny = e.isShiny && !seenShiny.isSuperset(of: keys)
+                if reachedSpeciesSeen && !bringsShiny && seenCostumes.isSuperset(of: costumes) && !bringsWearer {
                     duplicates.insert(e.id)
                 }
-                for id in e.chainOrder {
-                    seenGraduatedSpecies.insert(DexSpeciesKey(speciesID: id, form: e.form))
-                }
+                seenGraduatedSpecies.formUnion(keys)
+                if e.isShiny { seenShiny.formUnion(keys) }
+                seenCostumes.formUnion(costumes)
             }
         }
         return duplicates
@@ -1302,7 +1315,7 @@ final class CompanionStore {
 
     /// The records in the order they were caught, the oldest first and the one being raised last; records without a
     /// date (from before dates were kept) first, in their saved order.
-    private var entriesInCatchOrder: [DexEntry] {
+    var entriesInCatchOrder: [DexEntry] {
         let graduated = state.dex.enumerated().sorted { a, b in
             let d0 = a.element.caughtAt
             let d1 = b.element.caughtAt

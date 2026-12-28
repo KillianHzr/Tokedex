@@ -16,6 +16,8 @@ struct FusionDexList: View {
     @State private var searchText = ""
     @State private var shinyOnly = false
     @State private var favoritesOnly = false
+    /// The catch log's own (`HideDuplicatesButton`).
+    @State private var hideDuplicates = false
     @State private var rarity: Rarity?
     @State private var sort: CompanionStore.CatchLogSortOption = .recentFirst
 
@@ -105,7 +107,7 @@ struct FusionDexList: View {
     private var log: some View {
         let l = store.l
         let all = store.state.graduatedFusions
-        let unrated = Self.visibleLog(all, query: searchText, shinyOnly: shinyOnly,
+        let unrated = Self.visibleLog(hideDuplicates ? Self.firstOfEach(all) : all, query: searchText, shinyOnly: shinyOnly,
                                       favorites: favoritesOnly ? store.state.favoriteFusions : nil, rarity: nil, sort: sort,
                                       searchText: names, title: title)
         let shown = rarity.map { r in unrated.filter { $0.rarity == r } } ?? unrated
@@ -148,6 +150,16 @@ struct FusionDexList: View {
         }
     }
 
+    /// The fusions graduated less the duplicates: the first of each, plain and shiny apart as in the
+    /// fusion Pokédex.
+    static func firstOfEach(_ all: [GraduatedFusion]) -> [GraduatedFusion] {
+        var seen = Set<FusionDexEntry>()
+        let first = Set(all.sorted { $0.caughtAt < $1.caughtAt }
+            .filter { seen.insert(FusionDexEntry(key: $0.key, isShiny: $0.isShiny, firstAt: .distantPast)).inserted }
+            .map(\.id))
+        return all.filter { first.contains($0.id) }
+    }
+
     /// The fusions graduated the log shows, under the grid's search, filters and orders (`visible`); a rarity, the
     /// individual's own.
     static func visibleLog(_ all: [GraduatedFusion], query: String, shinyOnly: Bool, favorites: Set<Int>?, rarity: Rarity?,
@@ -188,6 +200,7 @@ struct FusionDexList: View {
             filterButton(favoritesOnly, off: "heart", on: "heart.fill", color: .pink, help: l.filterFavoritesOnly) {
                 favoritesOnly.toggle()
             }
+            if nav.showingCollectionLog { HideDuplicatesButton(l: l, isOn: $hideDuplicates) }
             sortMenu
         }
     }

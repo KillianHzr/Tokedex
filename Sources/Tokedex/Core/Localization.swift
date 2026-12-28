@@ -1398,6 +1398,7 @@ struct L {
     var sortDateAsc: String { t("오래된 순", "Oldest First", "古い順", "Más antiguos", "Plus anciens", "Mais antigos", "Älteste zuerst", "Сначала старые") }
     var filterShinyOnly: String { t("이로치만", "Shiny only", "色違いのみ", "Solo variocolor", "Chromatique uniquement", "Apenas Shiny", "Nur schillernde", "Только шайни") }
     var filterEvolutionFamily: String { t("진화 라인 포함", "Evolution family", "進化ラインを含める", "Línea evolutiva", "Famille d'évolution", "Linha evolutiva", "Entwicklungsreihe", "Линия эволюции") }
+    var filterHideDuplicates: String { t("중복 숨기기", "Hide duplicates", "重複を隠す", "Ocultar duplicados", "Masquer les doublons", "Ocultar duplicados", "Duplikate ausblenden", "Скрыть дубликаты") }
     var noSearchResults: String { t("검색 결과가 없어요", "No Pokémon found", "見つかりませんでした", "No se encontraron Pokémon", "Aucun Pokémon trouvé", "Nenhum Pokémon encontrado", "Keine Pokémon gefunden", "Покемоны не найдены") }
     var clearFilters: String { t("필터 초기화", "Reset filters", "フィルターを解除", "Restablecer filtros", "Réinitialiser les filtres", "Redefinir filtros", "Filter zurücksetzen", "Сбросить фильтры") }
     func label(for option: CompanionStore.DexSortOption) -> String {
