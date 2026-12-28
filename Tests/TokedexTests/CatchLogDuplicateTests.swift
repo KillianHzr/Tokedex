@@ -463,4 +463,52 @@ final class CatchLogDuplicateTests: XCTestCase {
         XCTAssertFalse(store.isDuplicateCatch(west))
         XCTAssertFalse(store.isDuplicateCatch(releasedEast), "Released East Shellos must NOT be duplicate because East form was never graduated")
     }
+
+    private func pikachu(_ id: String, hour: Double, shiny: Bool = false, costume: String? = nil, released: Bool = false) -> DexEntry {
+        var entry = DexEntry(id: id, baseID: 172, finalID: 25, chainOrder: [25], rarity: .common,
+                             caughtAt: baseDate.addingTimeInterval(hour * 3600))
+        entry.isShiny = shiny
+        entry.costume = costume
+        if released { entry.releasedAt = entry.caughtAt }
+        return entry
+    }
+
+    /// The first shiny of a species already held is something new, as Home says while it is raised
+    /// (`ActiveNews.firstShiny`): once graduated its line said "Duplicate", and hiding the duplicates hid it.
+    func testTheFirstShinyIsNoDuplicateOnceGraduated() {
+        let store = makeStore(dex: [pikachu("plain", hour: 0), pikachu("shiny", hour: 1, shiny: true),
+                                    pikachu("shiny-again", hour: 2, shiny: true), pikachu("plain-again", hour: 3)])
+        XCTAssertEqual(store.duplicateCatchEntryIDs, ["shiny-again", "plain-again"])
+    }
+
+    /// One sent off never gave its shiny to the Pokédex: the next one graduated is still the first.
+    func testAShinySentOffIsNotTheFirst() {
+        let store = makeStore(dex: [pikachu("plain", hour: 0), pikachu("sent-off", hour: 1, shiny: true, released: true),
+                                    pikachu("shiny", hour: 2, shiny: true)])
+        XCTAssertFalse(store.duplicateCatchEntryIDs.contains("shiny"))
+    }
+
+    /// Sent off as species already met, it is hidden though its missing evolutions keep the badge away; the first met
+    /// stays (review of the filter).
+    func testTheFilterHidesTheRepeatsSentOff() {
+        func eevee(_ id: String, _ chain: [Int], hour: Double, released: Bool) -> DexEntry {
+            var entry = DexEntry(id: id, baseID: 133, finalID: chain.last ?? 133, chainOrder: chain, rarity: .rare,
+                                 caughtAt: baseDate.addingTimeInterval(hour * 3600))
+            if released { entry.releasedAt = entry.caughtAt }
+            return entry
+        }
+        let store = makeStore(dex: [eevee("first", [133], hour: 0, released: true), eevee("again", [133], hour: 1, released: true),
+                                    eevee("vaporeon", [133, 134], hour: 2, released: false), eevee("last", [133], hour: 3, released: true)])
+        XCTAssertTrue(store.duplicateCatchEntryIDs.isEmpty)
+        XCTAssertEqual(store.repeatCatchEntryIDs, ["again", "last"])
+        XCTAssertEqual(store.catchLogItems(hideDuplicates: true).map(\.id), ["vaporeon", "first"])
+    }
+
+    /// The first of a costume is something new too (`ActiveNews.newCostume`), the second no more.
+    func testTheFirstOfACostumeIsNoDuplicateOnceGraduated() throws {
+        let code = try XCTUnwrap(CostumeCatalog.entries.first { $0.speciesID == 25 && $0.form == nil }).code
+        let store = makeStore(dex: [pikachu("plain", hour: 0), pikachu("costume", hour: 1, costume: code),
+                                    pikachu("costume-again", hour: 2, costume: code)])
+        XCTAssertEqual(store.duplicateCatchEntryIDs, ["costume-again"])
+    }
 }

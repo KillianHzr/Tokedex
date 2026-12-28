@@ -1503,6 +1503,35 @@ struct DexSummaryHeader: View {
     }
 }
 
+/// The catch logs' filter that hides the duplicates, the Pokémon's and the fusions'.
+@MainActor
+struct HideDuplicatesButton: View {
+    let l: L
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.15)) { isOn.toggle() }
+        } label: {
+            // Struck through or not says it, not the orange alone.
+            Image(systemName: isOn ? "rectangle.on.rectangle.slash" : "rectangle.on.rectangle")
+                .font(.system(size: 12, weight: isOn ? .bold : .regular))
+                .foregroundStyle(isOn ? Color.orange : Color.secondary)
+                .frame(width: 16, height: 16)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 4)
+                .background(isOn ? Color.orange.opacity(0.18) : Color(nsColor: .controlBackgroundColor))
+                .clipShape(RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6)
+                    .strokeBorder(isOn ? Color.orange.opacity(0.6) : Color.secondary.opacity(0.2), lineWidth: 0.5))
+        }
+        .buttonStyle(.plain)
+        .hoverTip(l.filterHideDuplicates)
+        .accessibilityLabel(l.filterHideDuplicates)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 /// 컬렉션 탭 — 도감과 포획 로그를 하위 세그먼트로 전환한다.
 ///
 /// 두 화면은 같은 데이터를 다른 축으로 본다:
@@ -1519,6 +1548,8 @@ struct CollectionView: View {
     @State private var shinyOnly = false
     @State private var favoritesOnly = false
     @State private var evolutionFamily = false
+    /// The catch log's own: only what brought something new, for the latest ones at a glance (Killian, 2026-12-28).
+    @State private var hideDuplicates = false
     @State private var dexSort: CompanionStore.DexSortOption = .numberAsc
     @State private var logSort: CompanionStore.CatchLogSortOption = .recentFirst
     /// The species whose detail page was just closed. The detail page replaces the grid, so Back
@@ -1540,6 +1571,7 @@ struct CollectionView: View {
             shinyOnly: shinyOnly,
             favoritesOnly: favoritesOnly,
             evolutionFamily: evolutionFamily,
+            hideDuplicates: hideDuplicates,
             sort: logSort
         )
     }
@@ -1553,6 +1585,7 @@ struct CollectionView: View {
         shinyOnly = false
         favoritesOnly = false
         evolutionFamily = false
+        hideDuplicates = false
         selectedRarity = nil
         dexSort = .numberAsc
         logSort = .recentFirst
@@ -1749,6 +1782,10 @@ struct CollectionView: View {
             .hoverTip(store.l.filterEvolutionFamily)
             .accessibilityLabel(store.l.filterEvolutionFamily)
 
+            if navigation.showingCollectionLog {
+                HideDuplicatesButton(l: store.l, isOn: $hideDuplicates)
+            }
+
             if sortsCaught {
             Menu {
                 if navigation.showingCollectionLog {
@@ -1868,6 +1905,7 @@ struct CollectionView: View {
                         withAnimation(.easeInOut(duration: 0.2)) { proxy.scrollTo("dexTop", anchor: .top) }
                     }
                     .onChange(of: favoritesOnly) { proxy.scrollTo("dexTop", anchor: .top) }
+                    .onChange(of: hideDuplicates) { proxy.scrollTo("dexTop", anchor: .top) }
                 }
             }
         }

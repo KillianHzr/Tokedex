@@ -21,13 +21,13 @@ final class CatchLogBattleFormTests: XCTestCase {
         [graduated(6, "Dracaufeu", "Charizard", daysAgo: 3), graduated(359, "Absol", "Absol", daysAgo: 1, rarity: .rare)]
     }
 
-    private func store(forms: [String: Date?], history: [DungeonRunRecord] = []) throws -> CompanionStore {
+    private func store(forms: [String: Date?], history: [DungeonRunRecord] = [], dex: [DexEntry]? = nil) throws -> CompanionStore {
         var st = CompanionState()
         st.installBaselineSet = true
         st.lastDate = "d"
         st.claimedTodayTokensByProvider = ["test": 0]
         st.language = .fr
-        st.dex = dex
+        st.dex = dex ?? self.dex
         st.active = MonState(baseID: 16, pathIDs: [16, 17, 18], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
         st.dungeons.battleForms = Set(forms.keys)
         st.dungeons.battleFormsWonAt = forms.compactMapValues { $0 }
@@ -45,6 +45,17 @@ final class CatchLogBattleFormTests: XCTestCase {
     /// Mega Charizard X two days ago, Mega Absol an hour ago: each a line, at its date among the Pokémon raised.
     private func twoForms() throws -> CompanionStore {
         try store(forms: ["6-mega-x": now.addingTimeInterval(-2 * day), "359-mega": now.addingTimeInterval(-3600)])
+    }
+
+    /// Hiding the duplicates keeps the first of each and every battle form, with the other filters (Killian, 2026-12-28).
+    func testHidingTheDuplicatesKeepsWhatWasNew() throws {
+        var again = graduated(6, "Dracaufeu", "Charizard", daysAgo: 0.5)
+        again.id = "again"
+        let s = try store(forms: ["359-mega": now.addingTimeInterval(-3600)], dex: dex + [again])
+        let active = try XCTUnwrap(s.dexEntriesSorted.first).id
+        XCTAssertEqual(ids(s.catchLogItems()), [active, "form:359-mega", "again", "e359", "e6"])
+        XCTAssertEqual(ids(s.catchLogItems(hideDuplicates: true)), [active, "form:359-mega", "e359", "e6"])
+        XCTAssertEqual(ids(s.catchLogItems(query: "Dracaufeu", hideDuplicates: true)), ["e6"])
     }
 
     func testEachFormIsALineAtItsDate() throws {

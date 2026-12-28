@@ -34,18 +34,38 @@ extension CompanionStore {
         }
     }
 
+    /// The records the catch log's filter hides: the duplicates, and those sent off as species an earlier record already
+    /// reached. The badge spares these while an evolution is missing (a second Eevee sent off could have brought one),
+    /// but they brought nothing.
+    var repeatCatchEntryIDs: Set<String> {
+        var repeats = duplicateCatchEntryIDs
+        var reached = Set<DexSpeciesKey>()
+        for entry in entriesInCatchOrder {
+            let keys = entry.chainOrder.map { DexSpeciesKey(speciesID: $0, form: entry.form) }
+            if entry.isReleased, reached.isSuperset(of: keys) { repeats.insert(entry.id) }
+            reached.formUnion(keys)
+        }
+        return repeats
+    }
+
     /// The catch log: the Pokédex records (`filteredDexEntries`) and the battle forms won, under the same filters and
-    /// sort. A form is never shiny; it stands after its species' records when they tie.
+    /// sort. A form is never shiny; it stands after its species' records when they tie. `hideDuplicates` keeps only what
+    /// brought something new (`repeatCatchEntryIDs`), and every form, won once.
     func catchLogItems(
         query: String = "",
         rarity: Rarity? = nil,
         shinyOnly: Bool = false,
         favoritesOnly: Bool = false,
         evolutionFamily: Bool = false,
+        hideDuplicates: Bool = false,
         sort: CatchLogSortOption = .recentFirst
     ) -> [CatchLogItem] {
-        let entries = filteredDexEntries(query: query, rarity: rarity, shinyOnly: shinyOnly, favoritesOnly: favoritesOnly,
+        var entries = filteredDexEntries(query: query, rarity: rarity, shinyOnly: shinyOnly, favoritesOnly: favoritesOnly,
                                          evolutionFamily: evolutionFamily, sort: sort)
+        if hideDuplicates {
+            let repeats = repeatCatchEntryIDs
+            entries.removeAll { repeats.contains($0.id) }
+        }
         // A battle form won is no individual: neither shiny nor liked.
         var forms = shinyOnly || favoritesOnly ? [] : battleFormCatches
         guard !forms.isEmpty else { return entries.map(CatchLogItem.entry) }

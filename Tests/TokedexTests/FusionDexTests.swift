@@ -133,6 +133,10 @@ final class FusionDexTests: XCTestCase {
         XCTAssertEqual(shown(shinyOnly: true), [b.id])
         XCTAssertEqual(shown(rarity: .legendary), [c.id])
         XCTAssertEqual(shown(sort: .nameAsc), [a.id, b.id, c.id], "Dracauzarre, plain first, then Melosse")
+        // The duplicates hidden: the first of each, by date whatever the saved order, its first shiny apart.
+        let d = graduated(charizardOnVenusaur, "d", rarity: .rare, at: 30)
+        let e = graduated(charizardOnVenusaur, "e", shiny: true, rarity: .rare, at: 40)
+        XCTAssertEqual(FusionDexList.firstOfEach([e, d, c, b, a]).map(\.id), [c.id, b.id, a.id])
     }
 
     /// Mints and Capsules reach the fusions graduated, each with its own nature and IVs (Killian, 2026-12-10).

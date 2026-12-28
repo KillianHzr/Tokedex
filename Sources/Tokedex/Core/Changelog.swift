@@ -66,6 +66,28 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-28", entries: [
+            .new("2026-12-28-hide-duplicates") { l in
+                l.t("포획 로그에 \"\(l.filterHideDuplicates)\" 필터가 생겼어요. 새로 얻은 포켓몬과 퓨전만 최신순으로 볼 수 있어요.",
+                    "The catch log has a new filter, \"\(l.filterHideDuplicates)\": only what was new to you, the latest first, Pokémon and fusions alike.",
+                    "捕獲ログに「\(l.filterHideDuplicates)」フィルターを追加しました。新しく手に入れたポケモンやフュージョンだけを新しい順に見られます。",
+                    "El registro de capturas tiene un nuevo filtro, \"\(l.filterHideDuplicates)\": solo lo que era nuevo para ti, lo más reciente primero, tanto Pokémon como fusiones.",
+                    "Le journal de captures a un nouveau filtre, \"\(l.filterHideDuplicates)\" : seulement ce qui était nouveau pour toi, le plus récent en premier, Pokémon comme fusions.",
+                    "O registro de capturas tem um novo filtro, \"\(l.filterHideDuplicates)\": só o que era novo para você, o mais recente primeiro, tanto Pokémon quanto fusões.",
+                    "Das Fangprotokoll hat einen neuen Filter, \"\(l.filterHideDuplicates)\": nur was neu für dich war, das Neueste zuerst, Pokémon wie Fusionen.",
+                    "В журнале поимок появился фильтр \"\(l.filterHideDuplicates)\": только то, что было для вас новым, сначала последние, и покемоны, и слияния.")
+            },
+            .fixed("2026-12-28-first-shiny-no-duplicate") { l in
+                l.t("이미 있는 포켓몬이라도 첫 이로치나 첫 코스튬이면 포획 로그에 더 이상 \"\(l.dexDuplicate)\"으로 표시되지 않아요.",
+                    "In the catch log, the first shiny or the first costume of a Pokémon you already had is no longer marked \"\(l.dexDuplicate)\".",
+                    "すでに持っているポケモンでも、初めての色違いや初めてのコスチュームなら、捕獲ログに「\(l.dexDuplicate)」と表示されなくなりました。",
+                    "En el registro de capturas, el primer variocolor o el primer disfraz de un Pokémon que ya tenías ya no aparece como \"\(l.dexDuplicate)\".",
+                    "Dans le journal de captures, le premier chromatique ou le premier costume d'un Pokémon que tu avais déjà n'est plus marqué \"\(l.dexDuplicate)\".",
+                    "No registro de capturas, o primeiro shiny ou a primeira fantasia de um Pokémon que você já tinha não aparece mais como \"\(l.dexDuplicate)\".",
+                    "Im Fangprotokoll gilt das erste schillernde oder das erste kostümierte Exemplar eines Pokémon, das du schon hattest, nicht mehr als \"\(l.dexDuplicate)\".",
+                    "В журнале поимок первый шайни или первый костюм покемона, который у вас уже был, больше не помечается как \"\(l.dexDuplicate)\".")
+            },
+        ]),
         ChangelogDay(date: "2026-12-26", entries: [
             .new("2026-12-26-egg-chain") { l in
                 l.t("가방에 같은 알이 여러 개 있으면 \"\(l.eggChainStart)\"를 눌러 보세요. 포켓몬이 졸업할 때마다 다음 알이 저절로 부화를 시작하고, 다 쓰면 끝나요. 키우던 포켓몬은 그대로예요. \(l.itemName(.pokemonEgg))은 졸업하면 어차피 받으니 빼고요.",
