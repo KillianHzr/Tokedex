@@ -196,6 +196,9 @@ enum SaveTransfer {
         case .costume(let month)? where !s.costumeEggs.contains { $0.month == month }: s.eggChain = nil
         default: break
         }
+        s.candyChains = s.candyChains.filter { key, _ in
+            ItemKind(rawValue: key)?.isCandy == true && (s.inventory[key] ?? 0) > 0
+        }
         if var advent = s.advent {
             advent.opened = advent.opened.filter { (1...AdventCalendar.boxes).contains($0) }
             s.advent = advent

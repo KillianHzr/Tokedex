@@ -322,6 +322,15 @@ struct PopoverView: View {
     @State private var newsSelection: NewsPage?
 
     var body: some View {
+        VStack(spacing: 0) {
+            // Over every screen, Settings too: it must not be forgotten.
+            CandyChainBanner(store: companion)
+            screens
+        }
+    }
+
+    @ViewBuilder
+    private var screens: some View {
         // NOTE: 설정을 .sheet 로 띄우면 transient 팝오버가 닫힐 때 시트가 고아로 남아
         // 이후 팝오버의 모든 버튼 클릭을 차단할 수 있음 — 팝오버 내부 화면 전환으로 처리
         @Bindable var nav = nav
