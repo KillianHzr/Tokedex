@@ -66,6 +66,18 @@ enum Changelog {
     }
 
     static let days: [ChangelogDay] = [
+        ChangelogDay(date: "2026-12-29", entries: [
+            .new("2026-12-29-candy-chain") { l in
+                l.t("가방의 사탕에 \"\(l.candyChainStart)\" 버튼이 생겼어요. 켜 두면 앞으로 부화하는 포켓몬마다 졸업할 만큼 사탕을 저절로 쓰고, 다 쓰면 끝나요. 켜져 있는 동안 모든 화면 위에 띠가 보이고, 거기서 바로 멈출 수 있어요.",
+                    "The candies in your Bag have an \"\(l.candyChainStart)\" button: each Pokémon that hatches from then on gets enough of them to graduate, until none is left. While it is on, a banner stays on top of every screen, with a button to stop it.",
+                    "バッグのアメに「\(l.candyChainStart)」ボタンが付きました。オンにすると、これから生まれるポケモンが卒業できるだけのアメを自動で使い、なくなるまで続きます。オンのあいだはどの画面にも上に帯が出て、すぐに止められます。",
+                    "Los caramelos de tu Bolsa tienen un botón \"\(l.candyChainStart)\": cada Pokémon que salga del huevo a partir de entonces recibirá los justos para graduarse, hasta que no quede ninguno. Mientras esté activo, una franja sobre todas las pantallas permite pararlo.",
+                    "Les bonbons du Sac ont un bouton \"\(l.candyChainStart)\" : chaque Pokémon qui éclot ensuite en reçoit de quoi passer son diplôme, jusqu'au dernier. Tant que c'est activé, un bandeau reste en haut de tous les écrans, avec un bouton pour arrêter.",
+                    "Os doces da sua Bolsa têm um botão \"\(l.candyChainStart)\": cada Pokémon que sair do ovo a partir daí recebe o bastante para se formar, até acabarem. Enquanto estiver ativado, uma faixa fica no topo de todas as telas, com um botão para parar.",
+                    "Die Bonbons im Beutel haben einen Knopf \"\(l.candyChainStart)\": Jedes Pokémon, das ab dann schlüpft, bekommt genug für seinen Abschied, bis keine Bonbons mehr da sind. Solange das an ist, bleibt oben auf jedem Bildschirm ein Banner mit einem Knopf zum Stoppen.",
+                    "У конфет в сумке появилась кнопка \"\(l.candyChainStart)\": каждый вылупившийся после этого покемон получит столько конфет, сколько нужно для выпуска, пока они не закончатся. Пока это включено, вверху всех экранов видна полоса с кнопкой остановки.")
+            },
+        ]),
         ChangelogDay(date: "2026-12-28", entries: [
             .new("2026-12-28-hide-duplicates") { l in
                 l.t("포획 로그에 \"\(l.filterHideDuplicates)\" 필터가 생겼어요. 새로 얻은 포켓몬과 퓨전만 최신순으로 볼 수 있어요.",

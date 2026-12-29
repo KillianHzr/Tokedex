@@ -2200,6 +2200,7 @@ final class CompanionStore {
            a.usedAtStage >= stageThreshold(for: a) {
             Task { await revealDitto() }
         }
+        feedChainedCandies()
         let nextDisplayState = computeState(burnTier: burnTier, limitWarning: limitWarning,
                                             hasUsageData: hasUsageData, today: todayTokens)
         if displayState != nextDisplayState { displayState = nextDisplayState }
@@ -2875,6 +2876,8 @@ final class CompanionStore {
     /// leaves are added to `crumbs`, each `perCandy` of them making a `crumbItem` at once. The caller took the candies.
     private func giveCandyXP(_ plan: CandyUsePlan, xp: Int, crumbItem: ItemKind,
                              crumbs: WritableKeyPath<CompanionState, Int>, perCandy: Int) -> CandyUseResult {
+        // After the crumbs, which may make one more.
+        defer { if endEmptyCandyChains() { save() } }
         candyFeedbackCrumbs = 0
         candyFeedbackCrumbCandies = 0
         candyFeedbackCrumbItem = crumbItem
@@ -2900,6 +2903,75 @@ final class CompanionStore {
         }
         if state.active!.stageIndex > beforeStage { return .evolved }
         return .progressed
+    }
+
+    // MARK: Candies given at each hatch
+
+    /// Whether these candies are given to each Pokémon as it hatches.
+    func isCandyChained(_ kind: ItemKind) -> Bool { state.candyChains[kind.rawValue] != nil }
+
+    /// Whether the next hatch takes these candies: Rare Candies do nothing for a fusion, Fusion Candies for a Pokémon.
+    func nextHatchTakes(_ kind: ItemKind) -> Bool {
+        let isFusion: Bool
+        if state.active == nil {
+            isFusion = state.eggIsFusion
+        } else if let chain = state.eggChain, hasChainEgg(chain) {
+            if case .item(let egg) = chain { isFusion = egg.isFusionEgg } else { isFusion = false }
+        } else {
+            isFusion = nextEggIsFusion
+        }
+        return isFusion == (kind == .fusionCandy)
+    }
+
+    /// The candies given at each hatch now, in the Bag's order: what the banner over the app tells.
+    var chainedCandies: [ItemKind] { ItemKind.allCases.filter { $0.isCandy && isCandyChained($0) } }
+
+    /// Whether the Bag offers to chain these candies: several of them, as the eggs.
+    func canChainCandies(_ kind: ItemKind) -> Bool { kind.isCandy && itemCount(kind) > 1 }
+
+    /// Killian, 2026-12-29: candies used by themselves at each hatch, to graduate as many Pokémon as they can, crumbs or
+    /// not. The Pokémon raised now is left alone: those hatched from here on get theirs, until none is left.
+    @discardableResult
+    func setCandyChain(_ kind: ItemKind, on: Bool) -> Bool {
+        if on, !canChainCandies(kind) { return false }
+        guard isCandyChained(kind) != on else { return true }
+        state.candyChains[kind.rawValue] = on ? clock() : nil
+        save()
+        AppLog.write("candy chain: \(kind.rawValue) \(on ? "on" : "off")")
+        return true
+    }
+
+    /// The banner's button: every candy chain at once.
+    func stopCandyChains() { chainedCandies.forEach { setCandyChain($0, on: false) } }
+
+    /// The last candy gone, used or sold, ends its chain: those won later are kept.
+    @discardableResult
+    private func endEmptyCandyChains() -> Bool {
+        let empty = chainedCandies.filter { itemCount($0) == 0 }
+        empty.forEach { state.candyChains[$0.rawValue] = nil }
+        return !empty.isEmpty
+    }
+
+    /// The Pokémon hatched since its candies were chained gets all it needs to graduate, or what is left of them. Called
+    /// as it hatches, then at each update: one that hatched while a team's dungeon paused the candies, or a Ditto
+    /// revealed halfway, gets its own later.
+    private func feedChainedCandies() {
+        let kind: ItemKind = isRaisingFusion ? .fusionCandy : .rareCandy
+        guard let since = state.candyChains[kind.rawValue], let hatched = state.active?.raising?.hatchedAt,
+              hatched >= since else { return }
+        let before = itemCount(kind), generation = activeGeneration
+        while activeGeneration == generation {
+            let result = kind == .fusionCandy ? useFusionCandy(count: .max) : useRareCandy(count: .max)
+            if result == .unavailable { break }
+        }
+        // A Rare Candy that stayed, the Shock Drive's, leaves the count as it was: read the graduation too.
+        guard itemCount(kind) != before || activeGeneration != generation else { return }
+        AppLog.write("candy chain: \(kind.rawValue) \(before) -> \(itemCount(kind))")
+        // Graduated already: its "+XP" and its evolution would play on the next egg, when the app is opened.
+        if state.active == nil {
+            consumeCandyFeedback()
+            consumeCelebration()
+        }
     }
 
     // MARK: Mints (a graduated Pokémon's nature, at random)
@@ -3206,6 +3278,7 @@ final class CompanionStore {
         let moved = max(-held, count)
         state.inventory[kind.rawValue] = held + moved
         endEggChainIfEmpty()   // sold to the merchant, or taken by the villains
+        endEmptyCandyChains()
         return moved
     }
 
@@ -5149,6 +5222,7 @@ final class CompanionStore {
         displayState = .levelUp
         eventUntil = clock().addingTimeInterval(4)
         if overflow > 0 { applyUsage(overflow) }   // 이월분 즉시 반영(필요 시 진화/리빌까지)
+        feedChainedCandies()
         // 연출은 이월 진화 뒤에 발화 — 이월 evolve 가 shiny 부화 버스트를 덮지 않도록
         // 마지막 이벤트를 hatch 로 유지한다. 이월로 즉시 졸업한 극단 케이스면 생략(이미 도감행).
         if state.active != nil { fireCelebration(.hatch(shiny: showShiny)) }
@@ -5231,6 +5305,7 @@ final class CompanionStore {
                              shiny ? l.notifShinyDittoRevealBody(disguiseName) : l.notifDittoRevealBody(disguiseName))
         save()
         applyUsage(0)   // 이월분으로 메타몽 졸업 재평가(rare 3B라 보통 즉시 졸업 아님)
+        feedChainedCandies()
         isRevealingDitto = false   // Details are enrichment, not part of the reveal transaction.
         if detailProvider != nil {
             await loadPokemonDetails(speciesID: PokemonOdds.dittoSpeciesID, form: nil)

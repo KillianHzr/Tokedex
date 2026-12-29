@@ -217,7 +217,7 @@ private struct ItemCard: View {
 
     /// How many of this candy the Stepper can take: the Rare Candy's or the Fusion Candy's count.
     private var maxCandyCount: Int { kind == .fusionCandy ? store.maxFusionCandyUseCount : store.maxRareCandyUseCount }
-    private var isCandy: Bool { kind == .rareCandy || kind == .fusionCandy }
+    private var isCandy: Bool { kind.isCandy }
     private var selectedCandyCount: Int { min(candyCount, max(1, maxCandyCount)) }
     /// The batch the preview shows: the Rare Candy's or the Fusion Candy's plan.
     private var candyPlan: CompanionStore.CandyUsePlan? {
@@ -296,6 +296,7 @@ private struct ItemCard: View {
             if count > 0 {
                 useControls(l)
                 if kind.chainsAsEgg { EggChainControls(store: store, chain: .item(kind)) }
+                if isCandy { CandyChainControls(store: store, kind: kind) }
             }
         }
         .productCard()
