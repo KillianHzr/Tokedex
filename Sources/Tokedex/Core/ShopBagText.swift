@@ -91,3 +91,48 @@ extension L {
           "À chaque éclosion, jusqu'au dernier", "A cada eclosão, até acabarem", "Bei jedem Schlüpfen, bis alle weg sind", "При каждом вылуплении, пока не закончатся")
     }
 }
+
+/// The eggs put aside (`NextEggControls`) and what the candies brought new (`CandyRecapScreen`).
+extension L {
+    var nextEggStart: String {
+        t("다음에 품기", "Hatch next", "次にかえす", "Incubar después", "Incuber ensuite", "Chocar depois", "Danach ausbrüten", "Следующим")
+    }
+    func nextEggHint(raising: Bool) -> String {
+        raising
+            ? t("지금 키우는 포켓몬 다음에", "Right after the Pokémon you are raising", "育てているポケモンのあとに", "Justo después del Pokémon que crías",
+                "Juste après le Pokémon en cours", "Logo após o Pokémon que você cria", "Gleich nach dem aktuellen Pokémon", "Сразу после текущего покемона")
+            : t("지금 품은 알 다음에", "Right after your current egg", "今のタマゴのあとに", "Justo después del huevo actual",
+                "Juste après l'œuf en cours", "Logo após o ovo atual", "Gleich nach dem aktuellen Ei", "Сразу после текущего яйца")
+    }
+    /// Put aside, at this place in the list.
+    func nextEggQueued(_ place: Int) -> String {
+        place == 1
+            ? t("다음 알이에요", "Your next egg", "次のタマゴです", "Tu próximo huevo", "Ton prochain œuf", "Seu próximo ovo", "Dein nächstes Ei", "Ваше следующее яйцо")
+            : t("대기 순서: \(place)번째", "In line: no. \(place)", "順番待ち：\(place)番目", "En cola: n.º \(place)", "En file : n° \(place)",
+                "Na fila: nº \(place)", "In der Reihe: Nr. \(place)", "В очереди: № \(place)")
+    }
+
+    func candyRecapCount(_ n: Int) -> String {
+        let ru = n % 10 == 1 && n % 100 != 11 ? "новинка" : (2...4).contains(n % 10) && !(12...14).contains(n % 100) ? "новинки" : "новинок"
+        return t("새로운 것 \(n)개", "\(n) new", "新しいもの\(n)件", "\(n) \(n == 1 ? "novedad" : "novedades")", "\(n) \(n == 1 ? "nouveauté" : "nouveautés")",
+                 "\(n) \(n == 1 ? "novidade" : "novidades")", "\(n) neu", "\(n) \(ru)")
+    }
+    var candyRecapTitle: String {
+        t("도감에 새로 추가", "New in your Pokédex", "図鑑の新しいもの", "Nuevo en tu Pokédex", "Nouveau dans ton Pokédex",
+          "Novo na sua Pokédex", "Neu in deinem Pokédex", "Новое в покедексе")
+    }
+    var candyRecapOver: String {
+        t("사탕 자동 사용 끝", "Automatic candies: done", "アメの自動使用が終了", "Caramelos automáticos: fin", "Bonbons enchaînés : fini",
+          "Doces automáticos: fim", "Automatische Bonbons: fertig", "Конфеты автоматически: всё")
+    }
+    func newCatchKind(_ kind: NewCatch.Kind) -> String {
+        switch kind {
+        case .shiny: dexStatsShinies
+        case .gigantamax: t("거다이맥스", "Gigantamax", "キョダイマックス", "Gigamax", "Gigamax", "Gigantamax", "Gigadynamax", "Гигантамакс")
+        case .costume: costumesTitle
+        case .form: t("새 폼", "New forms", "新しいフォルム", "Formas nuevas", "Nouvelles formes", "Novas formas", "Neue Formen", "Новые формы")
+        case .fusion: hatchModeFusion
+        case .species: t("새 포켓몬", "New Pokémon", "新しいポケモン", "Pokémon nuevos", "Nouveaux Pokémon", "Novos Pokémon", "Neue Pokémon", "Новые покемоны")
+        }
+    }
+}

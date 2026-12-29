@@ -38,7 +38,7 @@ struct CostumeEggCard: View {
                                   isAvailable: store.canUseCostumeEgg(egg.id),
                                   unavailableText: locked ? l.costumeEggLockedShort : l.useNeedsPokemon,
                                   confirmText: l.stoneConfirm(store.displayName, name),
-                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil) {
+                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil, next: .costume(month: egg.month)) {
                 store.useCostumeEgg(egg.id)
             }
             EggChainControls(store: store, chain: .costume(month: egg.month))

@@ -30,7 +30,7 @@ struct SplicedEggCard: View {
             ReleaseForEggControls(store: store, nav: nav, detail: "", actionTitle: l.useItem,
                                   isAvailable: store.canUseSplicedEgg(egg.id), unavailableText: l.useNeedsPokemon,
                                   confirmText: l.stoneConfirm(store.displayName, name),
-                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil) {
+                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil, next: .spliced(id: egg.id)) {
                 store.useSplicedEgg(egg.id)
             }
         }

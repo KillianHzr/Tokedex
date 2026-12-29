@@ -1847,6 +1847,10 @@ struct CompanionState: Codable, Sendable, Equatable {
     var eggChain: EggChain?
     /// The candies given to each Pokémon as it hatches, by item, with when that was turned on (`setCandyChain`).
     var candyChains: [String: Date] = [:]
+    /// What they brought new, until read (`CandyRecap`).
+    var candyRecap: CandyRecap?
+    /// The Bag's eggs put aside, incubated in this order before the chain's (`toggleNextEgg`).
+    var nextEggs: [NextEgg] = []
     /// The opening of fusions was told, once.
     var fusionsAnnounced = false
     /// Every fusion had, in the order first had (`FusionDexEntry`).
@@ -2048,6 +2052,9 @@ struct CompanionState: Codable, Sendable, Equatable {
         hatchMode = c.lenient(HatchMode.self, forKey: .hatchMode, default: .pokemon)
         eggChain = c.lenientOptional(EggChain.self, forKey: .eggChain)
         candyChains = c.lenient([String: Date].self, forKey: .candyChains, default: [:])
+        // Chained by a version without the recap (3.0.10): it starts where they did.
+        candyRecap = c.lenientOptional(CandyRecap.self, forKey: .candyRecap) ?? candyChains.values.min().map { CandyRecap(since: $0) }
+        nextEggs = c.lenient([Lossy<NextEgg>].self, forKey: .nextEggs, default: []).compactMap(\.value)
         fusionsAnnounced = c.lenient(Bool.self, forKey: .fusionsAnnounced, default: false)
         fusionDex = c.lenient([Lossy<FusionDexEntry>].self, forKey: .fusionDex, default: []).compactMap(\.value)
         graduatedFusions = c.lenient([Lossy<GraduatedFusion>].self, forKey: .graduatedFusions, default: [])

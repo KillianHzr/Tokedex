@@ -67,6 +67,26 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-29", entries: [
+            .new("2026-12-29-candy-recap") { l in
+                l.t("사탕을 부화할 때마다 쓰는 동안 새로 얻은 것(이로치, 코스튬, 폼, 퓨전, 새 포켓몬)만 위쪽 띠의 버튼에서 모아 볼 수 있어요. 사탕이 끝나도 확인할 때까지 남아 있어요.",
+                    "While candies are used at each hatch, the banner on top opens a recap of what is new only: shinies, costumes, forms, fusions and new Pokémon. Once the candies are over, it stays until you have read it.",
+                    "アメを孵化ごとに使っているあいだに新しく手に入れたもの（色違い、コスチューム、フォルム、フュージョン、新しいポケモン）だけを、上の帯からまとめて見られます。アメが終わっても、見るまで残ります。",
+                    "Mientras los caramelos se usan en cada eclosión, la franja de arriba abre un resumen solo de lo nuevo: variocolores, disfraces, formas, fusiones y Pokémon nuevos. Cuando se acaban los caramelos, sigue ahí hasta que lo leas.",
+                    "Pendant que les bonbons s'enchaînent, le bandeau du haut ouvre un récap des nouveautés seulement : chromatiques, costumes, formes, fusions et nouveaux Pokémon. Une fois les bonbons finis, il reste là jusqu'à ce que tu l'aies lu.",
+                    "Enquanto os doces são usados a cada eclosão, a faixa do topo abre um resumo só das novidades: shinies, fantasias, formas, fusões e novos Pokémon. Quando os doces acabam, ele continua lá até você ler.",
+                    "Während Bonbons bei jedem Schlüpfen genutzt werden, öffnet das Banner oben eine Übersicht nur der Neuheiten: schillernde Pokémon, Kostüme, Formen, Fusionen und neue Pokémon. Sind die Bonbons zu Ende, bleibt sie, bis du sie gelesen hast.",
+                    "Пока конфеты тратятся при каждом вылуплении, полоса вверху открывает сводку только нового: шайни, костюмы, формы, слияния и новые покемоны. Когда конфеты закончатся, сводка останется, пока вы её не прочтёте.")
+            },
+            .new("2026-12-29-next-egg") { l in
+                l.t("사탕을 부화할 때마다 쓰는 동안에도 가방의 알과 돌을 쓸 수 있어요. \"\(l.nextEggStart)\"를 누르면 지금 알 다음에 바로 품어요. 여러 개를 순서대로 줄 세울 수도 있어요.",
+                    "The eggs and stones of your Bag can be used while candies are used at each hatch: \"\(l.nextEggStart)\" incubates one right after your current egg. You can line up several.",
+                    "アメを孵化ごとに使っているあいだも、バッグのタマゴと石を使えます。「\(l.nextEggStart)」で今のタマゴのすぐあとに温めます。いくつも順番に並べられます。",
+                    "Los huevos y las piedras de tu Bolsa se pueden usar mientras los caramelos se usan en cada eclosión: \"\(l.nextEggStart)\" pone uno justo después del huevo actual. Puedes poner varios en cola.",
+                    "Les œufs et les pierres du Sac s'utilisent aussi pendant que les bonbons s'enchaînent : \"\(l.nextEggStart)\" en lance un juste après l'œuf en cours. Tu peux en mettre plusieurs en file.",
+                    "Os ovos e as pedras da sua Bolsa podem ser usados enquanto os doces são usados a cada eclosão: \"\(l.nextEggStart)\" coloca um logo após o ovo atual. Dá para pôr vários na fila.",
+                    "Eier und Steine aus dem Beutel lassen sich auch nutzen, während Bonbons bei jedem Schlüpfen genutzt werden: \"\(l.nextEggStart)\" legt eins gleich nach dem aktuellen Ei ein. Du kannst mehrere einreihen.",
+                    "Яйца и камни из сумки можно использовать и пока конфеты тратятся при каждом вылуплении: кнопка \"\(l.nextEggStart)\" поставит яйцо сразу после текущего. Можно выстроить очередь из нескольких.")
+            },
             .new("2026-12-29-candy-chain") { l in
                 l.t("가방의 사탕에 \"\(l.candyChainStart)\" 버튼이 생겼어요. 켜 두면 앞으로 부화하는 포켓몬마다 졸업할 만큼 사탕을 저절로 쓰고, 다 쓰면 끝나요. 켜져 있는 동안 모든 화면 위에 띠가 보이고, 거기서 바로 멈출 수 있어요.",
                     "The candies in your Bag have an \"\(l.candyChainStart)\" button: each Pokémon that hatches from then on gets enough of them to graduate, until none is left. While it is on, a banner stays on top of every screen, with a button to stop it.",

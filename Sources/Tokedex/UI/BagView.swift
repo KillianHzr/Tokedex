@@ -336,45 +336,45 @@ private struct ItemCard: View {
             // Using a stone sends the companion off for a typed egg: the Shop egg's confirmations apply.
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseStone(kind), unavailableText: l.useNeedsPokemon,
-                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
+                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind)), next: .item(kind)) {
                 store.useStone(kind)
             }
         } else if kind == .typeNullEgg {
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseTypeNullEgg(), unavailableText: l.useNeedsPokemon,
-                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
+                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind)), next: .item(kind)) {
                 store.useTypeNullEgg()
             }
         } else if kind == .legendaryEgg {
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseLegendaryEgg(), unavailableText: l.useNeedsPokemon,
-                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
+                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind)), next: .item(kind)) {
                 store.useLegendaryEgg()
             }
         } else if kind == .birthdayEgg {
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseBirthdayEgg(), unavailableText: l.useNeedsPokemon,
-                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
+                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind)), next: .item(kind)) {
                 store.useBirthdayEgg()
             }
         } else if kind == .fossilEgg {
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseFossilEgg(), unavailableText: l.useNeedsPokemon,
                                   confirmText: l.stoneConfirm(store.displayName, l.itemName(kind)),
-                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil) {
+                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil, next: .item(kind)) {
                 store.useFossilEgg()
             }
         } else if let event = EventEgg(item: kind) {
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseEventEgg(event), unavailableText: l.useNeedsPokemon,
-                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
+                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind)), next: .item(kind)) {
                 store.useEventEgg(event)
             }
         } else if kind.isFusionEgg {
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseFusionEgg(kind),
                                   unavailableText: store.fusionsOpen ? l.useNeedsPokemon : l.fusionsNotOpenYet,
-                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
+                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind)), next: .item(kind)) {
                 store.useFusionEgg(kind)
             }
         } else if kind == .superSplicers {
@@ -382,7 +382,7 @@ private struct ItemCard: View {
         } else if kind.isShopEgg {
             ReleaseForEggControls(store: store, nav: nav, detail: effectHint(l), actionTitle: l.useItem,
                                   isAvailable: store.canUseBagEgg(kind), unavailableText: l.useNeedsPokemon,
-                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind))) {
+                                  confirmText: l.stoneConfirm(store.displayName, l.itemName(kind)), next: .item(kind)) {
                 store.useBagEgg(kind)
             }
         } else if kind.isDungeonItem {

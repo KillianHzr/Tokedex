@@ -233,4 +233,154 @@ final class CandyChainTests: XCTestCase {
         st.candyChains = ["rareCandy": clock.now, "fusionCandy": clock.now, "rareEgg": clock.now, "unknown": clock.now]
         XCTAssertEqual(Array(SaveTransfer.sanitized(st).candyChains.keys), ["rareCandy"])
     }
+
+    // MARK: What they brought new (`CandyRecap`)
+
+    private func entry(_ chain: [Int], at date: Date, _ edit: (inout DexEntry) -> Void = { _ in }) -> DexEntry {
+        var e = DexEntry(baseID: chain[0], finalID: chain[chain.count - 1], chainOrder: chain, rarity: .common, caughtAt: date)
+        edit(&e)
+        return e
+    }
+
+    func testTheRecapTellsWhatIsNewOnly() async throws {
+        let s = try store {
+            $0.inventory = ["rareCandy": 100]
+            $0.dex = [self.entry([16, 17], at: self.clock.now)]
+        }
+        clock.now += 60
+        XCTAssertNil(s.state.candyRecap)
+        s.setCandyChain(.rareCandy, on: true)
+        XCTAssertTrue(s.candyRecapNews.isEmpty)
+        await hatch(s)
+        XCTAssertEqual(s.candyRecapNews.map(\.speciesID), [18], "16 and 17 were there")
+        XCTAssertEqual(s.candyRecapNews.map(\.kind), [.species])
+        await hatch(s)
+        XCTAssertEqual(s.candyRecapNews.filter { !$0.isShiny }.count, 1, "a repeat adds nothing")
+        XCTAssertFalse(s.candyRecapWaits, "still on")
+
+        s.stopCandyChains()
+        XCTAssertTrue(s.candyRecapWaits)
+        s.markCandyRecapRead()
+        XCTAssertNil(s.state.candyRecap)
+    }
+
+    func testEachNewsHasItsKind() throws {
+        let start = clock.now, later = start + 60, after = start + 600
+        let costume = try XCTUnwrap(CostumeCatalog.entries.first { $0.speciesID == 25 && $0.form == nil })
+        let s = try store {
+            $0.dex = [self.entry([37, 38], at: start - 60), self.entry([25, 26], at: start - 60), self.entry([25], at: later),
+                      self.entry([16], at: later) { $0.releasedAt = later },
+                      self.entry([37, 38], at: later) { $0.isShiny = true },
+                      self.entry([37, 38], at: later) { $0.isShiny = true },
+                      self.entry([37, 38], at: later) { $0.form = PokemonForm("alola") },
+                      self.entry([25], at: later) { $0.costume = costume.code },
+                      self.entry([133], at: later), self.entry([133], at: later), self.entry([1], at: after)]
+            $0.fusionDex = [FusionDexEntry(key: FusionKey(head: 6, body: 3), isShiny: false, firstAt: start - 60),
+                            FusionDexEntry(key: FusionKey(head: 3, body: 6), isShiny: true, firstAt: later)]
+            $0.candyRecap = CandyRecap(since: start, until: start + 300, pikachuCostumes: [.belle])
+        }
+        let news = s.candyRecapNews
+        func ids(_ kind: NewCatch.Kind) -> [Int] { news.filter { $0.kind == kind }.map(\.speciesID) }
+        XCTAssertEqual(ids(.shiny), [37, 38])
+        XCTAssertEqual(ids(.form), [37, 38])
+        XCTAssertEqual(ids(.costume), [25, 25], "the Pokémon GO one and Pikachu's own")
+        XCTAssertEqual(ids(.species), [133], "neither the one sent off nor what came after")
+        XCTAssertEqual(ids(.fusion), [6])
+        XCTAssertEqual(ids(.gigantamax), [25], "a Pikachu that stays one: the first with the factor")
+        XCTAssertEqual(Set(news.map(\.id)).count, news.count)
+        XCTAssertTrue(s.candyRecapWaits)
+    }
+
+    func testARecapWithNothingNewIsDropped() async throws {
+        let s = try store {
+            $0.inventory = ["rareCandy": 5]
+            $0.dex = [self.entry([16, 17, 18], at: self.clock.now) { $0.isShiny = true }]
+        }
+        clock.now += 60
+        s.setCandyChain(.rareCandy, on: true)
+        await hatch(s)
+        s.stopCandyChains()
+        XCTAssertEqual(s.state.dex.count, 2)
+        XCTAssertNil(s.state.candyRecap)
+    }
+
+    /// Turned on by 3.0.10, which kept no recap: it starts where the candies did.
+    func testAChainFromBeforeTheRecapGetsOne() throws {
+        let url = try file {
+            $0.inventory = ["rareCandy": 5]
+            $0.candyChains = ["rareCandy": self.clock.now]
+        }
+        XCTAssertEqual(store(at: url).state.candyRecap?.since, clock.now)
+        var st = CompanionState()
+        st.candyRecap = CandyRecap(since: clock.now)
+        XCTAssertNil(SaveTransfer.sanitized(st).candyRecap, "no chain goes on with it")
+        st.candyRecap?.until = clock.now
+        XCTAssertNotNil(SaveTransfer.sanitized(st).candyRecap)
+    }
+
+    // MARK: Eggs put aside (`NextEgg`)
+
+    func testEggsPutAsideHatchNextInOrder() async throws {
+        let s = try store(rare: true) {
+            $0.inventory = ["rareCandy": 100, "uncommonEgg": 2, "shinyStone": 1, "rareEgg": 3]
+        }
+        XCTAssertFalse(s.toggleNextEgg(.item(.shinyStone)), "their own button serves without the candies")
+        s.setCandyChain(.rareCandy, on: true)
+        XCTAssertTrue(s.setEggChain(.item(.rareEgg)))
+        XCTAssertTrue(s.toggleNextEgg(.item(.shinyStone)))
+        XCTAssertTrue(s.toggleNextEgg(.item(.uncommonEgg)))
+        XCTAssertEqual(s.nextEggPlace(.item(.uncommonEgg)), 2)
+        XCTAssertEqual(s.itemCount(.shinyStone), 1, "in the Bag until then")
+
+        await hatch(s)
+        XCTAssertEqual(s.state.eggTypeGuarantee, .dragon)
+        XCTAssertEqual(s.itemCount(.shinyStone), 0)
+        XCTAssertEqual(s.state.nextEggs, [.item(.uncommonEgg)])
+        await hatch(s)
+        XCTAssertEqual(s.state.eggTier, .uncommon)
+        XCTAssertEqual(s.itemCount(.uncommonEgg), 1, "one of the two")
+        XCTAssertTrue(s.state.nextEggs.isEmpty)
+        XCTAssertEqual(s.itemCount(.rareEgg), 3, "the chain waited")
+    }
+
+    /// Every egg of the Bag can be put aside, and incubates as its own button makes it.
+    func testEveryBagEggCanBePutAside() async throws {
+        let splicedEgg = SplicedEgg(head: 6, body: 3)
+        let edit: (inout CompanionState) -> Void = {
+            $0.inventory = ["rareCandy": 100, "legendaryEgg": 1, "typeNullEgg": 1, "fossilEgg": 1, "christmasEgg": 1, "rareFusionEgg": 1]
+            $0.dex = (1...513).map { self.entry([$0], at: self.clock.now) }
+            $0.fusionsAnnounced = true
+            $0.dungeons.eggs = [DungeonEgg(id: "d", baseID: 150, form: nil, isShiny: true, sourceSpeciesID: 150)]
+            $0.splicedEggs = [splicedEgg]
+            $0.costumeEggs = [CostumeEgg(month: 12, id: "c")]
+        }
+        let eggs: [NextEgg] = [.item(.legendaryEgg), .item(.typeNullEgg), .item(.fossilEgg), .item(.christmasEgg), .item(.rareFusionEgg),
+                               .dungeon(id: "d"), .spliced(id: splicedEgg.id), .costume(month: 12)]
+        for egg in eggs {
+            let s = try store(edit)
+            s.setCandyChain(.rareCandy, on: true)
+            XCTAssertTrue(s.toggleNextEgg(egg), "\(egg)")
+            XCTAssertEqual(s.nextHatchTakes(.rareCandy), true, "the egg under way is a Pokémon's")
+            await hatch(s)
+            XCTAssertNil(s.state.active)
+            XCTAssertFalse(s.state.holds(egg), "\(egg) left the Bag")
+            XCTAssertFalse(s.incubatesOrdinaryEgg, "\(egg)")
+            XCTAssertEqual(s.state.eggIsFusion, egg.hatchesFusion, "\(egg)")
+            XCTAssertTrue(s.state.nextEggs.isEmpty)
+        }
+    }
+
+    func testAnEggPutAsideCanBeTakenBackOrSold() async throws {
+        let s = try store { $0.inventory = ["rareCandy": 100, "uncommonEgg": 1, "pokemonEgg": 2] }
+        s.setCandyChain(.rareCandy, on: true)
+        XCTAssertFalse(s.toggleNextEgg(.item(.pokemonEgg)), "a graduation gives the same for free")
+        s.toggleNextEgg(.item(.uncommonEgg))
+        s.toggleNextEgg(.item(.uncommonEgg))
+        await hatch(s)
+        XCTAssertTrue(s.incubatesOrdinaryEgg)
+        XCTAssertEqual(s.itemCount(.uncommonEgg), 1)
+        s.toggleNextEgg(.item(.uncommonEgg))
+        s.changeBag(.uncommonEgg, by: -1)
+        XCTAssertTrue(s.state.nextEggs.isEmpty)
+    }
 }

@@ -199,6 +199,9 @@ enum SaveTransfer {
         s.candyChains = s.candyChains.filter { key, _ in
             ItemKind(rawValue: key)?.isCandy == true && (s.inventory[key] ?? 0) > 0
         }
+        // No chain goes on with it: an open recap would count every graduation from then on.
+        if s.candyChains.isEmpty, s.candyRecap?.until == nil { s.candyRecap = nil }
+        s.nextEggs.removeAll { [s] in !s.holds($0) }
         if var advent = s.advent {
             advent.opened = advent.opened.filter { (1...AdventCalendar.boxes).contains($0) }
             s.advent = advent

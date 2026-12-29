@@ -136,6 +136,8 @@ final class PopoverNavigation {
     var showingCollectionStats = false
     /// The costumed Pokémon (`CostumeCollectionScreen`).
     var showingCostumes = false
+    /// What the candies given at each hatch brought new (`CandyRecapScreen`), from the banner over every screen.
+    var showingCandyRecap = false
     /// The battle forms (`BattleFormsScreen`), and its filter of the won ones, kept across openings.
     var showingBattleForms = false
     /// Tokedex 3's showcase, over the whole popover (`UpdateShowcaseView`).
@@ -244,6 +246,7 @@ final class PopoverNavigation {
         showingTypeChart = false
         showingCollectionStats = false
         showingCostumes = false
+        showingCandyRecap = false
         showingBattleForms = false
         showingShowcase = false
         showingRunHistory = false
@@ -324,7 +327,7 @@ struct PopoverView: View {
     var body: some View {
         VStack(spacing: 0) {
             // Over every screen, Settings too: it must not be forgotten.
-            CandyChainBanner(store: companion)
+            CandyChainBanner(store: companion, nav: nav)
             screens
         }
     }
@@ -335,7 +338,12 @@ struct PopoverView: View {
         // 이후 팝오버의 모든 버튼 클릭을 차단할 수 있음 — 팝오버 내부 화면 전환으로 처리
         @Bindable var nav = nav
         Group {
-            if nav.showSettings {
+            if nav.showingCandyRecap {
+                CandyRecapScreen(store: companion) {
+                    nav.showingCandyRecap = false
+                    companion.markCandyRecapRead()
+                }
+            } else if nav.showSettings {
                 SettingsView(
                     onClose: {
                         nav.showSettings = false
