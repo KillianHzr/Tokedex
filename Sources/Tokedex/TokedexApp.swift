@@ -887,6 +887,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         fallbackAnchor?.close()
         fallbackAnchor = nil
         popover.contentViewController = nil
+        // Closed on the recap, by a click elsewhere as usual: it was read, the banner does not come back.
+        if navigation.showingCandyRecap { companion.markCandyRecapRead() }
         syncMenuAnimation()
     }
 

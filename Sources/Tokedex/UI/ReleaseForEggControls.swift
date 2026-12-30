@@ -16,6 +16,8 @@ struct ReleaseForEggControls: View {
     let confirmText: String
     /// Why the button is greyed out though a companion is there (a Fossil Egg's own Pokémon), under it.
     var lockedHint: String? = nil
+    /// The egg this uses: put aside for the next graduation while candies are given at each hatch (`NextEggControls`).
+    var next: NextEgg? = nil
     let action: @MainActor () -> Bool
     @State private var stage: Stage = .idle
     @State private var failed = false
@@ -23,9 +25,16 @@ struct ReleaseForEggControls: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            controls
+            let aside = next.flatMap { store.offersNextEgg($0) || store.state.nextEggs.contains($0) ? $0 : nil }
+            // While an egg incubates nothing can be sent off: the greyed button leaves its place.
+            if aside == nil || store.hasActive { controls } else if !detail.isEmpty {
+                Text(detail).font(.caption2).foregroundStyle(.tertiary)
+            }
+            if let aside { NextEggControls(store: store, egg: aside) }
             ActionFailedNote(failed: $failed, text: store.l.actionFailed)
         }
+        // A confirmation left open was for the Pokémon that has gone, not for the next one.
+        .onChange(of: store.hasActive) { _, _ in stage = .idle }
     }
 
     @ViewBuilder

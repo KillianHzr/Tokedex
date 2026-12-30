@@ -28,7 +28,7 @@ struct DungeonEggCard: View {
             ReleaseForEggControls(store: store, nav: nav, detail: "", actionTitle: l.useItem,
                                   isAvailable: store.canUseDungeonEgg(egg.id), unavailableText: l.useNeedsPokemon,
                                   confirmText: l.stoneConfirm(store.displayName, name),
-                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil) {
+                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil, next: .dungeon(id: egg.id)) {
                 store.useDungeonEgg(egg.id)
             }
         }
@@ -72,7 +72,7 @@ struct WearerEggCard: View {
             ReleaseForEggControls(store: store, nav: nav, detail: "", actionTitle: l.useItem,
                                   isAvailable: store.canUseWearerEgg(egg.id), unavailableText: l.useNeedsPokemon,
                                   confirmText: l.stoneConfirm(store.displayName, name),
-                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil) {
+                                  lockedHint: store.isRaisingFossilEggPokemon ? l.fossilEggInProgress : nil, next: .wearer(id: egg.id)) {
                 store.useWearerEgg(egg.id)
             }
         }
