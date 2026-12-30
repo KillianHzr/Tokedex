@@ -27,6 +27,8 @@ struct DungeonTeamScreen: View {
     @State private var region: Int?
     @State private var showingRegions = false
     @State private var composing = false
+    /// How many times in a row the team explores it (`DungeonChain`).
+    @State private var times = 1
 
     var body: some View {
         let l = store.l
@@ -314,13 +316,17 @@ struct DungeonTeamScreen: View {
     private func footer(size: Int, rules: [DungeonRule], members: [DungeonCandidate], boss: BattleForm?, _ l: L) -> some View {
         let valid = DungeonTeamRules.isValid(members, size: size, rules: rules)
         return VStack(alignment: .leading, spacing: 6) {
-            // The automatic throws take the Master Ball at a legendary boss unless it stays home for this one.
-            if store.itemCount(.masterBall) > 0, store.mayMeetALegendary(dungeon, boss: boss) {
+            let most = store.maxDungeonChain(dungeon)
+            let times = min(self.times, most)
+            // The automatic throws take the Master Ball at a legendary boss unless it stays home for this one. In a chain,
+            // one won on the way may be thrown too.
+            if store.itemCount(.masterBall) > 0 || times > 1, store.mayMeetALegendary(dungeon, boss: boss) {
                 Toggle(isOn: $useMasterBall) {
                     Text(l.dungeonUseMasterBall(l.itemName(.masterBall))).font(.caption)
                 }
                 .toggleStyle(.checkbox)
             }
+            if most > 1 { DungeonChainPicker(store: store, dungeon: dungeon, times: $times, most: most) }
             HStack(alignment: .center, spacing: 8) {
                 if valid {
                     // Issue #206: beating the boss, then catching it; the reach odds went, the first line says it.
@@ -337,9 +343,12 @@ struct DungeonTeamScreen: View {
                     Text(l.dungeonTeamIncomplete).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 }
                 Spacer(minLength: 4)
-                let keys = store.keysToEnter(dungeon)
+                let keys = store.keysToEnter(dungeon) * times
                 Button(keys > 0 ? "\(l.dungeonSetOff) · 🗝️ \(keys)" : l.dungeonSetOff) {
-                    if store.startExpedition(dungeon, team: self.team, expectedBoss: shownBoss, keepsMasterBall: !useMasterBall) {
+                    let left = times > 1
+                        ? store.startDungeonChain(dungeon, team: self.team, times: times, keepsMasterBall: !useMasterBall)
+                        : store.startExpedition(dungeon, team: self.team, expectedBoss: shownBoss, keepsMasterBall: !useMasterBall)
+                    if left {
                         onDepart()
                     } else if dungeon.isChallenge {
                         // Midnight came: the new period's boss, shown and estimated before anything is spent.

@@ -830,6 +830,55 @@ extension L {
           "Pausiert, bis das Team zurück ist: Das aufgezogene Pokémon ruht so lange.",
           "Пауза до возвращения команды: выращиваемый покемон пока отдыхает.")
     }
+    // MARK: A dungeon explored in a row (`DungeonChain`)
+
+    var dungeonChainTimes: String {
+        t("연속 탐험", "In a row", "連続でたんけん", "Seguidas", "En boucle", "Em sequência", "In Folge", "Подряд")
+    }
+    /// Under the count: what a chain does without the player.
+    var dungeonChainHint: String {
+        t("같은 팀이 이기든 지든 다시 출발해요. 긴급 회복은 쓰지 않아요.",
+          "The same team sets off again, won or lost, without the emergency heal.",
+          "勝っても負けても同じチームが再出発します。きんきゅう回復は使いません。",
+          "El mismo equipo vuelve a partir, gane o pierda, sin la curación de urgencia.",
+          "La même équipe repart, victoire ou défaite, sans le soin d'urgence.",
+          "A mesma equipe parte de novo, vencendo ou perdendo, sem a cura de emergência.",
+          "Dasselbe Team bricht wieder auf, ob gewonnen oder verloren, ohne die Notheilung.",
+          "Та же команда отправляется снова, победа или поражение, без срочного лечения.")
+    }
+    func dungeonChainCost(_ tokens: String) -> String {
+        t("총 \(tokens) 토큰", "\(tokens) tokens in all", "合計\(tokens)トークン", "\(tokens) tokens en total", "\(tokens) tokens en tout",
+          "\(tokens) tokens no total", "insgesamt \(tokens) Tokens", "всего токенов: \(tokens)")
+    }
+    /// The banner's line: which one is under way, how many were won.
+    func dungeonChainProgress(_ current: Int, of total: Int, won: Int) -> String {
+        t("\(current)/\(total)번째 · 승리 \(won)", "Run \(current) of \(total) · won: \(won)", "\(current)/\(total)回目・勝利 \(won)",
+          "Vuelta \(current) de \(total) · ganadas: \(won)", "Tour \(current) sur \(total) · gagnés : \(won)",
+          "Volta \(current) de \(total) · vencidas: \(won)", "Runde \(current) von \(total) · gewonnen: \(won)",
+          "Заход \(current) из \(total) · побед: \(won)")
+    }
+    var dungeonChainLast: String {
+        t("이번이 마지막이에요", "This is the last one", "今回で最後です", "Esta es la última", "C'est le dernier tour", "Esta é a última",
+          "Das ist die letzte Runde", "Это последний заход")
+    }
+    var dungeonChainResume: String { t("계속하기", "Go on", "続ける", "Seguir", "Reprendre", "Continuar", "Weiter", "Продолжить") }
+    func dungeonChainLoot(_ n: Int) -> String { "\(dungeonLootTitle) ×\(n)" }
+    /// The ended chain's line: how many were explored of those asked for, how many won.
+    func dungeonChainOver(_ done: Int, of total: Int, won: Int) -> String {
+        t("끝: \(done)/\(total)번 · 승리 \(won)", "Done: \(done) of \(total) · won: \(won)", "終了：\(done)/\(total)回・勝利 \(won)",
+          "Fin: \(done) de \(total) · ganadas: \(won)", "Fini : \(done) sur \(total) · gagnés : \(won)",
+          "Fim: \(done) de \(total) · vencidas: \(won)", "Fertig: \(done) von \(total) · gewonnen: \(won)",
+          "Готово: \(done) из \(total) · побед: \(won)")
+    }
+    var dungeonChainNoLoot: String {
+        t("아직 전리품이 없어요.", "No loot yet.", "まだ戦利品はありません。", "Aún no hay botín.", "Pas encore de butin.", "Ainda sem espólio.",
+          "Noch keine Beute.", "Добычи пока нет.")
+    }
+    var dungeonChainLeaveEnds: String {
+        t("연속 탐험도 여기서 끝나요.", "The repeat runs stop too.", "連続たんけんもここで終わります。", "La serie también se acaba.",
+          "La boucle s'arrête aussi.", "A sequência também acaba.", "Die Folge endet ebenfalls.", "Серия заходов тоже закончится.")
+    }
+
     /// What leaving keeps (the owner, 2026-11-04): the floors crossed, not the one under way.
     var dungeonLeaveKeeps: String {
         t("지나온 층의 물건을 갖고 나와요. 지금 층은 아무것도 주지 않아요.",

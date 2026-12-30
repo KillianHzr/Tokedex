@@ -3273,9 +3273,12 @@ final class CompanionStore {
     private func creditGrowth(_ delta: Int) {
         var delta = delta
         if state.dungeons.budget == nil { state.dungeons.budget = DungeonBudget(start: state.usedSinceInstall - delta) }
-        if let left = feedExpedition(delta) {
+        passTheHealInADungeonChain()
+        // What an expedition left when it ended walks the next one of its chain.
+        while delta > 0, let left = feedExpedition(delta) {
             state.dungeons.budget?.dungeonTokens += delta - left
-            guard left > 0 else { return }
+            passTheHealInADungeonChain()
+            guard left < delta else { break }
             delta = left
         }
         creditGrowthPastTheDungeon(delta)

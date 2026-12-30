@@ -720,6 +720,8 @@ extension CompanionStore {
         if case .finished = e.phase { return }
         AppLog.write("dungeon: a step of \(e.dungeon.rawValue) did not come back last time, the expedition ends")
         let held = e.reserve
+        // A chain would walk the same team into the same crash.
+        changeDungeons { $0.chain?.isStopping = true }
         // A defeat, not a departure: the floors crossed keep their loot.
         ExpeditionEngine.finish(&e, won: false, context: context)
         changeDungeons { $0.expedition = e }
@@ -1296,5 +1298,7 @@ extension CompanionStore {
         // The day's thieves due strike at the team's return, at what it brought (the owner, 2026-11-16): a player back
         // from a dungeon who used its loot and set off again was never robbed.
         if !e.dungeon.isHideout { settleVillainAmbush(runLoot: loot) }
+        followDungeonChain(e.dungeon, won: won, leftEarly: leftEarly, tokens: e.tokensIn, loot: loot, move: unlockedMove,
+                           unlocked: unlocked)
     }
 }

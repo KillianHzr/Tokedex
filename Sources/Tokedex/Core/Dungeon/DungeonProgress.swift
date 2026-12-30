@@ -88,6 +88,8 @@ struct DungeonProgress: Codable, Sendable, Equatable {
     /// Eggs won: bosses and shinies caught, in the Bag until used.
     var eggs: [DungeonEgg] = []
     var lastResult: ExpeditionResult?
+    /// The dungeon explored several times in a row, then what it brought until it is read.
+    var chain: DungeonChain?
     /// Expeditions set off, which seeds each one and the Ruins of Alph's rules.
     var departures = 0
     /// Battle forms won (`BattleForm.key`), never used up: in the Pokédex, and for any graduated Pokémon of the species.
@@ -151,6 +153,7 @@ struct DungeonProgress: Codable, Sendable, Equatable {
         unlockedMoves = c.lenient(Set<String>.self, forKey: .unlockedMoves, default: [])
         eggs = c.lenient([Lossy<DungeonEgg>].self, forKey: .eggs, default: []).compactMap(\.value)
         lastResult = c.lenientOptional(ExpeditionResult.self, forKey: .lastResult)
+        chain = c.lenientOptional(DungeonChain.self, forKey: .chain)
         departures = c.lenient(Int.self, forKey: .departures, default: 0)
         // Only the forms this build knows: one a later build added waits, unread, for that build.
         battleForms = c.lenient(Set<String>.self, forKey: .battleForms, default: []).filter { BattleForms.form(key: $0) != nil }

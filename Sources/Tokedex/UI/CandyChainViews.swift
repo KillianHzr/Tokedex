@@ -41,18 +41,10 @@ struct CandyChainBanner: View {
     var body: some View {
         let kinds = store.chainedCandies
         if !kinds.isEmpty {
-            strip { running(kinds) }
+            ChainBannerStrip(tint: .orange) { running(kinds) }
         } else if store.candyRecapWaits, !nav.showingCandyRecap {
-            strip { over }
+            ChainBannerStrip(tint: .orange) { over }
         }
-    }
-
-    private func strip(@ViewBuilder _ content: () -> some View) -> some View {
-        HStack(spacing: 8) { content() }
-            .padding(.horizontal, PopoverMetrics.padding).padding(.vertical, 7)
-            .frame(width: PopoverMetrics.width)
-            .background(Color.orange.opacity(0.16))
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.orange.opacity(0.45)).frame(height: 1) }
     }
 
     @ViewBuilder
@@ -71,7 +63,7 @@ struct CandyChainBanner: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if news > 0 {
-                Button { nav.showingCandyRecap = true } label: {
+                Button { nav.showingDungeonChain = false; nav.showingCandyRecap = true } label: {
                     HStack(spacing: 3) {
                         Text(l.candyRecapCount(news)).underline()
                         Image(systemName: "chevron.right").font(.system(size: 8, weight: .bold))
@@ -106,7 +98,7 @@ struct CandyChainBanner: View {
             Text(l.candyRecapCount(store.candyRecapNews.count)).font(.caption2).foregroundStyle(.secondary)
         }
         Spacer(minLength: 4)
-        Button(l.changelogOpen) { nav.showingCandyRecap = true }
+        Button(l.changelogOpen) { nav.showingDungeonChain = false; nav.showingCandyRecap = true }
             .buttonStyle(.pill(prominent: true))
             .fixedSize()
         Button { store.markCandyRecapRead() } label: { Image(systemName: "xmark") }
@@ -120,6 +112,21 @@ struct CandyChainBanner: View {
 
     private func title(_ text: String) -> some View {
         Text(text).font(.caption.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A banner over every screen while something goes on by itself: the candies, a dungeon explored in a row.
+@MainActor
+struct ChainBannerStrip<Content: View>: View {
+    let tint: Color
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(spacing: 8) { content }
+            .padding(.horizontal, PopoverMetrics.padding).padding(.vertical, 7)
+            .frame(width: PopoverMetrics.width)
+            .background(tint.opacity(0.16))
+            .overlay(alignment: .bottom) { Rectangle().fill(tint.opacity(0.45)).frame(height: 1) }
     }
 }
 
