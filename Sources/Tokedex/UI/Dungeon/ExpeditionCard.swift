@@ -100,7 +100,7 @@ struct ExpeditionCard: View {
     /// Inline, as the Bag's confirmations: a sheet or an alert left behind by the closing popover would swallow clicks.
     private var abandonConfirmation: some View {
         return VStack(alignment: .leading, spacing: 6) {
-            Text(l.dungeonLeaveKeeps)
+            Text(store.runningDungeonChain == nil ? l.dungeonLeaveKeeps : "\(l.dungeonLeaveKeeps) \(l.dungeonChainLeaveEnds)")
                 .font(.caption).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 8) {

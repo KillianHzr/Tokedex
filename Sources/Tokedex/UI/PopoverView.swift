@@ -138,6 +138,8 @@ final class PopoverNavigation {
     var showingCostumes = false
     /// What the candies given at each hatch brought new (`CandyRecapScreen`), from the banner over every screen.
     var showingCandyRecap = false
+    /// What a dungeon explored several times in a row brought (`DungeonChainScreen`), from its banner.
+    var showingDungeonChain = false
     /// The battle forms (`BattleFormsScreen`), and its filter of the won ones, kept across openings.
     var showingBattleForms = false
     /// Tokedex 3's showcase, over the whole popover (`UpdateShowcaseView`).
@@ -247,6 +249,7 @@ final class PopoverNavigation {
         showingCollectionStats = false
         showingCostumes = false
         showingCandyRecap = false
+        showingDungeonChain = false
         showingBattleForms = false
         showingShowcase = false
         showingRunHistory = false
@@ -328,6 +331,7 @@ struct PopoverView: View {
         VStack(spacing: 0) {
             // Over every screen, Settings too: it must not be forgotten.
             CandyChainBanner(store: companion, nav: nav)
+            DungeonChainBanner(store: companion, nav: nav)
             screens
         }
     }
@@ -342,6 +346,11 @@ struct PopoverView: View {
                 CandyRecapScreen(store: companion) {
                     nav.showingCandyRecap = false
                     companion.markCandyRecapRead()
+                }
+            } else if nav.showingDungeonChain {
+                DungeonChainScreen(store: companion) {
+                    nav.showingDungeonChain = false
+                    companion.markDungeonChainRead()
                 }
             } else if nav.showSettings {
                 SettingsView(

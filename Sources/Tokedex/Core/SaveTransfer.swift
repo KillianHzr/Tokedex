@@ -324,6 +324,17 @@ enum SaveTransfer {
             e.log = clamped(e.log)
             p.expedition = e
         }
+        if var chain = p.chain {
+            chain.total = min(max(1, chain.total), DungeonChain.maxCount)
+            chain.done = min(max(0, chain.done), chain.total)
+            chain.won = min(max(0, chain.won), chain.done)
+            chain.tokens = clampToken(chain.tokens)
+            chain.loot = loot(chain.loot)
+            chain.loot.eggs = chain.loot.eggs.filter(isHatchable)
+            // Its expedition did not travel: nothing would set the next one off.
+            if p.expedition?.dungeon != chain.dungeon { chain.isOver = true }
+            p.chain = chain.isOver && chain.done < 2 ? nil : chain
+        }
         if var r = p.lastResult {
             r.tokens = clampToken(r.tokens)
             r.battles = count(r.battles)
