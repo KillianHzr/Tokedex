@@ -318,6 +318,37 @@ final class CandyChainTests: XCTestCase {
         XCTAssertNotNil(SaveTransfer.sanitized(st).candyRecap)
     }
 
+    /// Chained again before it was read: the recap goes on, without what came between the two.
+    func testAnUnreadRecapGoesOnWithoutWhatCameBetween() async throws {
+        let s = try store { $0.inventory = ["rareCandy": 5] }
+        s.setCandyChain(.rareCandy, on: true)
+        await hatch(s)
+        s.stopCandyChains()
+        let first = s.candyRecapNews.count
+        XCTAssertGreaterThan(first, 0)
+
+        let start = clock.now
+        var recap = try XCTUnwrap(s.state.candyRecap)
+        clock.now += 600
+        s.setCandyChain(.rareCandy, on: true)
+        recap.resume(at: clock.now)
+        XCTAssertEqual(s.state.candyRecap, recap)
+        XCTAssertNil(recap.until)
+        XCTAssertEqual(s.candyRecapNews.count, first, "still there")
+        XCTAssertTrue(recap.covers(start))
+        XCTAssertFalse(recap.covers(start + 300))
+        XCTAssertTrue(recap.covers(start + 600))
+
+        // What came in between is not told, and is known when it comes again.
+        let told = try store {
+            $0.dex = [self.entry([133], at: start + 300), self.entry([133], at: start + 700), self.entry([1], at: start + 700)]
+            $0.candyRecap = recap
+            $0.inventory = ["rareCandy": 5]
+            $0.candyChains = ["rareCandy": start]
+        }
+        XCTAssertEqual(told.candyRecapNews.filter { $0.kind == .species }.map(\.speciesID), [1])
+    }
+
     // MARK: Eggs put aside (`NextEgg`)
 
     func testEggsPutAsideHatchNextInOrder() async throws {
@@ -346,15 +377,19 @@ final class CandyChainTests: XCTestCase {
     /// Every egg of the Bag can be put aside, and incubates as its own button makes it.
     func testEveryBagEggCanBePutAside() async throws {
         let splicedEgg = SplicedEgg(head: 6, body: 3)
+        let wearerEgg = WearerEgg(id: "w", formKey: try XCTUnwrap(BattleForms.all.first { $0.speciesID == 384 }).key)
         let edit: (inout CompanionState) -> Void = {
-            $0.inventory = ["rareCandy": 100, "legendaryEgg": 1, "typeNullEgg": 1, "fossilEgg": 1, "christmasEgg": 1, "rareFusionEgg": 1]
+            $0.inventory = ["rareCandy": 100, "legendaryEgg": 1, "typeNullEgg": 1, "fossilEgg": 1, "christmasEgg": 1, "birthdayEgg": 1,
+                            "rareFusionEgg": 1]
             $0.dex = (1...513).map { self.entry([$0], at: self.clock.now) }
             $0.fusionsAnnounced = true
             $0.dungeons.eggs = [DungeonEgg(id: "d", baseID: 150, form: nil, isShiny: true, sourceSpeciesID: 150)]
             $0.splicedEggs = [splicedEgg]
             $0.costumeEggs = [CostumeEgg(month: 12, id: "c")]
+            $0.wearerEggs = [wearerEgg]
         }
-        let eggs: [NextEgg] = [.item(.legendaryEgg), .item(.typeNullEgg), .item(.fossilEgg), .item(.christmasEgg), .item(.rareFusionEgg),
+        let eggs: [NextEgg] = [.item(.legendaryEgg), .item(.typeNullEgg), .item(.fossilEgg), .item(.christmasEgg), .item(.birthdayEgg),
+                               .item(.rareFusionEgg), .wearer(id: "w"),
                                .dungeon(id: "d"), .spliced(id: splicedEgg.id), .costume(month: 12)]
         for egg in eggs {
             let s = try store(edit)
@@ -366,8 +401,49 @@ final class CandyChainTests: XCTestCase {
             XCTAssertFalse(s.state.holds(egg), "\(egg) left the Bag")
             XCTAssertFalse(s.incubatesOrdinaryEgg, "\(egg)")
             XCTAssertEqual(s.state.eggIsFusion, egg.hatchesFusion, "\(egg)")
+            switch egg {
+            case .dungeon: XCTAssertEqual(s.state.eggFromDungeon?.isShiny, true)
+            case .wearer: XCTAssertEqual(s.state.eggFromWearer, wearerEgg)
+            case .spliced: XCTAssertEqual(s.state.eggSpliced, splicedEgg)
+            case .item, .costume: break
+            }
             XCTAssertTrue(s.state.nextEggs.isEmpty)
         }
+    }
+
+    func testEggsPutAsideAreKeptAcrossALaunch() throws {
+        let url = try file { $0.inventory = ["rareCandy": 100, "uncommonEgg": 1, "shinyStone": 1] }
+        let s = store(at: url)
+        s.setCandyChain(.rareCandy, on: true)
+        s.toggleNextEgg(.item(.shinyStone))
+        s.toggleNextEgg(.item(.uncommonEgg))
+        XCTAssertEqual(store(at: url).state.nextEggs, [.item(.shinyStone), .item(.uncommonEgg)])
+
+        var st = s.state
+        st.inventory["shinyStone"] = nil
+        st.nextEggs.append(.dungeon(id: "gone"))
+        XCTAssertEqual(SaveTransfer.sanitized(st).nextEggs, [.item(.uncommonEgg)])
+    }
+
+    /// One on hold (the graduation gives the same egg for free) lets the others through, and does not count in the line.
+    func testAnEggOnHoldLetsTheOthersThrough() async throws {
+        let s = try store {
+            $0.inventory = ["rareCandy": 100, "pokemonEgg": 1, "uncommonEgg": 1]
+            $0.dex = (1...513).map { self.entry([$0], at: self.clock.now) }
+            $0.fusionsAnnounced = true
+            $0.hatchMode = .fusion
+        }
+        s.setCandyChain(.rareCandy, on: true)
+        XCTAssertTrue(s.toggleNextEgg(.item(.pokemonEgg)), "Home makes fusions: this one is worth it")
+        XCTAssertTrue(s.toggleNextEgg(.item(.uncommonEgg)))
+        XCTAssertEqual(s.nextEggPlace(.item(.uncommonEgg)), 2)
+        s.setHatchMode(.pokemon)
+        XCTAssertNil(s.nextEggPlace(.item(.pokemonEgg)))
+        XCTAssertEqual(s.nextEggPlace(.item(.uncommonEgg)), 1)
+        await hatch(s)
+        XCTAssertEqual(s.state.eggTier, .uncommon)
+        XCTAssertEqual(s.state.nextEggs, [.item(.pokemonEgg)])
+        XCTAssertEqual(s.itemCount(.pokemonEgg), 1)
     }
 
     func testAnEggPutAsideCanBeTakenBackOrSold() async throws {

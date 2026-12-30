@@ -2958,7 +2958,7 @@ final class CompanionStore {
     /// dropped when nothing was new.
     private func followCandyRecap() {
         if !chainedCandies.isEmpty {
-            if state.candyRecap == nil { state.candyRecap = CandyRecap(since: clock()) } else { state.candyRecap?.until = nil }
+            if state.candyRecap == nil { state.candyRecap = CandyRecap(since: clock()) } else { state.candyRecap?.resume(at: clock()) }
         } else if state.candyRecap != nil, state.candyRecap?.until == nil {
             state.candyRecap?.until = clock()
             if candyRecapNews.isEmpty { state.candyRecap = nil }

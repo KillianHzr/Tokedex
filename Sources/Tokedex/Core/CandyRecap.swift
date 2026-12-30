@@ -9,8 +9,20 @@ struct CandyRecap: Codable, Equatable, Sendable {
     var until: Date?
     /// Pikachu's costumes won meanwhile, which no record of the Pokédex dates.
     var pikachuCostumes: [PikachuCostume] = []
+    /// The times without candies, when it went on before being read: what came then is not theirs.
+    var gaps: [Gap] = []
 
-    func covers(_ date: Date) -> Bool { date >= since && until.map { date <= $0 } != false }
+    struct Gap: Codable, Equatable, Sendable { let from, to: Date }
+
+    func covers(_ date: Date) -> Bool {
+        date >= since && until.map { date <= $0 } != false && !gaps.contains { $0.from < date && date < $0.to }
+    }
+
+    /// Candies are chained again before it was read.
+    mutating func resume(at now: Date) {
+        if let until { gaps.append(Gap(from: until, to: now)) }
+        until = nil
+    }
 }
 
 /// One cell of the recap: a look the collection did not have.
@@ -67,8 +79,8 @@ extension CompanionState {
 }
 
 extension CompanionStore {
-    /// The recap's cells, by kind then the latest first, a line in the order it evolves: each look in one place, under the rarest thing it is. What the
-    /// Pokédex held before counts, graduated only, as everywhere else.
+    /// The recap's cells, by kind then the latest first, a line in the order it evolves: each look in one place, under
+    /// the rarest thing it is. What the Pokédex held before counts, graduated only, as everywhere else.
     func makeCandyRecapNews() -> [NewCatch] {
         guard let recap = state.candyRecap else { return [] }
         var species = Set<Int>(), forms = Set<DexSpeciesKey>(), shinies = Set<DexSpeciesKey>(), costumes = Set<String>()
@@ -83,13 +95,15 @@ extension CompanionStore {
             costumes.formUnion(stages(e).map(\.key))
         }
         let graduated = state.dex.filter { !$0.isReleased }
-        let recent = graduated.filter { $0.caughtAt.map(recap.covers) == true }
-        guard !recent.isEmpty || !recap.pikachuCostumes.isEmpty || state.fusionDex.contains(where: { recap.covers($0.firstAt) })
+        guard graduated.contains(where: { $0.caughtAt.map(recap.covers) == true }) || !recap.pikachuCostumes.isEmpty || state.fusionDex.contains(where: { recap.covers($0.firstAt) })
         else { return [] }
         var earlier = graduated.filter { $0.caughtAt.map { $0 < recap.since } ?? true }
         earlier.forEach(hold)
         var news: [[NewCatch]] = []   // one catch each
-        for e in recent {
+        for e in graduated {
+            guard let caughtAt = e.caughtAt, caughtAt >= recap.since else { continue }
+            defer { hold(e); earlier.append(e) }
+            guard recap.covers(caughtAt) else { continue }
             let newCostumes = Dictionary(stages(e).filter { !costumes.contains($0.key) }.map { ($0.speciesID, $0) }, uniquingKeysWith: { a, _ in a })
             let bringsWearer = GigantamaxFactor.bringsFirstWearer(finalID: e.finalID, hasFactor: e.hasGigantamaxFactor, among: earlier)
             news.append(e.chainOrder.compactMap { id in
@@ -103,8 +117,6 @@ extension CompanionStore {
                     NewCatch(kind: $0, speciesID: id, form: e.spriteForm(at: id), isShiny: e.isShiny, names: e.names?[id])
                 }
             })
-            hold(e)
-            earlier.append(e)
         }
         news += recap.pikachuCostumes.map { [NewCatch(kind: .costume, speciesID: PikachuCostume.speciesID, form: $0.form)] }
         news += state.fusionDex.filter { recap.covers($0.firstAt) }.map {
@@ -137,6 +149,6 @@ extension CompanionStore {
     /// button never comes.
     func offersNextEgg(_ egg: NextEgg) -> Bool { !chainedCandies.isEmpty && canHatchNext(egg) }
 
-    /// This egg's place among those put aside, from 1.
-    func nextEggPlace(_ egg: NextEgg) -> Int? { state.nextEggs.firstIndex(of: egg).map { $0 + 1 } }
+    /// This egg's place among those put aside, from 1. Nil when it is not, or cannot hatch now: the others go first.
+    func nextEggPlace(_ egg: NextEgg) -> Int? { state.nextEggs.filter(canHatchNext).firstIndex(of: egg).map { $0 + 1 } }
 }

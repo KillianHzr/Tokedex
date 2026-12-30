@@ -40,19 +40,20 @@ struct NextEggControls: View {
 
     var body: some View {
         let l = store.l
-        let place = store.nextEggPlace(egg)
+        let isAside = store.state.nextEggs.contains(egg)
         HStack(spacing: 8) {
-            if let place {
-                let comes = store.canHatchNext(egg)
-                Label(comes ? l.nextEggQueued(place) : l.eggChainPaused, systemImage: comes ? "clock" : "pause.circle")
+            if isAside {
+                let place = store.nextEggPlace(egg)
+                Label(place.map(l.nextEggQueued) ?? l.eggChainPaused, systemImage: place == nil ? "pause.circle" : "clock")
                     .font(.caption2.weight(.semibold)).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text(l.nextEggHint(raising: store.hasActive)).font(.caption2).foregroundStyle(.tertiary)
+                Text(store.state.nextEggs.contains(where: store.canHatchNext) ? l.nextEggHintInLine : l.nextEggHint(raising: store.hasActive))
+                    .font(.caption2).foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 4)
-            Button(place == nil ? l.nextEggStart : l.cancel) { store.toggleNextEgg(egg) }
+            Button(isAside ? l.cancel : l.nextEggStart) { store.toggleNextEgg(egg) }
                 .buttonStyle(.pill())
                 .fixedSize()
         }

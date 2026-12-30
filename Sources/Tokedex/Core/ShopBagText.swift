@@ -95,7 +95,7 @@ extension L {
 /// The eggs put aside (`NextEggControls`) and what the candies brought new (`CandyRecapScreen`).
 extension L {
     var nextEggStart: String {
-        t("다음에 품기", "Hatch next", "次にかえす", "Incubar después", "Incuber ensuite", "Chocar depois", "Danach ausbrüten", "Следующим")
+        t("다음에 품기", "Hatch next", "次に温める", "Incubar a continuación", "Incuber ensuite", "Chocar em seguida", "Danach ausbrüten", "Следующим")
     }
     func nextEggHint(raising: Bool) -> String {
         raising
@@ -103,6 +103,11 @@ extension L {
                 "Juste après le Pokémon en cours", "Logo após o Pokémon que você cria", "Gleich nach dem aktuellen Pokémon", "Сразу после текущего покемона")
             : t("지금 품은 알 다음에", "Right after your current egg", "今のタマゴのあとに", "Justo después del huevo actual",
                 "Juste après l'œuf en cours", "Logo após o ovo atual", "Gleich nach dem aktuellen Ei", "Сразу после текущего яйца")
+    }
+    /// Others are put aside already: it goes after them.
+    var nextEggHintInLine: String {
+        t("줄 세운 알 다음에", "After the eggs in line", "順番待ちのタマゴのあとに", "Después de los huevos en cola",
+          "Après les œufs en file", "Depois dos ovos na fila", "Nach den eingereihten Eiern", "После яиц в очереди")
     }
     /// Put aside, at this place in the list.
     func nextEggQueued(_ place: Int) -> String {
@@ -123,7 +128,7 @@ extension L {
     }
     var candyRecapOver: String {
         t("사탕 자동 사용 끝", "Automatic candies: done", "アメの自動使用が終了", "Caramelos automáticos: fin", "Bonbons enchaînés : fini",
-          "Doces automáticos: fim", "Automatische Bonbons: fertig", "Конфеты автоматически: всё")
+          "Doces automáticos: fim", "Automatische Bonbons: fertig", "Автоконфеты: завершено")
     }
     func newCatchKind(_ kind: NewCatch.Kind) -> String {
         switch kind {
