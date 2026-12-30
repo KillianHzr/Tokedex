@@ -837,14 +837,14 @@ extension L {
     }
     /// Under the count: what a chain does without the player.
     var dungeonChainHint: String {
-        t("같은 팀이 이기든 지든 다시 출발해요. 긴급 회복은 쓰지 않아요.",
-          "The same team sets off again, won or lost, without the emergency heal.",
-          "勝っても負けても同じチームが再出発します。きんきゅう回復は使いません。",
-          "El mismo equipo vuelve a partir, gane o pierda, sin la curación de urgencia.",
-          "La même équipe repart, victoire ou défaite, sans le soin d'urgence.",
-          "A mesma equipe parte de novo, vencendo ou perdendo, sem a cura de emergência.",
-          "Dasselbe Team bricht wieder auf, ob gewonnen oder verloren, ohne die Notheilung.",
-          "Та же команда отправляется снова, победа или поражение, без срочного лечения.")
+        t("이길 때마다 같은 팀이 다시 출발하고, 지면 멈춰요. 긴급 회복은 쓰지 않아요.",
+          "The same team sets off again after each win; a defeat stops it. Without the emergency heal.",
+          "勝つたびに同じチームが再出発し、負けると止まります。きんきゅう回復は使いません。",
+          "El mismo equipo vuelve a partir tras cada victoria; una derrota lo para. Sin la curación de urgencia.",
+          "La même équipe repart après chaque victoire ; une défaite arrête tout. Sans le soin d'urgence.",
+          "A mesma equipe parte de novo após cada vitória; uma derrota para tudo. Sem a cura de emergência.",
+          "Dasselbe Team bricht nach jedem Sieg wieder auf; eine Niederlage beendet die Folge. Ohne die Notheilung.",
+          "Та же команда отправляется снова после каждой победы, поражение всё останавливает. Без срочного лечения.")
     }
     func dungeonChainCost(_ tokens: String) -> String {
         t("총 \(tokens) 토큰", "\(tokens) tokens in all", "合計\(tokens)トークン", "\(tokens) tokens en total", "\(tokens) tokens en tout",
@@ -869,6 +869,18 @@ extension L {
           "Fin: \(done) de \(total) · ganadas: \(won)", "Fini : \(done) sur \(total) · gagnés : \(won)",
           "Fim: \(done) de \(total) · vencidas: \(won)", "Fertig: \(done) von \(total) · gewonnen: \(won)",
           "Готово: \(done) из \(total) · побед: \(won)")
+    }
+    /// The ended chain's line when a defeat stopped it.
+    func dungeonChainLost(_ at: Int, of total: Int, won: Int) -> String {
+        t("\(at)/\(total)번째에서 패배 · 승리 \(won)", "Lost run \(at) of \(total) · won: \(won)", "\(at)/\(total)回目で敗北・勝利 \(won)",
+          "Derrota en la vuelta \(at) de \(total) · ganadas: \(won)", "Défaite au tour \(at) sur \(total) · gagnés : \(won)",
+          "Derrota na volta \(at) de \(total) · vencidas: \(won)", "Niederlage in Runde \(at) von \(total) · gewonnen: \(won)",
+          "Поражение в заходе \(at) из \(total) · побед: \(won)")
+    }
+    /// How an ended chain went.
+    func dungeonChainEnd(_ chain: DungeonChain) -> String {
+        chain.isLost ? dungeonChainLost(chain.done, of: chain.total, won: chain.won)
+            : dungeonChainOver(chain.done, of: chain.total, won: chain.won)
     }
     var dungeonChainNoLoot: String {
         t("아직 전리품이 없어요.", "No loot yet.", "まだ戦利品はありません。", "Aún no hay botín.", "Pas encore de butin.", "Ainda sem espólio.",

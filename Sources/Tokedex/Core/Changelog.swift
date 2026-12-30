@@ -68,14 +68,14 @@ enum Changelog {
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2026-12-30", entries: [
             .new("2026-12-30-dungeon-chain") { l in
-                l.t("던전을 여러 번 이어서 탐험할 수 있어요. 팀 화면에서 횟수를 고르면 같은 팀이 이기든 지든 다시 출발해요. 모든 화면 위에 띠가 보이고, 거기서 지금 탐험을 마지막으로 멈출 수 있어요. 모은 전리품도 거기서 한꺼번에 볼 수 있어요.",
-                    "A dungeon can be explored several times in a row: pick how many on the team screen, and the same team sets off again, won or lost. A banner stays on top of every screen, with a button to stop after the current one and all the loot added up.",
-                    "ダンジョンを続けて何度もたんけんできます。チーム画面で回数を選ぶと、勝っても負けても同じチームが再出発します。どの画面の上にも帯が出て、今のたんけんを最後に止められ、集めた戦利品もまとめて見られます。",
-                    "Una mazmorra se puede explorar varias veces seguidas: elige cuántas en la pantalla del equipo y el mismo equipo vuelve a partir, gane o pierda. Una franja sigue arriba en todas las pantallas, con un botón para parar tras la actual y todo el botín sumado.",
-                    "Un donjon peut s'explorer plusieurs fois en boucle : choisis combien sur l'écran d'équipe, et la même équipe repart, victoire ou défaite. Un bandeau reste en haut de tous les écrans, avec un bouton pour arrêter après le donjon en cours et tout le butin additionné.",
-                    "Uma masmorra pode ser explorada várias vezes seguidas: escolha quantas na tela da equipe, e a mesma equipe parte de novo, vencendo ou perdendo. Uma faixa fica no topo de todas as telas, com um botão para parar após a atual e todo o espólio somado.",
-                    "Ein Dungeon lässt sich mehrmals in Folge erkunden: Wähle auf der Teamseite, wie oft, und dasselbe Team bricht wieder auf, ob gewonnen oder verloren. Ein Banner bleibt über jeder Ansicht, mit einem Knopf zum Aufhören nach der laufenden Runde und der gesamten Beute.",
-                    "Подземелье можно проходить несколько раз подряд: выберите, сколько, на экране команды, и та же команда отправится снова, победа или поражение. Полоса остаётся вверху каждого экрана: в ней кнопка, чтобы остановиться после текущего захода, и вся добыча вместе.")
+                l.t("던전을 여러 번 이어서 탐험할 수 있어요. 팀 화면에서 횟수를 고르면 이길 때마다 같은 팀이 다시 출발하고, 지면 멈춰요. 모든 화면 위에 띠가 보이고, 거기서 지금 탐험을 마지막으로 멈출 수 있어요. 모은 전리품도 거기서 한꺼번에 볼 수 있어요.",
+                    "A dungeon can be explored several times in a row: pick how many on the team screen, and the same team sets off again after each win; a defeat stops it. A banner stays on top of every screen, with a button to stop after the current one and all the loot added up.",
+                    "ダンジョンを続けて何度もたんけんできます。チーム画面で回数を選ぶと、勝つたびに同じチームが再出発し、負けると止まります。どの画面の上にも帯が出て、今のたんけんを最後に止められ、集めた戦利品もまとめて見られます。",
+                    "Una mazmorra se puede explorar varias veces seguidas: elige cuántas en la pantalla del equipo y el mismo equipo vuelve a partir tras cada victoria; una derrota lo para. Una franja sigue arriba en todas las pantallas, con un botón para parar tras la actual y todo el botín sumado.",
+                    "Un donjon peut s'explorer plusieurs fois en boucle : choisis combien sur l'écran d'équipe, et la même équipe repart après chaque victoire ; une défaite arrête tout. Un bandeau reste en haut de tous les écrans, avec un bouton pour arrêter après le donjon en cours et tout le butin additionné.",
+                    "Uma masmorra pode ser explorada várias vezes seguidas: escolha quantas na tela da equipe, e a mesma equipe parte de novo após cada vitória; uma derrota para tudo. Uma faixa fica no topo de todas as telas, com um botão para parar após a atual e todo o espólio somado.",
+                    "Ein Dungeon lässt sich mehrmals in Folge erkunden: Wähle auf der Teamseite, wie oft, und dasselbe Team bricht nach jedem Sieg wieder auf; eine Niederlage beendet die Folge. Ein Banner bleibt über jeder Ansicht, mit einem Knopf zum Aufhören nach der laufenden Runde und der gesamten Beute.",
+                    "Подземелье можно проходить несколько раз подряд: выберите, сколько, на экране команды, и та же команда отправится снова после каждой победы, поражение всё останавливает. Полоса остаётся вверху каждого экрана: в ней кнопка, чтобы остановиться после текущего захода, и вся добыча вместе.")
             },
             .new("2026-12-30-candy-recap") { l in
                 l.t("사탕을 부화할 때마다 쓰는 동안 새로 얻은 것(이로치, 코스튬, 폼, 퓨전, 새 포켓몬)만 위쪽 띠의 버튼에서 모아 볼 수 있어요. 사탕이 끝나도 확인할 때까지 남아 있어요.",

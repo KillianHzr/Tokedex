@@ -22,6 +22,8 @@ struct DungeonChain: Codable, Sendable, Equatable {
     /// Stopped by the player: the expedition under way is its last.
     var isStopping = false
     var isOver = false
+    /// A defeat ended it (Killian, 2026-12-30: "ça doit arrêter la boucle si on perd un donjon").
+    var isLost = false
 
     /// The expedition under way, from 1.
     var current: Int { min(done + 1, total) }
@@ -43,7 +45,8 @@ extension DungeonChain {
                   moves: c.lenient([String].self, forKey: .moves, default: []),
                   unlocked: c.lenient([Lossy<DungeonID>].self, forKey: .unlocked, default: []).compactMap(\.value),
                   isStopping: c.lenient(Bool.self, forKey: .isStopping, default: false),
-                  isOver: c.lenient(Bool.self, forKey: .isOver, default: false))
+                  isOver: c.lenient(Bool.self, forKey: .isOver, default: false),
+                  isLost: c.lenient(Bool.self, forKey: .isLost, default: false))
     }
 }
 
@@ -94,12 +97,13 @@ extension CompanionStore {
         persist()
     }
 
-    /// An expedition of the chain ended, won or lost: its loot is added, and the team sets off again, unless it was the
+    /// An expedition of the chain ended: its loot is added, and the team sets off again, unless it lost, it was the
     /// last, the player left it, or the team can no longer go (a key stolen, a member sent off).
     func followDungeonChain(_ dungeon: DungeonID, won: Bool, leftEarly: Bool, tokens: Int, loot: ExpeditionLoot, move: String?,
                             unlocked: [DungeonID]) {
         guard var chain = dungeonChain, !chain.isOver, chain.dungeon == dungeon else { return }
-        let goesOn = !leftEarly && !chain.isLast
+        let goesOn = won && !chain.isLast
+        chain.isLost = !won && !leftEarly
         chain.done += 1
         if won { chain.won += 1 }
         chain.tokens += tokens

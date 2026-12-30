@@ -128,21 +128,39 @@ final class DungeonChainTests: XCTestCase {
         s.abandonExpedition()
         XCTAssertNil(s.expedition)
         XCTAssertEqual(s.endedDungeonChain?.done, 2)
+        XCTAssertEqual(s.endedDungeonChain?.isLost, false, "left, not lost")
     }
 
-    func testADefeatDoesNotStopIt() throws {
-        let s = try store()
-        s.startDungeonChain(.viridianForest, team: team, times: 2)
+    /// Spent, and slower than any wild Pokémon: the team falls at its next battle.
+    private func weaken(_ s: CompanionStore) {
         s.changeDungeons { progress in
-            for i in progress.expedition?.team.indices ?? 0..<0 {   // spent, and slower than any wild Pokémon
+            for i in progress.expedition?.team.indices ?? 0..<0 {
                 progress.expedition?.team[i].spec.hp = 1
                 for stat in [\BattleStats.defense, \.specialDefense, \.speed] { progress.expedition?.team[i].spec.stats[keyPath: stat] = 1 }
             }
         }
+    }
+
+    /// Killian, 2026-12-30: "ça doit arrêter la boucle si on perd un donjon".
+    func testADefeatStopsIt() throws {
+        let s = try store()
+        s.startDungeonChain(.viridianForest, team: team, times: 10)
         walk(s, until: 1)
-        XCTAssertEqual(s.dungeonProgress.history.first?.won, false)
-        XCTAssertEqual(s.runningDungeonChain?.won, 0)
-        XCTAssertEqual(s.runningDungeonChain?.current, 2)
+        XCTAssertEqual(s.runningDungeonChain?.won, 1)
+        weaken(s)
+        walk(s, until: 2)
+        XCTAssertNil(s.expedition)
+        let chain = try XCTUnwrap(s.endedDungeonChain)
+        XCTAssertTrue(chain.isLost)
+        XCTAssertEqual([chain.done, chain.won], [2, 1])
+        XCTAssertEqual(s.dungeonProgress.lastResult?.won, false, "its return is shown")
+
+        // At the first one, that return tells it all.
+        s.startDungeonChain(.viridianForest, team: team, times: 10)
+        weaken(s)
+        walk(s, until: 1)
+        XCTAssertNil(s.expedition)
+        XCTAssertNil(s.dungeonChain)
     }
 
     /// Nobody is there to answer: the team goes on without the heal, the wallet untouched.
@@ -171,7 +189,8 @@ final class DungeonChainTests: XCTestCase {
             }
             let tokens = s.dungeonCost(.viridianForest) * 9 / 10
             credit(s, tokens)
-            if s.expedition?.healOffered == true || s.dungeonProgress.history.count > 0 { offered += 1 }
+            guard let expedition = s.expedition else { continue }   // lost without the heal: the chain is over
+            if expedition.healOffered { offered += 1 }
             XCTAssertEqual(s.dungeonProgress.budget?.dungeonTokens, tokens, "seed \(seed)")
             XCTAssertEqual(s.state.active?.usedAtStage, 0, "seed \(seed)")
             XCTAssertTrue(s.growthPaused)

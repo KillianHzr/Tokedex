@@ -98,11 +98,12 @@ struct DungeonChainBanner: View {
     @ViewBuilder
     private func over(_ chain: DungeonChain) -> some View {
         let l = store.l
-        glyph("checkmark.circle")
+        glyph(chain.isLost ? "xmark.circle" : "checkmark.circle")
         VStack(alignment: .leading, spacing: 1) {
             title(l.dungeonName(chain.dungeon))
-            Text(l.dungeonChainOver(chain.done, of: chain.total, won: chain.won))
+            Text(l.dungeonChainEnd(chain))
                 .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
+                .fixedSize(horizontal: false, vertical: true)
         }
         Spacer(minLength: 4)
         Button(l.changelogOpen) { open() }.buttonStyle(.pill(prominent: true)).fixedSize()
@@ -153,7 +154,7 @@ struct DungeonChainScreen: View {
             DungeonIcon(id: chain.dungeon, size: 28, boss: nil)
             VStack(alignment: .leading, spacing: 1) {
                 Text(l.dungeonName(chain.dungeon)).font(.callout.weight(.semibold))
-                Text(chain.isOver ? l.dungeonChainOver(chain.done, of: chain.total, won: chain.won)
+                Text(chain.isOver ? l.dungeonChainEnd(chain)
                      : l.dungeonChainProgress(chain.current, of: chain.total, won: chain.won))
                     .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 Text(l.dungeonChainCost(TokenFormatter.compact(chain.tokens)))
