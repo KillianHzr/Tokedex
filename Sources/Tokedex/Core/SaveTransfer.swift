@@ -167,6 +167,7 @@ enum SaveTransfer {
         // Counts are added to (a treasure, a claim, a purchase): one near Int.max trapped at its next add, at every
         // launch. Capped far above any real count: no item is dropped.
         s.inventory = s.inventory.mapValues { min(max(0, $0), maxItemCount) }
+        s.eggsThrownAway = s.eggsThrownAway.mapValues { min(max(0, $0), maxItemCount) }
         s.unseenTreasures = s.unseenTreasures.mapValues { min(max(0, $0), maxItemCount) }
         s.candyCrumbs = min(max(0, s.candyCrumbs), maxItemCount)
         s.fusionCandyCrumbs = min(max(0, s.fusionCandyCrumbs), maxItemCount)

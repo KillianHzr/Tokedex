@@ -38,6 +38,7 @@ struct ShopView: View {
                         }
                     }
                 }
+                if current == .eggs { PrizeWheelCard(store: store) }
             }
             .reservesScrollerLane()
         }
@@ -287,7 +288,7 @@ private struct ShopPrice: View {
 
 /// What the wallet lacks, in place of the Buy button: "Not enough tokens" said nothing of how many.
 @MainActor
-private struct ShopMissing: View {
+struct ShopMissing: View {
     let store: CompanionStore
     let total: Int
 

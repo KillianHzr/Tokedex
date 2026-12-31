@@ -9,6 +9,7 @@ struct CostumeEggCard: View {
     let nav: PopoverNavigation
     let egg: CostumeEgg
     var count = 1
+    @State private var discarding = false
 
     var body: some View {
         let l = store.l
@@ -22,6 +23,8 @@ struct CostumeEggCard: View {
                         Text(name).font(.callout.weight(.semibold)).lineLimit(1)
                         Text("×\(count)").font(.caption.weight(.bold))
                             .foregroundStyle(.secondary).monospacedDigit()
+                        Spacer(minLength: 4)
+                        DiscardButton(store: store, item: .costume(month: egg.month), name: name, isOpen: $discarding)
                     }
                     Text(locked ? l.costumeEggLocked : l.costumeEggDrawnAtOpening)
                         .font(.caption).foregroundStyle(locked ? Color.readableOrange : .secondary)
@@ -32,8 +35,8 @@ struct CostumeEggCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                Spacer(minLength: 0)
             }
+            DiscardStrip(store: store, item: .costume(month: egg.month), name: name, isOpen: $discarding)
             ReleaseForEggControls(store: store, nav: nav, detail: "", actionTitle: l.useItem,
                                   isAvailable: store.canUseCostumeEgg(egg.id),
                                   unavailableText: locked ? l.costumeEggLockedShort : l.useNeedsPokemon,

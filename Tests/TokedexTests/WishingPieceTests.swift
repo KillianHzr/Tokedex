@@ -203,6 +203,32 @@ final class WishingPieceTests: XCTestCase {
         }
     }
 
+    /// Issue #279: the week's challenge won always gives a Legendary Key, the day's one time in five, a T4 dungeon too.
+    func testAChallengeWonGivesALegendaryKey() throws {
+        func rolls(_ seed: UInt64) -> (piece: Int, key: Int) {
+            var random = BattleRandom(seed: seed ^ 0xFEED_F00D)
+            return (random.below(10_000), random.below(10_000))
+        }
+        let hit = try XCTUnwrap((0..<10_000 as Range<UInt64>).first { rolls($0).key < 2_000 })
+        let miss = try XCTUnwrap((0..<10_000 as Range<UInt64>).first { rolls($0).key >= 2_000 })
+        for (id, seed, keys) in [(DungeonID.daily, hit, 1), (.daily, miss, 0), (.weekly, miss, 1)] {
+            let s = try store(pieces: 0, clock: Clock(try wednesday()))
+            let before = s.itemCount(.legendaryKey)
+            XCTAssertTrue(s.startExpedition(id, team: team.map(\.id)))
+            s.changeDungeons {
+                $0.expedition?.seed = seed
+                $0.expedition?.phase = .capture(throwsLeft: 3)
+            }
+            s.endCapture()
+            XCTAssertEqual(s.dungeonProgress.lastResult?.won, true)
+            XCTAssertEqual(s.itemCount(.legendaryKey) - before, keys, "\(id) \(seed)")
+        }
+        XCTAssertEqual(CompanionStore.victoryExtraOdds(.t4, dungeon: nil).first { $0.item == .legendaryKey }?.percent, 20)
+        for tier in [DungeonTier.t1, .t2, .t5] {
+            XCTAssertFalse(CompanionStore.victoryExtraOdds(tier, dungeon: nil).contains { $0.item == .legendaryKey }, "\(tier)")
+        }
+    }
+
     /// Fifty in a thousand of the T4 and T5 leaders' chests, taken from the Rare Egg; every table still adds up to a
     /// thousand. Nothing in an ordinary dungeon's loot, the Explorer Kit or the Shop.
     func testTheOtherSources() {

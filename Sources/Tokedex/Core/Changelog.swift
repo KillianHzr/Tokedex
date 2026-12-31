@@ -76,6 +76,48 @@ enum Changelog {
 
     static let days: [ChangelogDay] = [
         ChangelogDay(date: "2027-01-01", entries: [
+            .new("2027-01-01-prize-wheel", { l in
+                let (egg, mint) = (l.itemName(.legendaryEgg), l.itemName(.mint))
+                return l.t(
+                    "상점의 알 탭에 돌림판이 생겼어요. 10억 토큰을 내면 한 번 돌리고, 나오는 것은 25% \(egg), 75% \(mint)예요. 원하는 만큼 돌릴 수 있어요.",
+                    "A wheel stands in the Shop, under the eggs. A billion tokens a spin, as often as you like: 25% \(egg), 75% \(mint).",
+                    "ショップのタマゴタブにルーレットが登場しました。1回10億トークンで何度でも回せます。\(egg)が25%、\(mint)が75%です。",
+                    "Hay una ruleta en la Tienda, bajo los huevos. Mil millones de tokens por giro, tantas veces como quieras: 25 % \(egg), 75 % \(mint).",
+                    "Une roue t'attend dans la Boutique, sous les œufs. Un milliard de tokens le tour, autant de fois que tu veux : 25 % \(egg), 75 % \(mint).",
+                    "Há uma roleta na Loja, embaixo dos ovos. Um bilhão de tokens por giro, quantas vezes quiser: 25% \(egg), 75% \(mint).",
+                    "Im Laden steht unter den Eiern ein Glücksrad. Eine Milliarde Token pro Dreh, so oft du willst: 25 % \(egg), 75 % \(mint).",
+                    "В магазине под яйцами появилось колесо удачи. Миллиард токенов за раз, сколько угодно раз: 25% \(egg), 75% \(mint).")
+            }),
+            .improved("2027-01-01-legendary-keys", { l in
+                let key = l.itemName(.legendaryKey)
+                return l.t(
+                    "\(key)를 얻을 곳이 늘었어요. 이번 주 던전에서 이기면 반드시, 오늘의 던전과 T4 던전에서는 20% 확률로 나와요.",
+                    "More places give a \(key): the weekly dungeon always when won, the daily dungeon and the T4 dungeons 20% of the time.",
+                    "\(key)の入手先が増えました。今週のダンジョンに勝つと必ず、今日のダンジョンとT4のダンジョンでは20%で手に入ります。",
+                    "Más sitios dan una \(key): la mazmorra de la semana siempre que la ganes, la del día y las T4 un 20 % de las veces.",
+                    "Plus de donjons donnent une \(key) : celui de la semaine à chaque victoire, celui du jour et les T4 une fois sur cinq.",
+                    "Mais lugares dão uma \(key): a masmorra da semana sempre que você vence, a do dia e as T4 em 20% das vezes.",
+                    "Mehr Dungeons geben einen \(key): der Wochen-Dungeon bei jedem Sieg, der Tages-Dungeon und die T4-Dungeons in 20 % der Fälle.",
+                    "\(key) теперь можно получить чаще: в подземелье недели при каждой победе, в подземелье дня и в подземельях T4 в 20% случаев.")
+            }),
+            .new("2027-01-01-bag-bin", { l in l.t(
+                "가방에서 필요 없는 아이템을 버릴 수 있어요. 카드의 휴지통을 누르고 개수를 고르면 한 번 더 물어봐요. 계속 간직하는 아이템과 한 번만 얻는 알은 버릴 수 없어요.",
+                "Items you do not want can be thrown away from the Bag: the bin on a card asks how many, then asks again. Items kept for good and eggs won only once cannot be thrown away.",
+                "いらない道具をバッグからすてられます。カードのゴミ箱を押して数を選ぶと、もう一度確認されます。ずっと持っている道具と、一度しか手に入らないタマゴはすてられません。",
+                "Los objetos que no quieras se pueden tirar desde la Bolsa: la papelera de una tarjeta pregunta cuántos y luego vuelve a preguntar. Los objetos permanentes y los huevos que solo se ganan una vez no se pueden tirar.",
+                "Les objets dont tu ne veux pas peuvent se jeter depuis le Sac : la corbeille d'une carte demande combien, puis redemande. Les objets gardés pour toujours et les œufs qu'on ne gagne qu'une fois ne se jettent pas.",
+                "Os itens que você não quer podem ser jogados fora pela Bolsa: a lixeira de um cartão pergunta quantos e depois pergunta de novo. Itens permanentes e ovos que só se ganham uma vez não podem ser jogados fora.",
+                "Items, die du nicht willst, lassen sich im Beutel wegwerfen: Der Papierkorb einer Karte fragt, wie viele, und dann noch einmal. Dauerhafte Items und Eier, die man nur einmal bekommt, lassen sich nicht wegwerfen.",
+                "Ненужные предметы можно выбросить из сумки: корзина на карточке спросит, сколько, а потом переспросит. Постоянные предметы и яйца, которые даются только раз, выбросить нельзя.") }),
+            .improved("2027-01-01-spent-costume-eggs", { l in l.t(
+                "어떤 시즌의 코스튬을 모두 모으면, 더는 쓸 수 없는 그 시즌의 코스튬 알이 가방에서 저절로 사라져요.",
+                "Once you have every costume of a season, its Costume Eggs, of no more use, leave your Bag by themselves.",
+                "あるシーズンのコスチュームをすべて集めると、もう使えないそのシーズンのコスチュームのタマゴはバッグから自動でなくなります。",
+                "Cuando tienes todos los disfraces de una temporada, sus huevos disfrazados, que ya no sirven, salen solos de tu Bolsa.",
+                "Une fois tous les costumes d'une saison obtenus, ses œufs costumés, devenus inutiles, quittent ton Sac tout seuls.",
+                "Quando você tem todas as fantasias de uma temporada, os ovos fantasiados dela, já sem uso, saem sozinhos da sua Bolsa.",
+                "Sobald du alle Kostüme einer Saison hast, verschwinden ihre nutzlos gewordenen Kostüm-Eier von selbst aus deinem Beutel.",
+                "Когда собраны все костюмы сезона, его костюмные яйца, уже бесполезные, сами исчезают из сумки.") }),
             .new("2027-01-01-dungeons-by-region", { $0.t(
                 "새 던전이 열렸어요. 게임 속 장소들을 관동부터 팔데아까지 지역별로 모았어요. 지역마다 난이도 단계가 따로 있어요. 첫 단계는 졸업한 포켓몬 6마리가 있으면 열리고, 다음 단계는 앞 단계의 모든 장소를 이기면 열려요. 닫힌 장소는 무엇이 열어 주는지 알려 줘요.",
                 "The new dungeons are here: places from the games, grouped by region from Kanto to Paldea. Each region has its own ladder of tiers. The first opens once you have 6 graduated Pokémon, and each next one when you have won every place of the tier before. A closed place tells you what will open it.",

@@ -1143,7 +1143,7 @@ extension CompanionStore {
     // MARK: The end
 
     /// The tier's extras on a victory (Q22, Q23, R10, R4): an egg sometimes, the very rare items, a Legendary Key
-    /// from T3, one victory in two every time (the owner, 2026-11-09: no sure key at the first T3 victory any more,
+    /// from T3, there one victory in two every time (the owner, 2026-11-09: no sure key at the first T3 victory any more,
     /// "que ça soit la 1e ou 15e fois").
     static func victoryExtras(tier: DungeonTier, dungeon: DungeonID?, random: inout BattleRandom) -> ExpeditionLoot {
         var loot = ExpeditionLoot()
@@ -1154,6 +1154,10 @@ extension CompanionStore {
         }
         return loot
     }
+
+    /// The chance in percent that a challenge won gives a Legendary Key: the week's always, the day's one in five (issue
+    /// #279, Killian 2026-12-31).
+    static func challengeKeyChance(_ id: DungeonID) -> Double { id == .weekly ? 100 : 20 }
 
     /// The odds a roll of `Double(random.below(10_000)) < percent * 100` really has: whole ten-thousandths.
     static func perTenThousandOdds(_ percent: Double) -> Double {
@@ -1167,7 +1171,8 @@ extension CompanionStore {
         case .t2: [(.uncommonEgg, 10)]
         // A Legendary Key one T3 victory in two (the owner, 2026-11-06: one in ten made a key 3B and Arceus 450B).
         case .t3: [(.rareEgg, 10), (.legendaryKey, 50), (.treasureMap, 5), (.explorerChest, 0.5)]
-        case .t4: [(.rareEgg, 25), (.legendaryEgg, 1), (.masterBall, 2), (.explorerChest, 1)]
+        // One key back in five, so T3 is not the only place to win them (issue #279, Killian 2026-12-31).
+        case .t4: [(.rareEgg, 25), (.legendaryEgg, 1), (.masterBall, 2), (.explorerChest, 1), (.legendaryKey, 20)]
         case .t5: [(.legendaryEgg, 5), (.masterBall, 10)]
         }
         return odds.map { (ExpeditionEngine.given($0.item, in: dungeon), $0.percent) }
@@ -1216,13 +1221,19 @@ extension CompanionStore {
         func note(_ kind: LuckDrawKind, _ odds: Double, _ hit: Bool) {
             draws.merge([LuckDraw(at: endedAt, kind: kind, odds: odds, hits: hit ? 1 : 0)])
         }
-        // A challenge gives its battle form, and its floors' loot: no first-victory doubling, no extras.
+        // A challenge gives its battle form, its floors' loot, and by chance a Wishing Piece and a Legendary Key: no
+        // first-victory doubling, no other extras.
         var battleForm = won && e.dungeon.isChallenge ? BattleForms.form(speciesID: e.boss.speciesID, form: e.boss.form) : nil
         if won, e.dungeon.isChallenge {
             let percent = WishingPiece.victoryChance(e.dungeon)
             let hit = Double(random.below(10_000)) < percent * 100
             note(.wishingPiece, Self.perTenThousandOdds(percent), hit)
             if hit { loot.add(.wishingPiece) }
+            // Drawn after the Wishing Piece, whose roll stays what it was.
+            let keyPercent = Self.challengeKeyChance(e.dungeon)
+            let key = keyPercent >= 100 || Double(random.below(10_000)) < keyPercent * 100
+            note(.victoryExtra, Self.perTenThousandOdds(keyPercent), key)
+            if key { loot.add(.legendaryKey) }
         }
         if won, !e.dungeon.isChallenge {
             if firstVictory {

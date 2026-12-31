@@ -1870,6 +1870,28 @@ struct L {
     var useItem: String { t("사용하기", "Use", "つかう", "Usar", "Utiliser", "Usar", "Verwenden", "Применить") }
     var use: String { t("사용", "Use", "つかう", "Usar", "Utiliser", "Usar", "Verwenden", "Применить") }
     var cancel: String { t("취소", "Cancel", "キャンセル", "Cancelar", "Annuler", "Cancelar", "Abbrechen", "Отменить") }
+    /// The Bag's bin (issue #286).
+    var discardStart: String { t("버리기", "Throw away", "すてる", "Tirar", "Jeter", "Jogar fora", "Wegwerfen", "Выбросить") }
+    var discardForGood: String {
+        t("완전히 버리기", "Yes, for good", "完全にすてる", "Sí, para siempre", "Oui, pour de bon", "Sim, de vez", "Ja, endgültig", "Да, навсегда")
+    }
+    func discardAll(_ n: Int) -> String {
+        t("전부 (\(n))", "All (\(n))", "すべて（\(n)）", "Todo (\(n))", "Tout (\(n))", "Tudo (\(n))", "Alle (\(n))", "Все (\(n))")
+    }
+    func discardHowMany(_ name: String) -> String {
+        t("\(name): 버릴까요?", "\(name): throw away?", "\(name)：すてますか？", "\(name): ¿tirar?", "\(name) : jeter ?",
+          "\(name): jogar fora?", "\(name): wegwerfen?", "\(name): выбросить?")
+    }
+    func discardSure(_ name: String, _ n: Int) -> String {
+        t("정말이에요? \(name) ×\(n): 아무 보상 없이 사라지고 되돌릴 수 없어요.",
+          "Are you sure? \(name) ×\(n) will be gone for nothing in return, and this cannot be undone.",
+          "本当にいいですか？\(name) ×\(n)は何ももらえずになくなり、元に戻せません。",
+          "¿Seguro? \(name) ×\(n) desaparecerá sin nada a cambio y no se puede deshacer.",
+          "C'est sûr ? \(name) ×\(n) disparaîtra sans rien en échange, et c'est définitif.",
+          "Tem certeza? \(name) ×\(n) vai sumir sem nada em troca, e não dá para desfazer.",
+          "Sicher? \(name) ×\(n) verschwindet ohne Gegenwert, und das ist endgültig.",
+          "Точно? \(name) ×\(n) исчезнет, взамен ничего не будет, и вернуть нельзя.")
+    }
     func useOnCurrent(_ name: String) -> String {
         t("\(name)에게 사용할까요?", "Use on \(name)?", "\(name) に使いますか？", "¿Usar en \(name)?", "Utiliser sur \(name) ?", "Usar em \(name)?", "Bei \(name) verwenden?", "Применить к \(name)?")
     }
@@ -2838,14 +2860,14 @@ struct L {
                      "Besiege in jedem Dungeon der Region einen Boss: eine Belohnung pro Dungeon, eine weitere für alle.",
                      "Победи босса в каждом подземелье региона: награда за каждое и ещё одна за все.")
         case .legendaryKey:
-            return t("T4 던전이나 시작의 방에 한 번 들어가요. 들어갈 때 사라지고, 져도 돌아오지 않아요.",
-                     "Opens a T4 dungeon or the Hall of Origin once: spent at the entry, kept by the dungeon even after a defeat.",
-                     "T4のダンジョンかはじまりのまに一度入れます。入るときに使い、負けても戻りません。",
-                     "Abre una vez una mazmorra T4 o la Sala del Origen: se gasta al entrar, aunque se pierda.",
-                     "Ouvre une fois un donjon T4 ou la Salle Originelle : dépensée à l'entrée, perdue même en cas de défaite.",
-                     "Abre uma vez uma masmorra T4 ou o Salão da Origem: gasta na entrada, perdida mesmo em caso de derrota.",
-                     "Öffnet einmal einen T4-Dungeon oder den Saal des Ursprungs: beim Betreten verbraucht, auch bei einer Niederlage.",
-                     "Открывает подземелье T4 или Зал Истоков один раз: тратится на входе, даже при поражении.")
+            return t("T4 던전이나 시작의 방에 한 번 들어가요. 들어갈 때 사라지고, 져도 돌아오지 않아요. T3·T4 던전과 오늘·이번 주 던전에서 이기면 얻을 수 있어요.",
+                     "Opens a T4 dungeon or the Hall of Origin once: spent at the entry, kept by the dungeon even after a defeat. Won in T3 and T4 dungeons, and in the daily and weekly ones.",
+                     "T4のダンジョンかはじまりのまに一度入れます。入るときに使い、負けても戻りません。T3とT4、今日と今週のダンジョンの勝利で手に入ります。",
+                     "Abre una vez una mazmorra T4 o la Sala del Origen: se gasta al entrar, aunque se pierda. Se gana en mazmorras T3 y T4, y en la del día y la de la semana.",
+                     "Ouvre une fois un donjon T4 ou la Salle Originelle : dépensée à l'entrée, perdue même en cas de défaite. Se gagne dans les donjons T3 et T4, et dans ceux du jour et de la semaine.",
+                     "Abre uma vez uma masmorra T4 ou o Salão da Origem: gasta na entrada, perdida mesmo em caso de derrota. Ganha-se em masmorras T3 e T4, e nas do dia e da semana.",
+                     "Öffnet einmal einen T4-Dungeon oder den Saal des Ursprungs: beim Betreten verbraucht, auch bei einer Niederlage. Zu gewinnen in T3- und T4-Dungeons sowie im Tages- und Wochen-Dungeon.",
+                     "Открывает подземелье T4 или Зал Истоков один раз: тратится на входе, даже при поражении. Выигрывается в подземельях T3 и T4, а также в подземельях дня и недели.")
         case .wishingPiece:
             return t("그날 도전 전에 오늘의 던전(1개)이나 이번 주 던전(3개)의 보스를 다른 보스로 바꿔요. 던전 탭의 카드에서 써요.",
                      "Before the day's try, swaps the boss of the daily dungeon (1) or the weekly dungeon (3) for another, from its card in the Dungeons tab.",
