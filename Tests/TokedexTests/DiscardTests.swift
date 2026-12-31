@@ -60,6 +60,17 @@ final class DiscardTests: XCTestCase {
         XCTAssertEqual(EggStock.used(in: s.state)[.event(.halloween, key: nil)], 0)
     }
 
+    /// One Fossil Egg per line missing, most of which hatch from nothing else: thrown away, the line was lost.
+    func testTheFossilAndTypeNullEggsAreKept() throws {
+        let s = try store { $0.inventory = ["fossilEgg": 2, "typeNullEgg": 1] }
+        for kind in [ItemKind.fossilEgg, .typeNullEgg] {
+            let held = s.itemCount(kind)
+            XCTAssertEqual(s.discardableCount(.item(kind)), 0)
+            XCTAssertFalse(s.discard(.item(kind), count: 1))
+            XCTAssertEqual(s.itemCount(kind), held)
+        }
+    }
+
     func testAnEggWonOnceIsNeverThrownAway() throws {
         let egg = DungeonEgg(id: "x", baseID: 144, form: nil, isShiny: true, sourceSpeciesID: 144)
         let s = try store { $0.dungeons.eggs = [egg] }

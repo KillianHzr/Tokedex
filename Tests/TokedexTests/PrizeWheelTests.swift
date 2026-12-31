@@ -36,6 +36,17 @@ final class PrizeWheelTests: XCTestCase {
         XCTAssertEqual(journal.reduce(0) { $0 + $1.hits }, won.count { $0 == .legendaryEgg })
     }
 
+    /// Its eggs, kept or used, hide none of those the achievements gave (`EggStock`).
+    func testItsEggsDoNotCountAsAnAchievements() throws {
+        let s = try store(tokens: 40_000_000_000)
+        while s.spinWheel() != nil {}
+        XCTAssertGreaterThan(s.itemCount(.legendaryEgg), 0)
+        XCTAssertEqual(EggStock.used(in: s.state)[.legendary], 0)
+        var st = s.state
+        st.claimedAchievements.formUnion(["legendaryEgg@1", "legendaryEgg@2"])
+        XCTAssertEqual(EggStock.used(in: st)[.legendary], 2)
+    }
+
     func testOneSpinInFourIsALegendaryEgg() throws {
         XCTAssertEqual((0..<100).count { PrizeWheel.prize(roll: UInt64($0)) == .legendaryEgg }, 25)
         XCTAssertEqual(Double(PrizeWheel.wedges.count { $0 == .legendaryEgg }) / Double(PrizeWheel.wedges.count), 0.25, "as drawn")

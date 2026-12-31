@@ -1883,7 +1883,7 @@ struct L {
           "\(name): jogar fora?", "\(name): wegwerfen?", "\(name): выбросить?")
     }
     func discardSure(_ name: String, _ n: Int) -> String {
-        t("정말이에요? \(name) ×\(n)은(는) 아무 보상 없이 사라지고 되돌릴 수 없어요.",
+        t("정말이에요? \(name) ×\(n): 아무 보상 없이 사라지고 되돌릴 수 없어요.",
           "Are you sure? \(name) ×\(n) will be gone for nothing in return, and this cannot be undone.",
           "本当にいいですか？\(name) ×\(n)は何ももらえずになくなり、元に戻せません。",
           "¿Seguro? \(name) ×\(n) desaparecerá sin nada a cambio y no se puede deshacer.",

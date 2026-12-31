@@ -414,10 +414,14 @@ private struct ChallengeCard: View {
                 } else if tried {
                     Label(l.challengeTriedShortDay, systemImage: "hourglass")
                 } else {
-                    Button(l.dungeonPrepare, action: onPrepare)
+                    let prepare = Button(l.dungeonPrepare, action: onPrepare)
                         .buttonStyle(.pill(prominent: true))
                         .disabled(!store.canEnter(id))
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 4) { keyOdds(l); Spacer(minLength: 4); prepare }
+                        VStack(alignment: .trailing, spacing: 4) { keyOdds(l); prepare }
+                            .frame(maxWidth: .infinity, alignment: .trailing)
+                    }
                 }
             }
             .font(.caption2).foregroundStyle(.secondary)
@@ -436,6 +440,18 @@ private struct ChallengeCard: View {
 }
 
 extension ChallengeCard {
+    /// Its Legendary Key and how often a victory gives it (issue #279).
+    private func keyOdds(_ l: L) -> some View {
+        let odds = l.oddsPercent(CompanionStore.challengeKeyChance(id))
+        return HStack(spacing: 2) {
+            ItemIconView(kind: .legendaryKey, size: 14)
+            Text(odds).font(.caption2.weight(.semibold)).monospacedDigit().fixedSize()
+        }
+        .hoverTip("\(l.itemName(.legendaryKey)) · \(odds)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(l.itemName(.legendaryKey)) \(odds)")
+    }
+
     /// The boss swapped for Wishing Pieces (the owner, 2026-11-25): where the boss shows large, it changes in place.
     private func bossSwap(_ l: L) -> some View {
         let cost = WishingPiece.cost(id), have = store.itemCount(.wishingPiece)

@@ -1143,7 +1143,7 @@ extension CompanionStore {
     // MARK: The end
 
     /// The tier's extras on a victory (Q22, Q23, R10, R4): an egg sometimes, the very rare items, a Legendary Key
-    /// from T3, one victory in two every time (the owner, 2026-11-09: no sure key at the first T3 victory any more,
+    /// from T3, there one victory in two every time (the owner, 2026-11-09: no sure key at the first T3 victory any more,
     /// "que ça soit la 1e ou 15e fois").
     static func victoryExtras(tier: DungeonTier, dungeon: DungeonID?, random: inout BattleRandom) -> ExpeditionLoot {
         var loot = ExpeditionLoot()
@@ -1221,7 +1221,8 @@ extension CompanionStore {
         func note(_ kind: LuckDrawKind, _ odds: Double, _ hit: Bool) {
             draws.merge([LuckDraw(at: endedAt, kind: kind, odds: odds, hits: hit ? 1 : 0)])
         }
-        // A challenge gives its battle form, and its floors' loot: no first-victory doubling, no extras.
+        // A challenge gives its battle form, its floors' loot, and by chance a Wishing Piece and a Legendary Key: no
+        // first-victory doubling, no other extras.
         var battleForm = won && e.dungeon.isChallenge ? BattleForms.form(speciesID: e.boss.speciesID, form: e.boss.form) : nil
         if won, e.dungeon.isChallenge {
             let percent = WishingPiece.victoryChance(e.dungeon)

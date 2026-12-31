@@ -4231,10 +4231,11 @@ final class CompanionStore {
     // MARK: Throwing away (issues #283, #286)
 
     /// How many of it the Bag can throw away: an item used up, or a season's Costume Eggs. Nothing kept for good (a charm,
-    /// a badge, an artifact), nor an egg won only once (a dungeon's, a Wearer's, the Super Splicers').
+    /// a badge, an artifact), nor an egg won only once: a dungeon's, a Wearer's, the Super Splicers', the Fossil Egg (one
+    /// per fossil line missing, most of which hatch from nothing else) and Type: Null's.
     func discardableCount(_ item: NextEgg) -> Int {
         switch item {
-        case .item(let kind): kind.isPassive ? 0 : itemCount(kind)
+        case .item(let kind): kind.isPassive || kind == .fossilEgg || kind == .typeNullEgg ? 0 : itemCount(kind)
         case .costume(let month): state.costumeEggs.count { $0.month == month }
         default: 0
         }

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// The bin at the end of a Bag card's title: opens the card's `DiscardStrip` (issue #286).
@@ -52,7 +53,6 @@ struct DiscardStrip: View {
                         }
                     }
                     Spacer(minLength: 4)
-                    // The second question's buttons stand the other way round: a double click never reaches the end.
                     if asksAgain {
                         Button(l.discardForGood) { store.discard(item, count: chosen); close() }.buttonStyle(.pill())
                         Button(l.cancel) { close() }.buttonStyle(.pill(prominent: true))
@@ -62,6 +62,7 @@ struct DiscardStrip: View {
                     }
                 }
             }
+            .waitsOutADoubleClick(after: asksAgain)
             .padding(8)
             .background(RoundedRectangle(cornerRadius: 8).fill(Color.primary.opacity(0.06)))
             .onChange(of: held) { _, _ in asksAgain = false }
@@ -74,4 +75,24 @@ struct DiscardStrip: View {
         asksAgain = false
         count = 1
     }
+}
+
+/// Lets no click through until a double click's second one has passed: the question it opened stood under the pointer, and
+/// was answered with it. `step`: what changes when the next question comes.
+private struct DoubleClickGuard<Step: Equatable>: ViewModifier {
+    let step: Step
+    @State private var openStep: Step?
+
+    func body(content: Content) -> some View {
+        content.allowsHitTesting(openStep == step)
+            .task(id: step) {
+                openStep = nil
+                try? await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+                if !Task.isCancelled { openStep = step }
+            }
+    }
+}
+
+extension View {
+    func waitsOutADoubleClick(after step: some Equatable) -> some View { modifier(DoubleClickGuard(step: step)) }
 }

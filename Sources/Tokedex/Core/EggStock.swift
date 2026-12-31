@@ -64,7 +64,11 @@ struct EggStock: Sendable, Equatable {
 
     private static func given(_ item: ItemKind, in s: CompanionState) -> Int {
         func keys(_ set: Set<String>, of name: String) -> Int { set.filter { $0.hasPrefix(name + "@") }.count }
-        if item == .legendaryEgg { return keys(s.claimedAchievements, of: item.rawValue) }
+        if item == .legendaryEgg {
+            // The Shop's wheel gives them too: the luck journal counts each one.
+            let wheel = (s.dungeons.luckDraws ?? []).filter { $0.kind == .prizeWheel }.reduce(0) { $0 + $1.hits }
+            return keys(s.claimedAchievements, of: item.rawValue) + wheel
+        }
         if item == .birthdayEgg { return s.lastBirthdayGiftYear == nil ? 0 : 1 }
         if let event = EventEgg(item: item) { return keys(s.claimedEventEggs, of: event.rawValue) }
         return s.claimedAchievements.contains(item.rawValue) ? item.achievementRewardCount : 0

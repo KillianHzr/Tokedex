@@ -101,14 +101,14 @@ enum Changelog {
                     "\(key) теперь можно получить чаще: в подземелье недели при каждой победе, в подземелье дня и в подземельях T4 в 20% случаев.")
             }),
             .new("2027-01-01-bag-bin", { l in l.t(
-                "가방에서 필요 없는 아이템을 버릴 수 있어요. 카드의 휴지통을 누르고 개수를 고르면 한 번 더 물어봐요. 계속 간직하는 아이템과 던전 보스에게서 얻은 알은 버릴 수 없어요.",
-                "Items you do not want can be thrown away from the Bag: the bin on a card asks how many, then asks again. Items kept for good and the eggs of dungeon bosses cannot be thrown away.",
-                "いらない道具をバッグからすてられます。カードのゴミ箱を押して数を選ぶと、もう一度確認されます。ずっと持っている道具と、ダンジョンのボスのタマゴはすてられません。",
-                "Los objetos que no quieras se pueden tirar desde la Bolsa: la papelera de una tarjeta pregunta cuántos y luego vuelve a preguntar. Los objetos permanentes y los huevos de los jefes de mazmorra no se pueden tirar.",
-                "Les objets dont tu ne veux pas peuvent se jeter depuis le Sac : la corbeille d'une carte demande combien, puis redemande. Les objets gardés pour toujours et les œufs des boss de donjon ne se jettent pas.",
-                "Os itens que você não quer podem ser jogados fora pela Bolsa: a lixeira de um cartão pergunta quantos e depois pergunta de novo. Itens permanentes e os ovos dos chefes de masmorra não podem ser jogados fora.",
-                "Items, die du nicht willst, lassen sich im Beutel wegwerfen: Der Papierkorb einer Karte fragt, wie viele, und dann noch einmal. Dauerhafte Items und die Eier der Dungeon-Bosse lassen sich nicht wegwerfen.",
-                "Ненужные предметы можно выбросить из сумки: корзина на карточке спросит, сколько, а потом переспросит. Постоянные предметы и яйца боссов подземелий выбросить нельзя.") }),
+                "가방에서 필요 없는 아이템을 버릴 수 있어요. 카드의 휴지통을 누르고 개수를 고르면 한 번 더 물어봐요. 계속 간직하는 아이템과 한 번만 얻는 알은 버릴 수 없어요.",
+                "Items you do not want can be thrown away from the Bag: the bin on a card asks how many, then asks again. Items kept for good and eggs won only once cannot be thrown away.",
+                "いらない道具をバッグからすてられます。カードのゴミ箱を押して数を選ぶと、もう一度確認されます。ずっと持っている道具と、一度しか手に入らないタマゴはすてられません。",
+                "Los objetos que no quieras se pueden tirar desde la Bolsa: la papelera de una tarjeta pregunta cuántos y luego vuelve a preguntar. Los objetos permanentes y los huevos que solo se ganan una vez no se pueden tirar.",
+                "Les objets dont tu ne veux pas peuvent se jeter depuis le Sac : la corbeille d'une carte demande combien, puis redemande. Les objets gardés pour toujours et les œufs qu'on ne gagne qu'une fois ne se jettent pas.",
+                "Os itens que você não quer podem ser jogados fora pela Bolsa: a lixeira de um cartão pergunta quantos e depois pergunta de novo. Itens permanentes e ovos que só se ganham uma vez não podem ser jogados fora.",
+                "Items, die du nicht willst, lassen sich im Beutel wegwerfen: Der Papierkorb einer Karte fragt, wie viele, und dann noch einmal. Dauerhafte Items und Eier, die man nur einmal bekommt, lassen sich nicht wegwerfen.",
+                "Ненужные предметы можно выбросить из сумки: корзина на карточке спросит, сколько, а потом переспросит. Постоянные предметы и яйца, которые даются только раз, выбросить нельзя.") }),
             .improved("2027-01-01-spent-costume-eggs", { l in l.t(
                 "어떤 시즌의 코스튬을 모두 모으면, 더는 쓸 수 없는 그 시즌의 코스튬 알이 가방에서 저절로 사라져요.",
                 "Once you have every costume of a season, its Costume Eggs, of no more use, leave your Bag by themselves.",

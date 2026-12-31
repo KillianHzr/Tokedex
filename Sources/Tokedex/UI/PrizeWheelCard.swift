@@ -10,6 +10,7 @@ struct PrizeWheelCard: View {
     @State private var confirming = false
     @State private var isTurning = false
     @State private var won: ItemKind?
+    @State private var failed = false
 
     private static let turnSeconds = 3.6
 
@@ -29,6 +30,7 @@ struct PrizeWheelCard: View {
                 Spacer(minLength: 0)
             }
             controls(l)
+            ActionFailedNote(failed: $failed, text: l.actionFailed)
         }
         .productCard()
     }
@@ -58,6 +60,7 @@ struct PrizeWheelCard: View {
                 Button(l.wheelSpin) { spin() }.buttonStyle(.pill(prominent: true))
                 Button(l.cancel) { confirming = false }.buttonStyle(.borderless).controlSize(.small)
             }
+            .waitsOutADoubleClick(after: true)
         } else {
             HStack(spacing: 8) {
                 if let won, !isTurning {
@@ -80,7 +83,9 @@ struct PrizeWheelCard: View {
 
     private func spin() {
         confirming = false
-        guard !isTurning, let prize = store.spinWheel() else { return }
+        guard !isTurning else { return }
+        // Something bought meanwhile: the wallet is short.
+        guard let prize = store.spinWheel() else { failed = true; return }
         let wedge = PrizeWheel.wedges.indices.filter { PrizeWheel.wedges[$0] == prize }.randomElement() ?? 0
         let end = PrizeWheel.angle(from: angle, to: wedge, turns: 5, offset: .random(in: -0.36...0.36))
         won = prize
