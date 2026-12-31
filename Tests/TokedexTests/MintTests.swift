@@ -98,9 +98,9 @@ final class MintTests: XCTestCase {
 
     /// In the chests from T2, one draw as a Revive; never in T1.
     func testTheChestsHoldMintsFromT2() {
-        XCTAssertFalse(ExpeditionEngine.itemTable(.t1).contains(.mint))
+        XCTAssertFalse(ExpeditionEngine.itemTable(.t1, dungeon: nil).contains(.mint))
         for tier: DungeonTier in [.t2, .t3, .t4, .t5] {
-            XCTAssertEqual(ExpeditionEngine.itemTable(tier).filter { $0 == .mint }.count, 1, "\(tier)")
+            XCTAssertEqual(ExpeditionEngine.itemTable(tier, dungeon: nil).filter { $0 == .mint }.count, 1, "\(tier)")
         }
     }
 

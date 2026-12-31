@@ -24,6 +24,14 @@ _Avoid_: Hatchable form
 A player's first victory in a dungeon.
 _Avoid_: Clear
 
+**Legacy Dungeon**:
+A dungeon of the catalog the rework replaced, open to a player who has not moved to the new dungeons, until its closing date.
+_Avoid_: v1, old dungeon
+
+**Mid-Boss**:
+The one notable a mixed place draws at the entry and fights on its middle floor, before its legendary final boss. It is fought and caught like a boss, and counts as a boss beaten under its place.
+_Avoid_: Sub-boss, mini-boss
+
 **Dungeon Budget**:
 The share of a player's tokens that Prof. Oak's advice lets dungeons take while an Egg Form Key is still missing, counted from the moment the rule applies to them. While it is spent, he advises no dungeon, whatever the Pokémon being raised. Once every Egg Form Key is held, there is no Dungeon Budget.
 _Avoid_: Dungeon cap, dungeon quota
@@ -51,6 +59,10 @@ _Avoid_: Defense
 **Hideout**:
 A villains' team's dungeon, where what it took waits behind its boss and three Pokémon. Beating its leader gives it all back, with the leader's chest.
 _Avoid_: Lair
+
+**Fusion Dungeon**:
+A dungeon whose boss and wild Pokémon are fusions; among the new dungeons, one per region from Kanto to Unova, its boss two of the region's legendaries fused.
+_Avoid_: Lab
 
 **Candy Crumb**:
 What a Rare Candy's EXP thrown away at a graduation leaves behind: one per tenth of a plain candy's EXP, the remainder lost. A hundred make a Rare Candy. Not an item of the Bag.

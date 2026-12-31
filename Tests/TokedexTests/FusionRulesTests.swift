@@ -35,6 +35,18 @@ final class FusionRulesTests: XCTestCase {
         XCTAssertEqual(FusionRules.name(head: "Ab", body: "Cd"), "AbCd", "too short to cut: whole names")
     }
 
+    /// Issue #287: a three-letter name with a vowel left no place to cut, and the range of cuts quit the app on every
+    /// screen naming the fusion.
+    func testAThreeLetterNameIsKeptWhole() {
+        XCTAssertEqual(FusionRules.name(head: "Mew", body: "Dracaufeu"), "Mewfeu")
+        XCTAssertEqual(FusionRules.name(head: "Dracaufeu", body: "Mew"), "DracauMew")
+        XCTAssertEqual(FusionRules.name(head: "Abo", body: "Florizarre"), "Abozarre")
+        for name in ["Tic", "Muk", "Pii", "Мью", "", "A", "Ab", "Bcd", "Abra", "Bcdf", "Onix", "Eevee"] {
+            XCTAssertFalse(FusionRules.name(head: name, body: "Pikachu").isEmpty, name)
+            XCTAssertFalse(FusionRules.name(head: "Pikachu", body: name).isEmpty, name)
+        }
+    }
+
     /// A fusion meets the badges with its own types: Charmander's head on Ivysaur's body is Fire/Poison, weak to
     /// Psychic through its Poison half, which Charmander alone is not.
     func testAFusionsWeaknessesAreItsTypes() {

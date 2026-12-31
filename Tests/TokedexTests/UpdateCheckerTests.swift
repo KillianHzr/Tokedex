@@ -402,9 +402,10 @@ final class UpdateCheckerTests: XCTestCase {
     /// A release's notes are the What's New entries the previous release did not have: English first, then every other
     /// language they are written in. Nothing new is said in one English line.
     func testTheNotesHoldTheNewEntriesInEveryLanguage() throws {
-        let entries = Changelog.entries
+        let now = Date()
+        let entries = Changelog.published(at: now).flatMap(\.entries)
         let newest = try XCTUnwrap(entries.first)
-        let notes = Release.notes(excluding: Changelog.ids.subtracting([newest.id]))
+        let notes = Release.notes(excluding: Changelog.ids.subtracting([newest.id]), at: now)
         XCTAssertTrue(notes.hasPrefix("### English\n- " + newest.text(L(.en)) + "\n"))
         for language in AppLanguage.allCases {
             XCTAssertTrue(notes.contains("### \(language.label)\n- " + newest.text(L(language))), language.label)

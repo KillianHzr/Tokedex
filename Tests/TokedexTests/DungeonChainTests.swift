@@ -12,7 +12,7 @@ private struct ChainProvider: PokeProviding {
 /// A dungeon explored several times in a row by the same team (Killian, 2026-12-30).
 @MainActor
 final class DungeonChainTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_798_632_000)
+    private var now = Date(timeIntervalSince1970: 1_798_632_000)
     private var total = 0
 
     private func graduated(_ id: Int) -> DexEntry {
@@ -227,6 +227,32 @@ final class DungeonChainTests: XCTestCase {
 
         XCTAssertTrue(s.startDungeonChain(.viridianForest, team: team, times: 1))
         XCTAssertNil(s.dungeonChain, "once is no chain")
+    }
+
+    /// The Legacy Dungeons close with the expedition under way: the chain ends there, the player on the new dungeons.
+    func testTheLegacyDungeonsClosingEndsIt() throws {
+        let s = try store()
+        s.startDungeonChain(.viridianForest, team: team, times: 5)
+        walk(s, until: 1)
+        XCTAssertNotNil(s.runningDungeonChain)
+        now = DungeonCatalog.date(of: DungeonCatalog.legacyClosing).addingTimeInterval(3_600)
+        walk(s, until: 2)
+        XCTAssertNil(s.expedition)
+        XCTAssertEqual(s.endedDungeonChain?.done, 2)
+        XCTAssertEqual(s.endedDungeonChain?.isLost, false)
+        XCTAssertEqual(s.dungeonCatalog, .new)
+        XCTAssertNotNil(s.dungeonProgress.lastResult, "its return is still to read")
+        XCTAssertFalse(s.canEnter(.viridianForest))
+    }
+
+    /// The opening day changes nothing to a chain under way in a Legacy Dungeon.
+    func testTheNewDungeonsOpeningLetsItGoOn() throws {
+        let s = try store()
+        s.startDungeonChain(.viridianForest, team: team, times: 5)
+        now = DungeonCatalog.date(of: DungeonCatalog.opening).addingTimeInterval(3_600)
+        walk(s, until: 2)
+        XCTAssertEqual(s.runningDungeonChain?.done, 2)
+        XCTAssertEqual(s.dungeonCatalog, .legacy)
     }
 
     /// The team can no longer go: the chain ends with what it brought.

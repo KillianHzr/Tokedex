@@ -124,10 +124,10 @@ enum ExpeditionLogText {
             return item.flatMap(ItemKind.init(rawValue:)).map { l.dungeonLogTrapItem(l.itemName($0)) } ?? l.dungeonLogTrap(percent: percent)
         case .spring(let percent): return l.dungeonLogSpring(percent: percent)
         case .center: return l.dungeonLogCenter
-        case .lost(_, let percent, let loot):
+        case .lost(_, let percent, let loot, _):
             let found = items(loot)
             return l.dungeonLogLost(percent: percent) + (found.isEmpty ? "" : " · \(found)")
-        case .shiny(_, let caught): return l.dungeonLogShiny(caught: caught)
+        case .shiny(_, let caught, _): return l.dungeonLogShiny(caught: caught)
         case .secretPassage(let skipped, let loot):
             return (skipped ? l.dungeonLogSecretSkip(entry.floor + 1) : l.dungeonLogSecretRoom)
                 + (loot.map { " · " + items($0) } ?? "")
@@ -160,14 +160,14 @@ struct ExpeditionResultGuide: View {
 
     /// The egg the boss gave, its own or the one in its place; nil when it gave none (a challenge, a hideout, a legendary
     /// whose egg was won once, a boss not caught).
-    static func egg(_ r: ExpeditionResult) -> (kind: EggKind, item: ItemKind?, speciesID: Int?)? {
+    static func egg(_ r: ExpeditionResult) -> (kind: EggKind, item: ItemKind?, speciesID: Int?, fusion: FusionKey?)? {
         guard r.won, !r.dungeon.isChallenge, !r.dungeon.isHideout else { return nil }
         // A secret boss's egg first: the rarest prize of all (the Origin trio's after Arceus included).
         if let secret = r.loot.eggs.first(where: { $0.isSecret == true }) {
-            return (.secret, nil, secret.sourceSpeciesID)
+            return (.secret, nil, secret.sourceSpeciesID, nil)
         }
         if let own = r.loot.eggs.first(where: { $0.sourceSpeciesID == r.boss.speciesID }) {
-            return (own.eggKind, nil, own.sourceSpeciesID)
+            return (own.eggKind, nil, own.sourceSpeciesID, own.fusion)
         }
         let tier = DungeonCatalog.dungeon(r.dungeon).tier
         guard r.caught, let item = ExpeditionEngine.eggInPlace(r.bossReward, tier: tier) else { return nil }
@@ -177,13 +177,17 @@ struct ExpeditionResultGuide: View {
         case .uncommonEgg: .tier(.uncommon)
         default: .plain
         }
-        return (kind, item, nil)
+        return (kind, item, nil, nil)
     }
 
     /// The boss fell, its throws all missed: it got away (the owner, 2026-11-12: shown large in color, it looked caught).
     static func missedCapture(_ r: ExpeditionResult) -> Bool {
         guard r.won, !r.caught, !r.dungeon.isChallenge, !r.dungeon.isHideout else { return false }
-        return r.log.contains { if case .capture = $0.kind { return true }; return false }
+        let atTheBoss = r.log.lastIndex { if case .bossReached(let species, _, _, _) = $0.kind { species == r.boss.speciesID } else { false } }
+        return r.log.indices.contains { index in
+            if case .capture = r.log[index].kind { return index > (atTheBoss ?? Int.max) }
+            return false
+        }
     }
 
     private var prize: some View {
@@ -191,7 +195,7 @@ struct ExpeditionResultGuide: View {
         let missed = Self.missedCapture(r)
         let color = missed ? CollectionStatsScreen.left : r.villain.map(\.color) ?? DungeonCard.colors(r.dungeon)[0]
         let form = r.battleForm.flatMap { BattleForms.form(key: $0) }
-        let villainForm = r.villain.flatMap { team in team.leaderTeam.first == r.boss.speciesID ? team.leaderForms[0] : nil }
+        let villainForm = r.villain.flatMap { team in team.leaderTeam[team.bossIndex] == r.boss.speciesID ? team.leaderForms[team.bossIndex] : nil }
         return VStack(spacing: 4) {
             Group {
                 if let egg = Self.egg(r) {
@@ -220,7 +224,7 @@ struct ExpeditionResultGuide: View {
             Group {
                 if let egg = Self.egg(r) {
                     if let species = egg.speciesID {
-                        DungeonEggTitle(speciesID: species, l: l, language: store.language, secret: egg.kind == .secret)
+                        DungeonEggTitle(speciesID: species, l: l, language: store.language, secret: egg.kind == .secret, fusion: egg.fusion)
                     } else if let item = egg.item {
                         Text(l.itemName(item))
                     }

@@ -138,7 +138,7 @@ enum BinaryLocator {
         let drained = DispatchSemaphore(value: 0)
         let handle = output.fileHandleForReading
         DispatchQueue.global().async {
-            box.data = handle.readDataToEndOfFile()
+            box.data = drain(handle)
             drained.signal()
         }
 
@@ -161,6 +161,10 @@ enum BinaryLocator {
         }
         return String(data: box.data, encoding: .utf8)
     }
+
+    /// Reads to the end, or what a handle closed meanwhile leaves: `readDataToEndOfFile` raises an Objective-C exception
+    /// Swift cannot catch, which quit the app when a slow shell timed out and its handle was closed under the reader.
+    static func drain(_ handle: FileHandle) -> Data { (try? handle.readToEnd()) ?? Data() }
 
     /// 로그인 셸에서 환경변수 하나를 읽는다. Finder/launchd 로 뜬 `.app` 은 셸 환경(`~/.zshrc` 의
     /// export)을 상속하지 않아, 프로세스 환경만 보면 사용자가 설정한 값이 앱에서만 안 보인다.

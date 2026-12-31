@@ -47,8 +47,8 @@ final class DungeonLayoutTests: XCTestCase {
                 }
             }
             for dungeon in DungeonCatalog.all where !dungeon.id.isChallenge && !dungeon.id.isHideout {
-                // Won, so open: Mt. Coronet's door (every boss before it beaten and caught) is not met one boss in two.
-                XCTAssertTrue(s.isDungeonOpen(dungeon.id), "\(dungeon.id) open")
+                // Won, so open (but on its days for a place with some): Mt. Coronet's door (every boss before it beaten and caught) is not met one boss in two.
+                XCTAssertTrue(s.isDungeonOpen(dungeon.id) || dungeon.unlocks.contains(where: \.isOpenDays), "\(dungeon.id) open")
                 let used = width(DungeonCard(store: s, id: dungeon.id) {}, in: available)
                 XCTAssertLessThanOrEqual(used, available + 0.5, "\(language) \(dungeon.id): \(used) pt for \(available)")
             }

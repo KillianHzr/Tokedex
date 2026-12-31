@@ -479,6 +479,7 @@ private struct OakWords {
         case .coronetDoor: why = l.oakDungeonCoronetDoor(l.dungeonName(.mtCoronet))
         case .coronet: why = l.oakDungeonCoronet(l.dungeonName(.hallOfOrigin))
         case .hall: why = l.oakDungeonHall(least: l.oddsPercent(10, share: CompanionStore.oakHallWin))
+        case .condition(let opens): why = l.oakDungeonCondition(l.dungeonName(opens))
         case .key(let waiting): why = l.oakDungeonKey(l.dungeonName(waiting), key: l.itemName(.legendaryKey))
         }
         let cost = l.dungeonCost(TokenFormatter.compact(dungeon.tokens))

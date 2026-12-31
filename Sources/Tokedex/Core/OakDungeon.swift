@@ -3,6 +3,7 @@ import Foundation
 struct OakDungeon: Equatable, Sendable {
     enum Reason: Equatable, Sendable {
         case firstWin, challenge, boss, coronetDoor, coronet, hall
+        case condition(opens: DungeonID)
         case key(for: DungeonID)
     }
 
@@ -53,25 +54,38 @@ extension CompanionStore {
 
     var oakDungeon: OakDungeon? {
         guard expedition == nil, !oakDungeonBudgetSpent else { return nil }
-        let regular = DungeonCatalog.all.filter { !$0.id.isOffTheTiers }
-        let open = DungeonTier.allCases.flatMap { tier in regular.filter { $0.tier == tier && isDungeonOpen($0.id) } }
+        return dungeonCatalog == .new ? oakPlaceDungeon : oakLegacyDungeon
+    }
+
+    struct OakOffering {
         var waiting: DungeonID?
         var searching = false
-        func offer(_ id: DungeonID, _ reason: OakDungeon.Reason, atLeast least: Double = Self.oakDungeonWin,
+    }
+
+    func oakOffer(_ id: DungeonID, _ reason: OakDungeon.Reason, atLeast least: Double = CompanionStore.oakDungeonWin,
+                  forms: [OakBattleForm] = [], in offering: inout OakOffering) -> OakDungeon? {
+        guard !offering.searching, let odds = oakOdds(id, forms: forms), odds.team != nil,
+              id.isChallenge || odds.win >= least else { return nil }
+        guard itemCount(.legendaryKey) >= keysToEnter(id) else {
+            if offering.waiting == nil { offering.waiting = id }
+            return nil
+        }
+        guard let pick = reason == .hall ? odds : oakSearch(id) else {
+            offering.searching = true
+            return nil
+        }
+        guard let team = pick.team, pick.win >= least else { return nil }
+        return OakDungeon(id: id, reason: reason, team: team, win: pick.win, tokens: dungeonCost(id),
+                          forms: pick.forms.filter { team.contains($0.entryID) }, capsules: oakCapsules(for: team, in: id))
+    }
+
+    private var oakLegacyDungeon: OakDungeon? {
+        let regular = DungeonCatalog.legacy.filter { !$0.id.isOffTheTiers }
+        let open = DungeonTier.allCases.flatMap { tier in regular.filter { $0.tier == tier && isDungeonOpen($0.id) } }
+        var offering = OakOffering()
+        func offer(_ id: DungeonID, _ reason: OakDungeon.Reason, atLeast least: Double = CompanionStore.oakDungeonWin,
                    forms: [OakBattleForm] = []) -> OakDungeon? {
-            guard !searching, let odds = oakOdds(id, forms: forms), odds.team != nil,
-                  id.isChallenge || odds.win >= least else { return nil }
-            guard itemCount(.legendaryKey) >= keysToEnter(id) else {
-                if waiting == nil { waiting = id }
-                return nil
-            }
-            guard let pick = reason == .hall ? odds : oakSearch(id) else {
-                searching = true
-                return nil
-            }
-            guard let team = pick.team, pick.win >= least else { return nil }
-            return OakDungeon(id: id, reason: reason, team: team, win: pick.win, tokens: dungeonCost(id),
-                              forms: pick.forms.filter { team.contains($0.entryID) }, capsules: oakCapsules(for: team, in: id))
+            oakOffer(id, reason, atLeast: least, forms: forms, in: &offering)
         }
         for dungeon in open where dungeon.id != .hallOfOrigin && state.dungeons.wins(dungeon.id) == 0 {
             if let advice = offer(dungeon.id, .firstWin) { return advice }
@@ -79,7 +93,7 @@ extension CompanionStore {
         for id in [DungeonID.weekly, .daily] where canEnter(id) {
             if let advice = offer(id, .challenge) { return advice }
         }
-        for dungeon in open.reversed() where dungeon.id != .hallOfOrigin && dungeon.bosses.contains(where: oakWantsBoss) {
+        for dungeon in open.reversed() where dungeon.id != .hallOfOrigin && dungeon.bosses.contains { oakWantsBoss($0) } {
             if let advice = offer(dungeon.id, .boss) { return advice }
         }
         let door = isDungeonOpen(.mtCoronet) ? [] : bossesLeft(DungeonCatalog.bossDungeons(before: .mtCoronet))
@@ -90,11 +104,11 @@ extension CompanionStore {
            let advice = offer(.mtCoronet, .coronet) {
             return advice
         }
-        if isDungeonOpen(.hallOfOrigin), DungeonCatalog.dungeon(.hallOfOrigin).bosses.contains(where: oakWantsBoss),
+        if isDungeonOpen(.hallOfOrigin), DungeonCatalog.dungeon(.hallOfOrigin).bosses.contains { oakWantsBoss($0) },
            let forms = oakHallForms, let advice = offer(.hallOfOrigin, .hall, atLeast: Self.oakHallWin, forms: forms) {
             return advice
         }
-        guard !searching, let waiting else { return nil }
+        guard !offering.searching, let waiting = offering.waiting else { return nil }
         let best = open.filter { $0.tier == .t3 }
             .compactMap { dungeon in oakOdds(dungeon.id).map { (id: dungeon.id, win: $0.team == nil ? 0 : $0.win) } }
             .max { $0.win < $1.win }
@@ -157,9 +171,9 @@ extension CompanionStore {
         return Double(budget.dungeonTokens) >= Self.oakDungeonShare * Double(tokens) && !holdsEveryEggFormKey
     }
 
-    private func oakWantsBoss(_ speciesID: Int) -> Bool {
-        !hasCaughtBoss(speciesID)
-            && state.eggFromDungeon.map { $0.sourceSpeciesID == speciesID && $0.isSecret != true } != true
+    func oakWantsBoss(_ speciesID: Int, form: PokemonForm? = nil) -> Bool {
+        !hasCaughtBoss(speciesID, form: form)
+            && state.eggFromDungeon.map { isEgg($0, of: speciesID, form: form) } != true
     }
 
     var oakHallForms: [OakBattleForm]? {

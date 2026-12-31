@@ -1,0 +1,38 @@
+import Foundation
+
+extension PlaceScenes {
+    static let hoennSinnoh: [String: DungeonScene] = [
+        "graniteCave": DungeonScene(draw: DungeonSprites.graniteCaveLore, still: 0),
+        "route119": DungeonScene(draw: DungeonSprites.route119Lore, still: 0),
+        "weatherInstitute": DungeonScene(draw: DungeonSprites.weatherInstituteLore, still: 0),
+        "mtPyre": DungeonScene(draw: DungeonSprites.mtPyreLore, still: 0),
+        "meteorFalls": DungeonScene(draw: DungeonSprites.meteorFallsLore, still: 0),
+        "shoalCave": DungeonScene(draw: DungeonSprites.shoalCaveLore, still: 0),
+        "mirageIsland": DungeonScene(draw: DungeonSprites.mirageIslandLore, still: 0),
+        "caveOfOrigin": DungeonScene(draw: DungeonSprites.caveOfOriginLore, still: 0),
+        "skyPillar": DungeonScene(draw: DungeonSprites.skyPillarLore, still: 0),
+        "desertRuins": DungeonScene(draw: DungeonSprites.desertRuinsLore, still: 0),
+        "islandCave": DungeonScene(draw: DungeonSprites.islandCaveLore, still: 0),
+        "ancientTomb": DungeonScene(draw: DungeonSprites.ancientTombLore, still: 0),
+        "southernIsland": DungeonScene(draw: DungeonSprites.southernIslandLore, still: 0),
+        "birthIsland": DungeonScene(draw: DungeonSprites.birthIslandLore, still: 0),
+        "farawayIsland": DungeonScene(draw: DungeonSprites.farawayIslandLore, still: 0),
+        "forina": DungeonScene(draw: DungeonSprites.forinaLore, still: 0),
+        "valleyWindworks": DungeonScene(draw: DungeonSprites.valleyWindworksLore, still: 0),
+        "oldChateau": DungeonScene(draw: DungeonSprites.oldChateauLore, still: 0),
+        "waywardCave": DungeonScene(draw: DungeonSprites.waywardCaveLore, still: 0),
+        "pastoriaGreatMarsh": DungeonScene(draw: DungeonSprites.pastoriaGreatMarshLore, still: 0),
+        "ironIsland": DungeonScene(draw: DungeonSprites.ironIslandLore, still: 0),
+        "solaceonRuins": DungeonScene(draw: DungeonSprites.solaceonRuinsLore, still: 0),
+        "spearPillar": DungeonScene(draw: DungeonSprites.spearPillarLore, still: 0),
+        "turnbackCave": DungeonScene(draw: DungeonSprites.turnbackCaveLore, still: 0),
+        "lakeAcuity": DungeonScene(draw: DungeonSprites.lakeAcuityLore, still: 0),
+        "lakeVerity": DungeonScene(draw: DungeonSprites.lakeVerityLore, still: 0),
+        "lakeValor": DungeonScene(draw: DungeonSprites.lakeValorLore, still: 0),
+        "starkMountain": DungeonScene(draw: DungeonSprites.starkMountainLore, still: 0),
+        "snowpointTemple": DungeonScene(draw: DungeonSprites.snowpointTempleLore, still: 0),
+        "fullmoonIsland": DungeonScene(draw: DungeonSprites.fullmoonIslandLore, still: 0),
+        "newmoonIsland": DungeonScene(draw: DungeonSprites.newmoonIslandLore, still: 0),
+        "flowerParadise": DungeonScene(draw: DungeonSprites.flowerParadiseLore, still: 0),
+    ]
+}

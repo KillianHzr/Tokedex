@@ -62,12 +62,13 @@ extension CompanionStore {
     var endedDungeonChain: DungeonChain? { dungeonChain.flatMap { $0.isOver ? $0 : nil } }
 
     /// How many times in a row this dungeon can be explored: 1 where a chain makes no sense, a challenge (one try a day),
-    /// a hideout (closed once won) and the Ruins of Alph (a map and other rules each time); as many as the Bag has keys
-    /// where one is spent each time.
+    /// a hideout (closed once won) and the Ruins of Alph (other rules each time); as many as the Bag has keys and maps
+    /// where they are spent each time.
     func maxDungeonChain(_ id: DungeonID) -> Int {
         guard !id.isChallenge, !id.isHideout, id != .ruinsOfAlph else { return 1 }
-        let keys = keysToEnter(id)
-        return keys == 0 ? DungeonChain.maxCount : min(DungeonChain.maxCount, max(1, itemCount(.legendaryKey) / keys))
+        let paid = [(ItemKind.legendaryKey, keysToEnter(id)), (.treasureMap, mapsToEnter(id))]
+            .filter { $0.1 > 0 }.map { itemCount($0.0) / $0.1 }
+        return min(DungeonChain.maxCount, max(1, paid.min() ?? DungeonChain.maxCount))
     }
 
     /// Sets the team off `times` in a row, as `startExpedition` does once.
