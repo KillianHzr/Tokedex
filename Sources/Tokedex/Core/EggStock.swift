@@ -52,7 +52,7 @@ struct EggStock: Sendable, Equatable {
     static func used(in s: CompanionState) -> [HatchEgg: Int] {
         var used: [HatchEgg: Int] = [:]
         for (item, egg) in countedEggs {
-            used[egg] = max(0, given(item, in: s) - (s.inventory[item.rawValue] ?? 0))
+            used[egg] = max(0, given(item, in: s) - (s.inventory[item.rawValue] ?? 0) - (s.eggsThrownAway[item.rawValue] ?? 0))
         }
         return used
     }

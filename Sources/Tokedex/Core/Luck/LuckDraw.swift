@@ -27,13 +27,15 @@ enum LuckDrawKind: String, Codable, Sendable, CaseIterable {
     case explorerTreasure
     /// A Rare Candy the Shock Drive kept.
     case shockDrive
+    /// The Shop's wheel: its Legendary Egg.
+    case prizeWheel
 
     var criterion: LuckCriterion {
         switch self {
         case .bossThrow, .shinyCatch: .capture
         case .bossShiny, .shinyMeeting: .dungeonShiny
         case .secretBoss, .secretPassage, .chestEgg, .victoryExtra, .leaderChest, .technicalCapsule, .wishingPiece,
-             .explorerTreasure, .shockDrive: .find
+             .explorerTreasure, .shockDrive, .prizeWheel: .find
         }
     }
 }

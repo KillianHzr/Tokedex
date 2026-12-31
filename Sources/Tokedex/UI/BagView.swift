@@ -214,6 +214,7 @@ private struct ItemCard: View {
     var openChest: () -> Void = {}
     @State private var confirming = false
     @State private var candyCount = 1
+    @State private var discarding = false
 
     /// How many of this candy the Stepper can take: the Rare Candy's or the Fusion Candy's count.
     private var maxCandyCount: Int { kind == .fusionCandy ? store.maxFusionCandyUseCount : store.maxRareCandyUseCount }
@@ -260,6 +261,7 @@ private struct ItemCard: View {
                             .accessibilityLabel(l.itemName(kind))
                             .accessibilityValue("\(selectedCandyCount)")
                         }
+                        DiscardButton(store: store, item: .item(kind), name: l.itemName(kind), isOpen: $discarding)
                     }
                     Text(l.itemDescription(kind, rareCandyXP: store.rareCandyXP))
                         .font(.caption).foregroundStyle(.secondary)
@@ -278,6 +280,7 @@ private struct ItemCard: View {
                     }
                 }
             }
+            DiscardStrip(store: store, item: .item(kind), name: l.itemName(kind), isOpen: $discarding)
             if let egg = CompanionStore.EggSpec(item: kind), let odds = store.hatchOdds(for: egg) {
                 HatchOddsView(odds: odds, l: l)
             }

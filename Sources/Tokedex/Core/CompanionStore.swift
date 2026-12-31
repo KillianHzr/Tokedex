@@ -178,6 +178,7 @@ final class CompanionStore {
         giveStartingWishingPiecesIfNeeded()
         giveWearerEggsIfNeeded()
         giveFactorCostumeEggsIfNeeded()
+        dropSpentCostumeEggs()
         // Before the first update moves the save's last day to today: a previous version that ran before Christmas counts.
         noteAdventVisit()
         recoverFromACrashedDungeonStep()
@@ -2483,6 +2484,7 @@ final class CompanionStore {
         state.eggUsage = 0   // 새 알은 처음부터 인큐베이션
         state.eggIsFusion = nextEggIsFusion
         isHatchRetryDelayed = false
+        dropSpentCostumeEggs()
         // The free egg: eggTier is left alone below; only the chain's egg, taken here, brings its own.
         startUpcomingEgg()
         // eggTier 는 손대지 않는다 — 여기 도달했다는 건 활성 포켓몬이 있었다는 뜻이라 보증은 이미 nil 이다
@@ -4224,6 +4226,54 @@ final class CompanionStore {
     /// Whether a Costume Egg of the Bag can be used: as any egg, it sends the Pokémon raised off; not while locked.
     func canUseCostumeEgg(_ id: String, onReturn: Bool = false) -> Bool {
         canSendOffActive(onReturn: onReturn) && !isRaisingFossilEggPokemon && state.costumeEggs.contains { $0.id == id } && !isCostumeEggLocked(id)
+    }
+
+    // MARK: Throwing away (issues #283, #286)
+
+    /// How many of it the Bag can throw away: an item used up, or a season's Costume Eggs. Nothing kept for good (a charm,
+    /// a badge, an artifact), nor an egg won only once (a dungeon's, a Wearer's, the Super Splicers').
+    func discardableCount(_ item: NextEgg) -> Int {
+        switch item {
+        case .item(let kind): kind.isPassive ? 0 : itemCount(kind)
+        case .costume(let month): state.costumeEggs.count { $0.month == month }
+        default: 0
+        }
+    }
+
+    /// Throws `count` of it away, for nothing.
+    @discardableResult
+    func discard(_ item: NextEgg, count: Int) -> Bool {
+        let count = min(count, discardableCount(item))
+        guard count > 0 else { return false }
+        switch item {
+        case .item(let kind):
+            changeBag(kind, by: -count)
+            if HatchEgg(item: kind) != nil { state.eggsThrownAway[kind.rawValue, default: 0] += count }
+        case .costume(let month):
+            for _ in 0..<count {
+                if let i = state.costumeEggs.lastIndex(where: { $0.month == month }) { state.costumeEggs.remove(at: i) }
+            }
+            dropGoneEggs()
+        default: return false
+        }
+        save()
+        AppLog.write("bag: threw away \(count) of \(item)")
+        return true
+    }
+
+    /// Takes out the Costume Eggs that can never hatch again: every costume of their season collected, graduated. One only
+    /// locked (a species not graduated yet) stays, as does the last costume's while its Pokémon is raised.
+    private func dropSpentCostumeEggs() {
+        guard !state.costumeEggs.isEmpty else { return }
+        let owned = ownedCostumeKeys().all
+        let done = Set(state.costumeEggs.map(\.month)).filter { month in
+            CostumeCatalog.lot(month: month).allSatisfy { owned.contains($0.key) }
+        }
+        guard !done.isEmpty else { return }
+        let before = state.costumeEggs.count
+        state.costumeEggs.removeAll { done.contains($0.month) }
+        dropGoneEggs()
+        AppLog.write("costumes: \(before - state.costumeEggs.count) egg(s) of completed month(s) \(done.sorted()) taken out")
     }
 
     /// Uses a Costume Egg: what it holds is drawn now, the Pokémon raised is sent off for it, and it hatches its

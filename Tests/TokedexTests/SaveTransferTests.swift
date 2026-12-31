@@ -722,6 +722,8 @@ final class SaveTransferTests: XCTestCase {
                                      "splicedEggs", "eggSpliced",
                                      // The Fusion Dungeon's egg incubating: it follows the save.
                                      "eggLabFusion",
+                                     // The eggs the Bag threw away: they follow the Bag.
+                                     "eggsThrownAway",
                                      // The Pokémon liked: the Pokédex records they point at follow the save.
                                      "favoriteSpecies",
                                      // Fusions: the egg incubating and its drawn partner, Home's choice, the fusion

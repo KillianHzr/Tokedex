@@ -200,6 +200,7 @@ extension L {
         case .wishingPiece: itemName(.wishingPiece)
         case .explorerTreasure: itemName(.explorerKit)
         case .shockDrive: itemName(.shockDrive)
+        case .prizeWheel: wheelTitle
         }
     }
 
