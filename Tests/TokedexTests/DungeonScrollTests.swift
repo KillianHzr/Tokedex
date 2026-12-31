@@ -50,9 +50,20 @@ final class DungeonScrollTests: XCTestCase {
         pump(0.3)
     }
 
-    private func fold(_ region: DungeonRegion, _ nav: PopoverNavigation) {
+    /// Folds or unfolds, then waits for the list to have its new height: a busy CI machine laid it out after the half
+    /// second this waited before.
+    private func fold(_ region: DungeonRegion, _ nav: PopoverNavigation, in list: NSScrollView) {
+        let before = list.documentView!.frame.height
         withAnimation(.easeInOut(duration: 0.15)) { nav.unfoldedRegions.formSymmetricDifference([region]) }
         pump(0.5)
+        let deadline = Date(timeIntervalSinceNow: 15)
+        var last = list.documentView!.frame.height
+        while Date() < deadline {
+            pump(0.3)
+            let height = list.documentView!.frame.height
+            if height == last, height != before { return }
+            last = height
+        }
     }
 
     /// The owner, 2026-12-23: scrolled down to open Sinnoh, the list went back up to the day's and week's dungeons.
@@ -66,10 +77,10 @@ final class DungeonScrollTests: XCTestCase {
             scroll(list, to: bottom())
             let before = list.contentView.bounds.origin.y, height = list.documentView!.frame.height
             XCTAssertGreaterThan(before, 100, "scrolled down")
-            fold(.sinnoh, nav)
+            fold(.sinnoh, nav, in: list)
             XCTAssertGreaterThan(list.documentView!.frame.height, height + 500, "Sinnoh's cards are there")
             XCTAssertEqual(list.contentView.bounds.origin.y, before, accuracy: 2, "\(open.count) open")
-            fold(.sinnoh, nav)
+            fold(.sinnoh, nav, in: list)
             XCTAssertEqual(list.contentView.bounds.origin.y, before, accuracy: 2, "folded back, \(open.count) open")
             window?.close()
         }
