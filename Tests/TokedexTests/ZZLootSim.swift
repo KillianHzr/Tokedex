@@ -48,7 +48,7 @@ final class ZZLootSim: XCTestCase {
                         won += 1
                         candiesWon += e.loot.candies
                         floorCandiesWon += beforeLast
-                        let x = CompanionStore.victoryExtras(tier: dungeon.tier, random: &random)
+                        let x = CompanionStore.victoryExtras(tier: dungeon.tier, dungeon: nil, random: &random)
                         for (k, v) in x.items { extras[k, default: 0] += v }
                     } else {
                         floorsLost += e.floor

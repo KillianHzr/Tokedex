@@ -104,7 +104,7 @@ final class CandyGrantEvaluationTests: XCTestCase {
     /// the previous one still runs. Read as a reset, it paid that account's whole usage at once, and switching back
     /// paid the gap again. It pays from then on; the week that really ends still starts again.
     func testAnotherAccountUnderTheSameKeyPaysFromThen() {
-        let now = Date(timeIntervalSince1970: 1_790_000_000)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
         let day: TimeInterval = 86_400
         func epoch(_ days: Double) -> String { String(Int(now.addingTimeInterval(days * day).timeIntervalSince1970)) }
         var tier: [String: Int] = [:]
@@ -200,7 +200,7 @@ final class CandyGrantEvaluationTests: XCTestCase {
     func testResetTimeSlidingPastItsEndIsNotAReset() {
         var tier: [String: Int] = [:]
         var epochs: [String: String] = [:]
-        let end = Date(timeIntervalSince1970: 1_790_000_000)
+        let end = Date(timeIntervalSince1970: 1_800_000_000)
         var paid = 0
         for minute in 0...90 {
             let epoch = String(Int(end.addingTimeInterval(Double(minute) * 60).timeIntervalSince1970))

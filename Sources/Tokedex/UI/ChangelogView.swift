@@ -6,6 +6,7 @@ import SwiftUI
 struct ChangelogScreen: View {
     let l: L
     let language: AppLanguage
+    let days: [ChangelogDay]
     /// The entries seen before the page opened: the others are marked new.
     let seenBefore: Set<String>
     let onBack: () -> Void
@@ -23,7 +24,7 @@ struct ChangelogScreen: View {
             }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 10) {
-                    ForEach(Changelog.days, id: \.date) { day in
+                    ForEach(days, id: \.date) { day in
                         dayCard(day)
                     }
                 }

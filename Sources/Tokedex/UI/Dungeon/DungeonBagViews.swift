@@ -9,12 +9,13 @@ struct DungeonEggCard: View {
 
     var body: some View {
         let l = store.l
-        let name = DungeonEggTitle.text(egg.baseID, l: l, language: store.language, secret: egg.isSecret == true)
+        let name = DungeonEggTitle.text(egg, l: l, language: store.language)
         VStack(alignment: .leading, spacing: Design.productCardSpacing) {
             HStack(alignment: .center, spacing: 10) {
                 SpriteView(speciesID: nil, size: 30, egg: egg.eggKind)
                 VStack(alignment: .leading, spacing: Design.productTextSpacing) {
-                    DungeonEggTitle(speciesID: egg.baseID, l: l, language: store.language, secret: egg.isSecret == true)
+                    DungeonEggTitle(speciesID: egg.baseID, l: l, language: store.language, secret: egg.isSecret == true,
+                                    fusion: egg.fusion)
                         .font(.callout.weight(.semibold)).lineLimit(1)
                     if egg.isShiny { Badge("✦ " + l.dungeonEggShiny.uppercased(), tint: .orange, style: .tinted) }
                     if store.hasActive {
@@ -87,28 +88,43 @@ struct DungeonEggTitle: View {
     let l: L
     let language: AppLanguage
     var secret = false
+    var fusion: FusionKey?
     var displayStore = PokemonNameDisplayStore.shared
 
-    static func text(_ speciesID: Int, l: L, language: AppLanguage, secret: Bool = false,
+    static func text(_ speciesID: Int, l: L, language: AppLanguage, secret: Bool = false, fusion: FusionKey? = nil,
                      names: PokemonNameDisplayStore.Names = PokemonNameDisplayStore.shared.names) -> String {
-        let item = PokemonNameItem(resource: PokemonNameResource(kind: .pokemonSpecies, name: String(speciesID)))
-        let name = PokemonNameText(items: [item], language: language, names: names).text
-        return secret ? l.secretEggOf(name) : l.eggOf(name)
+        func name(_ species: Int) -> String {
+            let item = PokemonNameItem(resource: PokemonNameResource(kind: .pokemonSpecies, name: String(species)))
+            return PokemonNameText(items: [item], language: language, names: names).text
+        }
+        if let fusion {
+            return l.eggOf(CompanionStore.fusionName(fusion, language: language, head: name(fusion.head), body: name(fusion.body)))
+        }
+        return secret ? l.secretEggOf(name(speciesID)) : l.eggOf(name(speciesID))
+    }
+
+    static func text(_ egg: DungeonEgg, l: L, language: AppLanguage,
+                     names: PokemonNameDisplayStore.Names = PokemonNameDisplayStore.shared.names) -> String {
+        text(egg.baseID, l: l, language: language, secret: egg.isSecret == true, fusion: egg.fusion, names: names)
     }
 
     /// Loads the species names of these eggs so a tooltip built from `text` reads a name, not "…". A view that holds
     /// the tooltip reads the store's names, so it redraws when the name arrives.
     static func loadNames(_ eggs: [DungeonEgg], store: PokemonNameDisplayStore = .shared,
                           provider: any PokemonNameProviding = PokemonNameClient.shared) async {
-        await store.loadMissing(eggs.map { PokemonNameResource(kind: .pokemonSpecies, name: String($0.baseID)) },
-                                provider: provider)
+        await store.loadMissing(eggs.flatMap { [$0.baseID] + [$0.fusion?.body].compactMap { $0 } }
+                                    .map { PokemonNameResource(kind: .pokemonSpecies, name: String($0)) }, provider: provider)
     }
 
     var body: some View {
         let resource = PokemonNameResource(kind: .pokemonSpecies, name: String(speciesID))
-        Text(Self.text(speciesID, l: l, language: language, secret: secret, names: displayStore.names))
+        Text(Self.text(speciesID, l: l, language: language, secret: secret, fusion: fusion, names: displayStore.names))
             .task(id: resource) {
                 if displayStore.names[resource] == nil { _ = await displayStore.load(resource, provider: PokemonNameClient.shared) }
+                if let body = fusion?.body {
+                    let bodyResource = PokemonNameResource(kind: .pokemonSpecies, name: String(body))
+                    if displayStore.names[bodyResource] == nil { _ = await displayStore.load(bodyResource, provider: PokemonNameClient.shared) }
+                }
             }
     }
 }
@@ -453,6 +469,35 @@ struct DungeonMedalPanel: View {
                     Text(l.medalStepName(tier, step: step.generation)).font(.caption).lineLimit(1)
                     Spacer(minLength: 4)
                     MedalRewards(rewards: DungeonMedals.rewards(tier, step: step.generation), l: l)
+                    Image(systemName: step.isDone ? "checkmark.circle.fill" : step.isReady ? "gift.fill" : "circle")
+                        .font(.caption)
+                        .foregroundStyle(step.isDone ? Design.actionColor : step.isReady ? Color.readableOrange : .secondary)
+                }
+            }
+        }
+    }
+}
+
+/// A region medal's steps on its Achievements card: each place of the region, then the whole region.
+@MainActor
+struct DungeonRegionMedalPanel: View {
+    let store: CompanionStore
+    let region: DungeonRegion
+
+    var body: some View {
+        let l = store.l
+        let places = DungeonMedals.places(region)
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(store.regionTiers(DungeonMedals.medal(region)), id: \.generation) { step in
+                HStack(spacing: 6) {
+                    if step.generation <= places.count {
+                        DungeonIcon(id: DungeonID(place: places[step.generation - 1].id), size: 20)
+                    } else {
+                        Image(systemName: "crown.fill").font(.caption).frame(width: 20)
+                    }
+                    Text(l.medalStepName(region, step: step.generation)).font(.caption).lineLimit(1)
+                    Spacer(minLength: 4)
+                    MedalRewards(rewards: DungeonMedals.rewards(region, step: step.generation), l: l)
                     Image(systemName: step.isDone ? "checkmark.circle.fill" : step.isReady ? "gift.fill" : "circle")
                         .font(.caption)
                         .foregroundStyle(step.isDone ? Design.actionColor : step.isReady ? Color.readableOrange : .secondary)

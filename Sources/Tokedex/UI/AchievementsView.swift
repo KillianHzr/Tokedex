@@ -340,6 +340,8 @@ private struct AchievementCard: View {
                 ExcavationPanel(store: store)
             } else if let tier = kind.dungeonTier {
                 DungeonMedalPanel(store: store, tier: tier)
+            } else if let region = kind.dungeonRegion {
+                DungeonRegionMedalPanel(store: store, region: region)
             } else if kind == .battleFormsMedal {
                 BattleFormsMedalPanel(store: store)
             } else if kind.isCostumeMedal {

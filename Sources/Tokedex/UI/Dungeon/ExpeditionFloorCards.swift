@@ -181,7 +181,7 @@ struct ExpeditionFloorCards: View {
     /// Whole once reached, a boss's icon before (the owner, 2026-11-16: never seen ahead, even met before, or a player
     /// could give up a run whose boss he does not like).
     private var boss: some View {
-        let reached = e.log.contains { if case .bossReached = $0.kind { true } else { false } }
+        let reached = e.bossReached
         let look = Self.bossLook(dungeon: e.dungeon, reachedHere: reached)
         return card(l.battleKind(.boss)) {
             ZStack(alignment: .topTrailing) {

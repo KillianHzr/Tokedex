@@ -16,7 +16,7 @@ private final class Runs {
 
 @MainActor
 final class OakDungeonTests: XCTestCase {
-    private let now = Date(timeIntervalSince1970: 1_790_000_000)
+    private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func graduated(_ id: Int, rarity: Rarity = .common, shiny: Bool = false, chain: [Int]? = nil) -> DexEntry {
         var entry = DexEntry(baseID: SpeciesInfo.baseID(of: id), finalID: id, chainOrder: chain ?? [id], rarity: rarity, caughtAt: now)
@@ -47,6 +47,7 @@ final class OakDungeonTests: XCTestCase {
         st.lastDate = "d"
         st.claimedTodayTokensByProvider = ["test": 0]
         st.usedSinceInstall = used
+        st.dungeons.catalog = .legacy
         st.dex = dex ?? strong
         st.active = MonState(baseID: 16, pathIDs: [16, 17, 18], stageIndex: 0, usedAtStage: 0, rarity: .common, totalForms: 3)
         st.inventory = Dictionary(uniqueKeysWithValues: inventory.map { ($0.key.rawValue, $0.value) })

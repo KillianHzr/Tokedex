@@ -303,7 +303,7 @@ struct DungeonTeamScreen: View {
         var order: [String] = []
         var groups: [String: [DexEntry]] = [:]
         for e in entries {
-            let key = "\(e.finalID)|\(e.form?.rawValue ?? "")|\(e.isShiny)"
+            let key = "\(e.teamKey)|\(e.form?.rawValue ?? "")|\(e.isShiny)"
             if groups[key] == nil { order.append(key) }
             groups[key, default: []].append(e)
         }
@@ -344,7 +344,9 @@ struct DungeonTeamScreen: View {
                 }
                 Spacer(minLength: 4)
                 let keys = store.keysToEnter(dungeon) * times
-                Button(keys > 0 ? "\(l.dungeonSetOff) · 🗝️ \(keys)" : l.dungeonSetOff) {
+                let maps = store.mapsToEnter(dungeon) * times
+                let price = (keys > 0 ? " · 🗝️ \(keys)" : "") + (maps > 0 ? " · 🗺️ \(maps)" : "")
+                Button(l.dungeonSetOff + price) {
                     let left = times > 1
                         ? store.startDungeonChain(dungeon, team: self.team, times: times, keepsMasterBall: !useMasterBall)
                         : store.startExpedition(dungeon, team: self.team, expectedBoss: shownBoss, keepsMasterBall: !useMasterBall)

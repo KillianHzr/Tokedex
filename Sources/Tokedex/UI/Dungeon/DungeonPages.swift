@@ -105,6 +105,7 @@ struct DungeonDetailScreen: View {
     let onPrepare: () -> Void
     @State private var showsOdds = false
     @State private var showsAllWild = false
+    @State private var otherFusionsSeed: UInt64?
 
     /// The wild Pokémon shown before "See all".
     private static let wildShown = 16
@@ -208,9 +209,8 @@ struct DungeonDetailScreen: View {
     /// silhouette once met, a "?" before; its name under it.
     private func bosses(_ dungeon: Dungeon, _ l: L) -> some View {
         let slots = BossSlots(store: store, id: id, dungeon: dungeon, size: 44, shownAtMost: 12)
-        let caught = dungeon.bosses.filter { store.dungeonProgress.caughtInDungeon(id, $0) }.count
         return VStack(alignment: .leading, spacing: 8) {
-            title(l.dungeonBossesTitle, trailing: l.dungeonBossesCaught(caught, of: dungeon.bosses.count))
+            title(l.dungeonBossesTitle, trailing: l.dungeonBossesCaught(slots.caught, of: slots.total))
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 8) {
                 ForEach(Array(slots.slots.enumerated()), id: \.offset) { _, slot in bossPortrait(slot, l) }
             }
@@ -242,17 +242,21 @@ struct DungeonDetailScreen: View {
         .frame(maxWidth: .infinity)
     }
 
+    static func chestItems(_ dungeon: Dungeon) -> [ItemKind] {
+        ExpeditionEngine.itemTable(dungeon.tier, dungeon: dungeon.id).reduce(into: []) { if !$0.contains($1) { $0.append($1) } }
+    }
+
     /// What it gives as the Bag shows items, from the rolls' own tables: an icon each with how many or how often (a box
     /// for a chest's, a crown for the boss's), the chests' items in a row, what a first victory adds.
     private func loot(_ dungeon: Dungeon, _ l: L) -> some View {
         let tier = dungeon.tier
-        let candies = ExpeditionEngine.candyRange(tier)
-        let items = ExpeditionEngine.itemTable(tier).reduce(into: [ItemKind]()) { if !$0.contains($1) { $0.append($1) } }
-        let eggs = ExpeditionEngine.chestEggOdds(tier)
-        let extras = CompanionStore.victoryExtraOdds(tier)
+        let candies = ExpeditionEngine.candyRange(tier), candy = ExpeditionEngine.given(.rareCandy, in: id)
+        let items = Self.chestItems(dungeon)
+        let eggs = ExpeditionEngine.chestEggOdds(tier, dungeon: id)
+        let extras = CompanionStore.victoryExtraOdds(tier, dungeon: id)
         var tiles: [(kind: ItemKind?, name: String, value: String, symbol: String?, hint: String)] = [
-            (.rareCandy, l.itemName(.rareCandy), l.dungeonRange(candies.lowerBound, candies.upperBound), nil,
-             l.dungeonDetailCandies(candies.lowerBound, candies.upperBound)),
+            (candy, l.itemName(candy), l.dungeonRange(candies.lowerBound, candies.upperBound), nil,
+             l.dungeonDetailCandies(candy, candies.lowerBound, candies.upperBound)),
         ]
         tiles += eggs.map { ($0.egg, l.itemName($0.egg), l.oddsPercent(Double($0.perMille) / 10), "shippingbox.fill", l.dungeonDetailChestEggs) }
         tiles += extras.map { ($0.item, l.itemName($0.item), l.oddsPercent($0.percent), "crown.fill", l.dungeonDetailVictory) }
@@ -268,7 +272,8 @@ struct DungeonDetailScreen: View {
                         } else {
                             Image(systemName: "opticaldisc.fill").font(.system(size: 18)).foregroundStyle(.secondary).frame(height: 26)
                         }
-                        Text(tile.name).font(.system(size: 10, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.65)
+                        Text(tile.name).font(.system(size: 10, weight: .semibold)).multilineTextAlignment(.center)
+                            .lineLimit(id.isFusionLab ? 2 : 1, reservesSpace: true).minimumScaleFactor(0.65)
                         HStack(spacing: 2) {
                             if let symbol = tile.symbol { Image(systemName: symbol).font(.system(size: 8)) }
                             Text(tile.value).font(.system(size: 10)).monospacedDigit()
@@ -384,7 +389,37 @@ struct DungeonDetailScreen: View {
         }
     }
 
+    private func fusionWild(_ lab: FusionLab, _ l: L) -> some View {
+        let fusions = otherFusionsSeed.map(lab.otherFusions) ?? lab.firstFusions
+        return VStack(alignment: .leading, spacing: 8) {
+            title(l.dungeonDetailWild, trailing: l.fusionCount(lab.possibleFusions))
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 2), count: 8), spacing: 4) {
+                ForEach(fusions, id: \.self) { fusion in
+                    FusionSpriteView(key: fusion, size: 32)
+                        .frame(width: 32, height: 32)
+                        .hoverTip(store.fusionName(fusion, language: store.language))
+                }
+            }
+            Button {
+                otherFusionsSeed = UInt64.random(in: .min ... .max)
+            } label: {
+                Text(l.dungeonOtherFusions).font(.caption.weight(.semibold)).foregroundStyle(Design.actionColor)
+            }
+            .buttonStyle(.plain)
+        }
+        .designCard()
+    }
+
+    @ViewBuilder
     private func wild(_ dungeon: Dungeon, _ l: L) -> some View {
+        if id.isFusionLab, let lab = FusionLab.all.first(where: { DungeonID(fusionLab: $0.id) == id }) {
+            fusionWild(lab, l)
+        } else {
+            speciesWild(dungeon, l)
+        }
+    }
+
+    private func speciesWild(_ dungeon: Dungeon, _ l: L) -> some View {
         let shown = showsAllWild ? dungeon.wild : Array(dungeon.wild.prefix(Self.wildShown))
         return VStack(alignment: .leading, spacing: 8) {
             title(l.dungeonDetailWild, trailing: "\(dungeon.wild.count)")

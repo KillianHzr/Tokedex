@@ -11,7 +11,7 @@ struct DungeonsView: View {
     var body: some View {
         let l = store.l
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            LazyVStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 6) {
                     SectionTitle(text: l.dungeonsTab, systemImage: "map.fill")
                     Spacer(minLength: 4)
@@ -25,33 +25,16 @@ struct DungeonsView: View {
                     Text("\(l.itemName(.legendaryKey)) ×\(store.itemCount(.legendaryKey))")
                         .font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(.secondary)
                 }
+                if store.showsLegacyToggle { LegacyToggleCard(store: store) }
                 if let expedition = store.expedition {
                     underway(expedition, l)
                 } else {
                     Text(l.dungeonsIntro).font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                // The villains' hideouts first while they keep something (issue #180), the most precious first.
-                ForEach(store.villainStashes, id: \.team) { stash in
-                    HideoutCard(store: store, team: stash.team) { nav.dungeonTeam = stash.team.hideoutID }
-                }
-                // The daily and weekly dungeons first, side by side: what they give changes with the day and the week.
-                HStack(alignment: .top, spacing: 8) {
-                    ForEach([DungeonID.daily, .weekly], id: \.self) { id in
-                        ChallengeCard(store: store, id: id) { nav.dungeonTeam = id }
-                    }
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                ForEach(shown.filter { !$0.fusesItsPokemon }, id: \.self) { id in
-                    DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
-                }
-                // The fusion dungeons, a category of their own (Killian, 2026-12-09).
-                let fusionDungeons = shown.filter(\.fusesItsPokemon)
-                if !fusionDungeons.isEmpty {
-                    SectionTitle(text: l.hatchModeFusion, systemImage: "arrow.triangle.merge").padding(.top, 6)
-                    ForEach(fusionDungeons, id: \.self) { id in
-                        DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
-                    }
+                switch store.dungeonCatalog {
+                case .legacy: legacyDungeons(l)
+                case .new: newDungeons(l)
                 }
             }
             .reservesScrollerLane()
@@ -59,6 +42,86 @@ struct DungeonsView: View {
         .frame(height: 520)
         // The day's and the week's bosses stay as first shown.
         .task { store.settleChallengeBosses() }
+    }
+
+    @ViewBuilder
+    private func legacyDungeons(_ l: L) -> some View {
+        hideoutCards
+        // The daily and weekly dungeons first, side by side: what they give changes with the day and the week.
+        challengeCards
+        ForEach(shown.filter { !$0.fusesItsPokemon }, id: \.self) { id in
+            DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+        }
+        // The fusion dungeons, a category of their own (Killian, 2026-12-09).
+        let fusionDungeons = shown.filter(\.fusesItsPokemon)
+        if !fusionDungeons.isEmpty {
+            SectionTitle(text: l.hatchModeFusion, systemImage: "arrow.triangle.merge").padding(.top, 6)
+            ForEach(fusionDungeons, id: \.self) { id in
+                DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+            }
+        }
+    }
+
+    /// The hideouts first, as in the Legacy Dungeons (Dylan, 2026-12-15), then the challenges, then a group a region with
+    /// its places (Q45), folded like the Pokédex's regions.
+    @ViewBuilder
+    private func newDungeons(_ l: L) -> some View {
+        hideoutCards
+        SectionTitle(text: l.dungeonChallengesTitle, systemImage: "flag.fill")
+        challengeCards
+        // Not lazy: a `LazyVStack` guesses its rows' heights again when cards come in between, and the list jumps up.
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(DungeonRegion.allCases, id: \.self) { region in
+                regionHeader(region, l).padding(.top, 6)
+                if nav.unfoldedRegions.contains(region) {
+                    LazyVStack(alignment: .leading, spacing: 10) {
+                        ForEach(DungeonCatalog.listed(in: region, store: store), id: \.self) { id in
+                            DungeonCard(store: store, id: id, onPrepare: { nav.dungeonTeam = id }, onDetails: { nav.dungeonDetail = id })
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func regionHeader(_ region: DungeonRegion, _ l: L) -> some View {
+        let isFolded = !nav.unfoldedRegions.contains(region)
+        let progress = DungeonCatalog.progress(in: region, store: store)
+        return Button {
+            withAnimation(.easeInOut(duration: 0.15)) {
+                if isFolded { nav.unfoldedRegions.insert(region) } else { nav.unfoldedRegions.remove(region) }
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Image(systemName: isFolded ? "chevron.right" : "chevron.down")
+                        .font(.caption2.weight(.bold)).foregroundStyle(.secondary).frame(width: 10)
+                    Image(systemName: "map").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Text(l.regionName(region)).font(.callout.weight(.semibold))
+                    Spacer(minLength: 4)
+                    Text("\(progress.won) / \(progress.listed)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+                ProgressView(value: Double(progress.won), total: Double(max(progress.listed, 1))).controlSize(.mini)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// The villains' hideouts while they keep something (issue #180), the most precious first.
+    private var hideoutCards: some View {
+        ForEach(store.villainStashes, id: \.team) { stash in
+            HideoutCard(store: store, team: stash.team) { nav.dungeonTeam = stash.team.hideoutID }
+        }
+    }
+
+    private var challengeCards: some View {
+        HStack(alignment: .top, spacing: 8) {
+            ForEach([DungeonID.daily, .weekly], id: \.self) { id in
+                ChallengeCard(store: store, id: id) { nav.dungeonTeam = id }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private var shown: [DungeonID] { DungeonID.allCases.filter(store.isListed) }
@@ -127,21 +190,23 @@ struct DungeonCard: View {
     var body: some View {
         let l = store.l
         let dungeon = DungeonCatalog.dungeon(id)
-        let (size, rules) = store.teamRules(id)
         // A dungeon won before a rule changed stays open (`isDungeonOpen`).
         let unmet = store.isDungeonOpen(id) ? [] : store.unmetUnlocks(id)
+        let waiting = store.missingSpecies(id)
+        let locked = !unmet.isEmpty || !waiting.isEmpty
         let wins = store.dungeonProgress.wins(id)
         // A hero card like Home's (the owner, 2026-11-10: "là on dirait un terminal"), washed with the dungeon's types,
         // its diorama large; grey while it is locked.
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 12) {
                 DungeonIcon(id: id, size: 96)
-                    .shadow(color: Self.colors(id)[0].opacity(unmet.isEmpty ? 0.6 : 0), radius: 10)
-                    .grayscale(unmet.isEmpty ? 0 : 1).opacity(unmet.isEmpty ? 1 : 0.5)
+                    .shadow(color: Self.colors(id)[0].opacity(locked ? 0 : 0.6), radius: 10)
+                    .grayscale(locked ? 1 : 0).opacity(locked ? 0.5 : 1)
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 5) {
                         Badge("T\(dungeon.tier.rawValue)", tint: .secondary, style: .tinted, size: 10)
-                        status(unmet: unmet, wins: wins, l)
+                        if id.isFusionLab { Badge(l.hatchModeFusion.uppercased(), tint: .accent, style: .tinted, size: 10) }
+                        status(locked: locked, wins: wins, l)
                         Spacer(minLength: 4)
                         if let onDetails {
                             Button(action: onDetails) { Image(systemName: "info.circle") }
@@ -159,13 +224,13 @@ struct DungeonCard: View {
                             Badge(l.typeName(type).uppercased(), tint: .type(type), size: 10).fixedSize()
                         }
                     }
-                    Text(([l.dungeonTeamSize(size)] + rules.map(l.dungeonRule)).joined(separator: " · "))
+                    Text(Self.teamLine(id, locked: locked, store: store))
                         .font(.caption).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if unmet.isEmpty {
-                // The entry goes under the bosses when both do not fit on one line (a long entry text, a German button).
+            if !locked {
+                // The entry goes under the bosses when both do not fit on one line (a German button).
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 6) {
                         bosses(dungeon, l)
@@ -184,10 +249,26 @@ struct DungeonCard: View {
                         Label(store.unlockLine(unlock), systemImage: met ? "checkmark.circle.fill" : "circle")
                             .font(.caption).foregroundStyle(met ? .primary : .secondary)
                     }
+                    if !waiting.isEmpty { PlaceConditionLine(store: store, species: waiting) }
                 }
             }
         }
-        .heroCard(colors: unmet.isEmpty ? Self.colors(id) : [.gray])
+        .heroCard(colors: locked ? [.gray] : Self.colors(id))
+    }
+
+    /// Its team's size and rules; a closed place or Fusion Dungeon keeps its rule for later, a closed Legacy Dungeon tells it.
+    static func teamLine(_ id: DungeonID, locked: Bool, store: CompanionStore) -> String {
+        let (size, rules) = store.teamRules(id)
+        let shown = locked && (id.isPlace || id.isFusionLab) ? [] : rules
+        return ([store.l.dungeonTeamSize(size)] + shown.map(store.l.dungeonRule)).joined(separator: " · ")
+    }
+
+    /// The items an entry spends, each with the line its icon stands for.
+    static func entryCosts(_ id: DungeonID, store: CompanionStore) -> [(count: Int, item: ItemKind, line: String)] {
+        let l = store.l
+        let keys = store.keysToEnter(id), maps = store.mapsToEnter(id)
+        return [(keys, .legendaryKey, l.dungeonEntryKeys(keys, key: l.itemName(.legendaryKey))),
+                (maps, .treasureMap, l.dungeonEntryMap(l.itemName(.treasureMap)))].filter { $0.0 > 0 }
     }
 
     /// The card's colors: its first two types', gray for none; a challenge's own color (`challengeColor`).
@@ -203,8 +284,8 @@ struct DungeonCard: View {
     }
 
     @ViewBuilder
-    private func status(unmet: [DungeonUnlock], wins: Int, _ l: L) -> some View {
-        if !unmet.isEmpty {
+    private func status(locked: Bool, wins: Int, _ l: L) -> some View {
+        if locked {
             Label(l.dungeonLocked, systemImage: "lock.fill").font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
         } else if wins > 0 {
             Text(l.dungeonWins(wins)).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
@@ -225,16 +306,16 @@ struct DungeonCard: View {
         }
     }
 
-    @ViewBuilder
     private func entry(_ l: L) -> some View {
-        let keys = store.keysToEnter(id)
         HStack(spacing: 6) {
-            if keys > 0 {
-                // Never broken in two: the row puts the entry under the bosses instead.
-                Text(l.dungeonEntryKeys(keys, key: l.itemName(.legendaryKey))).font(.caption2).foregroundStyle(.secondary)
-                    .fixedSize()
-            } else if id == .ruinsOfAlph {
-                Text(l.dungeonEntryMap(l.itemName(.treasureMap))).font(.caption2).foregroundStyle(.secondary).fixedSize()
+            ForEach(Self.entryCosts(id, store: store), id: \.item) { cost in
+                HStack(spacing: 2) {
+                    Text("\(cost.count)×").font(.caption.weight(.semibold)).foregroundStyle(.secondary).fixedSize()
+                    ItemIconView(kind: cost.item, size: 16)
+                }
+                .hoverTip(cost.line)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(cost.line)
             }
             Text(TokenFormatter.compact(store.dungeonCost(id))).font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 .fixedSize().hoverTip(l.dungeonCost(TokenFormatter.compact(store.dungeonCost(id))))
@@ -428,14 +509,23 @@ struct BossSlots {
     private(set) var slots: [Slot]
     let hidden: Int
     let met: Int
+    let caught: Int
+    let total: Int
 
     init(store: CompanionStore, id: DungeonID, dungeon: Dungeon, size: CGFloat, shownAtMost: Int) {
         let progress = store.dungeonProgress
-        let reached = dungeon.bosses.filter { progress.bossesReached.contains(DungeonProgress.bossKey(id, $0)) }
+        let fusionsCaught = dungeon.bossFusions.filter(progress.wonFusionEgg)
+        func isInFusionCaught(_ species: Int) -> Bool { fusionsCaught.contains { $0.head == species || $0.body == species } }
+        func isCaught(_ species: Int) -> Bool { progress.caughtInDungeon(id, species) || isInFusionCaught(species) }
+        caught = id.isFusionLab ? fusionsCaught.count : dungeon.bosses.filter(isCaught).count
+        total = id.isFusionLab ? dungeon.bossFusions.count : dungeon.bosses.count
+        let reached = dungeon.bosses.filter {
+            progress.bossesReached.contains(DungeonProgress.bossKey(id, $0)) || isInFusionCaught($0)
+        }
         // Whole once caught in this dungeon, a silhouette until then, beaten or not (the owner, 2026-11-12: a shiny
         // Mewtwo missed showed as caught, the species already his from an egg).
         func slot(_ species: Int) -> Slot {
-            .met(speciesID: species, beaten: progress.caughtInDungeon(id, species))
+            .met(speciesID: species, beaten: isCaught(species))
         }
         met = reached.count
         if dungeon.bosses.count <= shownAtMost {
@@ -515,5 +605,41 @@ extension CompanionStore {
         guard case .caughtBosses(let ids) = unlock else { return l.dungeonUnlock(unlock) }
         let total = DungeonCatalog.bosses(of: ids).count
         return l.dungeonUnlock(unlock) + " · \(total - bossesLeft(ids).count)/\(total)"
+    }
+}
+
+/// The toggle to the new dungeons (Q4, turned around by Dylan on 2026-12-15): off while the player is on the Legacy
+/// Dungeons, on while the confirmation that has no way back is open (Q6, Q14); held while an expedition runs in one (Q7).
+@MainActor
+struct LegacyToggleCard: View {
+    let store: CompanionStore
+    @State var confirming = false
+
+    var body: some View {
+        let l = store.l
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(l.newDungeonsName, isOn: $confirming)
+                .toggleStyle(.switch).font(.callout.weight(.semibold))
+                .disabled(!store.canLeaveLegacy)
+            Text(store.canLeaveLegacy ? l.legacyClosesOn : l.finishYourExpeditionFirst)
+                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            if confirming && store.canLeaveLegacy {
+                // Inline, as the Bag's confirmations: an alert left behind by the closing popover would swallow clicks.
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(l.leaveLegacyTitle).font(.callout.weight(.bold))
+                    Text(l.leaveLegacyBody).font(.caption).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        Button(l.cancel) { confirming = false }.buttonStyle(.borderless).controlSize(.small)
+                        Button(l.leaveLegacyConfirm) {
+                            confirming = false
+                            store.leaveLegacyDungeons()
+                        }
+                        .buttonStyle(.pill(prominent: true))
+                    }
+                }
+            }
+        }
     }
 }

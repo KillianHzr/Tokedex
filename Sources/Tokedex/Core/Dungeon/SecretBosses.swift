@@ -23,33 +23,8 @@ enum SecretBosses {
     /// One expedition in a hundred.
     static let odds = 100
 
-    /// Each dungeon's secret (validated by the owner, 2026-11-10): from his list of the games' places when it names one,
-    /// else the closest in spirit. Mt. Coronet's is one of the lake trio, the Hall of Origin's the Origin trio.
-    static func candidates(_ id: DungeonID) -> [ExpeditionBoss] {
-        func one(_ species: Int, _ form: String? = nil) -> ExpeditionBoss {
-            ExpeditionBoss(speciesID: species, form: form.map { PokemonForm($0) }, isShiny: false)
-        }
-        switch id {
-        case .viridianForest: return [one(251)]          // Celebi, the forests' guardian
-        case .diglettsCave: return [one(383)]            // Groudon, under the ground
-        case .mtMoon: return [one(488)]                  // Cresselia, the moon's
-        case .mtEmber: return [one(146)]                 // Moltres, Mt. Ember (FireRed, LeafGreen)
-        case .victoryRoad: return [one(639)]             // Terrakion, Unova's Victory Road
-        case .pokemonTower: return [one(802)]            // Marshadow, in the shadows
-        case .dragonsDen: return [one(384)]              // Rayquaza, the dragon of the legends
-        case .powerPlant: return [one(145)]              // Zapdos, the Power Plant
-        case .seafoamIslands: return [one(144, "galar")] // Galarian Articuno: Articuno is a boss there already
-        case .ceruleanCave: return [one(151)]            // Mew, Mewtwo's origin
-        case .mtCoronet: return [one(480), one(481), one(482)] // Uxie, Mesprit, Azelf, the lakes at its foot
-        // Its boss shiny instead, one time in a hundred (`DungeonCatalog.alphBoss`, the owner, 2026-11-25): Regigigas,
-        // its secret before, is one of its bosses now.
-        case .ruinsOfAlph: return []
-        // Its bosses are fusions already.
-        case .cinnabarLab: return []
-        case .hallOfOrigin: return trinity
-        case .daily, .weekly, .skullHideout, .magmaHideout, .aquaHideout, .galacticHideout, .rocketHideout: return []
-        }
-    }
+    /// A dungeon's secrets (validated by the owner, 2026-11-10), declared with the dungeon (`DungeonCatalog`).
+    static func candidates(_ id: DungeonID) -> [ExpeditionBoss] { DungeonCatalog.dungeon(id).secrets }
 
     /// Dialga, Palkia and Giratina in their Origin Forme, together in the Hall of Origin.
     static let trinity = [ExpeditionBoss(speciesID: 483, form: PokemonForm("origin"), isShiny: false),

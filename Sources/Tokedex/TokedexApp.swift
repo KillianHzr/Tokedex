@@ -831,6 +831,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate {
         guard let button = statusItem.button, !popover.isShown else { return }
         navigation.reset()   // 닫혔다 열리면 항상 Home 으로 (설정 화면 잔류 방지)
         route(navigation)
+        companion.settleDungeonDates()
         buildPopoverContent()   // 열 때 호스팅 트리 생성(닫힐 때 해제)
         // LSUIElement 앱이 비활성이면 팝오버 내부 버튼 클릭이 무시됨 — show 전에 활성화 보장
         NSApp.activate(ignoringOtherApps: true)

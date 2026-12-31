@@ -73,7 +73,7 @@ final class DungeonTests: XCTestCase {
     // MARK: Catalog
 
     func testThirteenDungeonsOverFiveTiers() {
-        XCTAssertEqual(DungeonCatalog.all.filter { !$0.id.isChallenge && !$0.id.isHideout }.count, 14,
+        XCTAssertEqual((DungeonCatalog.legacy + DungeonCatalog.shared).filter { !$0.id.isChallenge && !$0.id.isHideout }.count, 14,
                        "the villains' hideout comes and goes; the Cinnabar Lab (fusions, 2026-12-09) counts for no tier")
         XCTAssertEqual(DungeonTier.allCases.map(\.floors), [5, 8, 10, 12, 15])
         let difficulty = 0.1
@@ -102,7 +102,7 @@ final class DungeonTests: XCTestCase {
             // A challenge's boss is drawn among the battle forms the player lacks (`challengeBoss`).
             XCTAssertEqual(dungeon.bosses.isEmpty, dungeon.id.isChallenge, dungeon.id.rawValue)
             XCTAssertTrue(dungeon.bosses.allSatisfy { SpeciesBattleTable.data(speciesID: $0) != nil }, dungeon.id.rawValue)
-            if dungeon.id != .hallOfOrigin { XCTAssertFalse(dungeon.bosses.contains(DungeonCatalog.arceusID), dungeon.id.rawValue) }
+            if dungeon.id != .hallOfOrigin, dungeon.id != DungeonID(place: "hallOfOrigin") { XCTAssertFalse(dungeon.bosses.contains(DungeonCatalog.arceusID), dungeon.id.rawValue) }
         }
         XCTAssertEqual(DungeonCatalog.dungeon(.hallOfOrigin).bosses, [DungeonCatalog.arceusID])
         XCTAssertEqual(DungeonCatalog.dungeon(.ceruleanCave).bosses, [150])
@@ -328,12 +328,12 @@ final class DungeonTests: XCTestCase {
         for tier in DungeonTier.allCases {
             var random = BattleRandom(seed: 7)
             for _ in 0..<draws {
-                if let egg = ExpeditionEngine.chestEgg(tier, random: &random) { found[tier, default: [:]][egg, default: 0] += 1 }
+                if let egg = ExpeditionEngine.chestEgg(tier, dungeon: nil, random: &random) { found[tier, default: [:]][egg, default: 0] += 1 }
             }
         }
         XCTAssertNil(found[.t1], "no egg in T1")
         var t1 = BattleRandom(seed: 7), untouched = BattleRandom(seed: 7)
-        _ = ExpeditionEngine.chestEgg(.t1, random: &t1)
+        _ = ExpeditionEngine.chestEgg(.t1, dungeon: nil, random: &t1)
         XCTAssertEqual(t1.below(1_000_000), untouched.below(1_000_000), "T1 draws nothing")
         func share(_ tier: DungeonTier, _ egg: ItemKind) -> Double { Double(found[tier]?[egg] ?? 0) / Double(draws) }
         XCTAssertEqual(Set(found[.t2]?.keys ?? [:].keys), [.uncommonEgg])

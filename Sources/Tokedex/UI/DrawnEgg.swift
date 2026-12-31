@@ -352,6 +352,10 @@ extension CompanionStore {
 }
 
 extension DungeonEgg {
-    /// How it is drawn: the Secret Egg for a secret boss's, else its Pokémon's own look or its type's.
-    var eggKind: EggKind { isSecret == true ? .secret : .dungeon(sourceSpeciesID) }
+    /// How it is drawn: the Secret Egg for a secret boss's, a fusion's as the Super Splicers' egg of its two types,
+    /// else its Pokémon's own look or its type's.
+    var eggKind: EggKind {
+        if isSecret == true { return .secret }
+        return fusion.map { .fusion(.types(head: $0.head, body: $0.body)) } ?? .dungeon(sourceSpeciesID)
+    }
 }

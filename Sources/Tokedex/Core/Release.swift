@@ -75,8 +75,8 @@ extension Release {
 
     /// The notes a release goes out with (`Tokedex --release-notes <seen ids>`): the What's New entries the previous
     /// release did not have, in English first, then in every other language they are written in.
-    static func notes(excluding seen: Set<String>) -> String {
-        let new = Changelog.entries.filter { !seen.contains($0.id) }
+    static func notes(excluding seen: Set<String>, at now: Date = Date(), days: [ChangelogDay] = Changelog.days) -> String {
+        let new = Changelog.unseen(seen, in: Changelog.published(days, at: now))
         guard !new.isEmpty else { return "### English\n- No change you can see in this version.\n" }
         let languages = [AppLanguage.en] + AppLanguage.allCases.filter { $0 != .en }
         return languages.map { language in
