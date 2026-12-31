@@ -285,9 +285,10 @@ enum VillainRules {
     /// How many they take (the owner, 2026-11-16: "les vols les moins oufs plus chiants"): half the stack of an
     /// everyday item, three at least and twenty at most; up to three of a T2 item; one of anything else. Three of an
     /// everyday item and one of the rest before.
+    static let mostTaken = 20
     static func count(of kind: ItemKind, have: Int) -> Int {
         switch tier(of: kind) {
-        case .t1?: min(have, min(20, max(3, have / 2)))
+        case .t1?: min(have, min(mostTaken, max(3, have / 2)))
         case .t2?: min(have, 3)
         default: min(have, 1)
         }

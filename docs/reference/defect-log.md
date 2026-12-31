@@ -66,6 +66,16 @@ read_when:
 
 ## 판정·데이터
 
+- **A range built from a length needs its shortest length checked.** `FusionRules.halves` cut a name in `2...(count - 2)`
+  behind a guard on two letters only: "Mew", "Abo" or "Tic" gave `2...1`, a trap, on every screen naming the fusion
+  (issue #287, 3.0.0 to 3.0.12). **Why missed:** the tests had names of two letters and of six or more, none of three.
+  `testAThreeLetterNameIsKeptWhole` runs lengths 0 to 6, with and without
+  vowels; any `a...(count - n)` is tried at the length where it empties.
+- **An egg won once is marked as itself, or Home redraws it.** A Fusion Dungeon's egg incubated as an ordinary fusion egg,
+  its fusion held by the pre-roll alone: Home's Pokémon / Fusions choice dropped the pre-roll, and the fusion, counted as
+  won, never came back. The Super Splicers' eggs had needed the same mark (`eggSpliced`). `eggLabFusion` is it; a new
+  kind of egg joins `incubatesOrdinaryEgg` with its own field, and a test that turns Home's choice while it incubates.
+
 - **A reward given once never closes what only it gives.** Arceus came from the Hall of Origin's egg alone
   (`PokemonOdds.dungeonOnly`), and a legendary boss gives its egg once: the first catch, shiny or not, closed Arceus's
   shiny for good (a player replayed it: 60 runs with the Glimmering Charm, no egg). **Why it was missed:** the two rules
@@ -2535,6 +2545,12 @@ read_when:
   in its better class, and failed on the old table.
 
 ## 프로세스 제어·업데이트
+
+- **`readDataToEndOfFile` raises what Swift cannot catch.** A login shell slower than eight seconds is stopped and its
+  pipe closed under the thread reading it; the old `FileHandle` call then raised an Objective-C exception and the app
+  quit. It showed as a CI run ended by signal 6 in an unrelated test (2026-12-31). `BinaryLocator.drain` uses
+  `readToEnd()`, whose error is Swift's. **Why missed:** no test timed out a shell, and the crash report names the test
+  running then. Never use the raising `FileHandle` calls (`readDataToEndOfFile`, `readData(ofLength:)`, `write(_:)`).
 
 Since 2026-12-09 the app updates from published releases (`UpdateChecker`, `Installer`, `release.yml`;
 `release-workflow.md`). The entries below about the update script and the commit offered describe the builds from

@@ -147,6 +147,33 @@ enum Changelog {
             }),
         ]),
         ChangelogDay(date: "2026-12-31", entries: [
+            .fixed("2026-12-31-short-names-fusions", { $0.t(
+                "이름이 아주 짧은 포켓몬의 퓨전이 화면에 나올 때 앱이 꺼지던 문제를 고쳤어요. 뮤의 퓨전도 이제 잘 보여요.",
+                "The app no longer quits when it shows a fusion made with a Pokémon whose name is very short, such as Mew.",
+                "ミュウのように名前がとても短いポケモンのフュージョンを表示すると、アプリが終了することがある問題を直しました。",
+                "La app ya no se cierra al mostrar una fusión hecha con un Pokémon de nombre muy corto, como Mew o Muk.",
+                "L'app ne se ferme plus en affichant une fusion faite avec un Pokémon au nom très court, comme Mew, Abo ou Tic.",
+                "O app não fecha mais ao mostrar uma fusão feita com um Pokémon de nome muito curto, como Mew ou Muk.",
+                "Die App beendet sich nicht mehr, wenn sie eine Fusion mit einem Pokémon mit sehr kurzem Namen zeigt, etwa Mew oder Pii.",
+                "Приложение больше не закрывается, когда показывает слияние с покемоном с очень коротким именем, например Мью.") }),
+            .fixed("2026-12-31-slow-terminal", { $0.t(
+                "Mac의 터미널이 늦게 응답할 때 앱이 꺼질 수 있던 문제를 고쳤어요.",
+                "The app could quit when your Mac's terminal took too long to answer. It no longer does.",
+                "Macのターミナルの応答が遅いとき、アプリが終了することがある問題を直しました。",
+                "La app podía cerrarse cuando el terminal de tu Mac tardaba demasiado en responder. Ya no.",
+                "L'app pouvait se fermer quand le terminal de ton Mac mettait trop de temps à répondre. C'est corrigé.",
+                "O app podia fechar quando o terminal do seu Mac demorava demais para responder. Não fecha mais.",
+                "Die App konnte sich beenden, wenn das Terminal deines Mac zu langsam antwortete. Das ist behoben.",
+                "Приложение могло закрыться, если терминал вашего Mac отвечал слишком долго. Это исправлено.") }),
+            .fixed("2026-12-31-chase-brings-all-back", { $0.t(
+                "앱을 다시 켠 뒤 악당을 쫓아가 이기면 훔쳐 간 아이템을 최대 3개만 돌려받던 문제를 고쳤어요. 이제 전부 돌려받아요.",
+                "After the app was reopened, a chase won against thieves gave back three items at most. It now gives back all they took.",
+                "アプリを開き直したあと、悪の組織を追いかけて勝っても最大3個しか戻らなかった問題を直しました。盗まれた分がすべて戻ります。",
+                "Tras volver a abrir la app, ganar la persecución a los ladrones devolvía tres objetos como mucho. Ahora devuelve todo lo robado.",
+                "Après avoir rouvert l'app, une poursuite gagnée contre des voleurs ne rendait que trois objets au plus. Elle rend maintenant tout ce qu'ils ont pris.",
+                "Depois de reabrir o app, vencer a perseguição aos ladrões devolvia no máximo três itens. Agora devolve tudo o que levaram.",
+                "Nach einem Neustart der App brachte eine gewonnene Verfolgung der Diebe höchstens drei Items zurück. Jetzt gibt es alles zurück.",
+                "После перезапуска приложения победа в погоне за ворами возвращала не больше трёх предметов. Теперь возвращается всё украденное.") }),
             .improved("2026-12-31-villains-official-art", { $0.t(
                 "악당 팀이 이제 공식 일러스트로 나와요.",
                 "The villain teams now appear in their official art.",

@@ -720,6 +720,8 @@ final class SaveTransferTests: XCTestCase {
                                      // The Super Splicers' eggs of the Bag and the one incubating: the Bag and the egg
                                      // they belong to follow the save.
                                      "splicedEggs", "eggSpliced",
+                                     // The Fusion Dungeon's egg incubating: it follows the save.
+                                     "eggLabFusion",
                                      // The Pokémon liked: the Pokédex records they point at follow the save.
                                      "favoriteSpecies",
                                      // Fusions: the egg incubating and its drawn partner, Home's choice, the fusion

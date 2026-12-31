@@ -92,6 +92,14 @@ final class LegacyClosingTests: XCTestCase {
         XCTAssertFalse(s.canEnter(.viridianForest))
     }
 
+    /// Before the closing day too: a defeat's card left on screen offered to go again from the new dungeons.
+    func testALegacyDungeonIsClosedToAPlayerOnTheNewOnes() {
+        let s = store(at: day(1))
+        XCTAssertTrue(s.isDungeonOpen(.viridianForest))
+        s.leaveLegacyDungeons()
+        XCTAssertFalse(s.canEnter(.viridianForest))
+    }
+
     func testARunningLegacyExpeditionEndsNormallyThenThePlayerMoves() {
         let s = store(at: day(1))
         run(.viridianForest, in: s)

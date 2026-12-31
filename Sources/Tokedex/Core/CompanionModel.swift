@@ -1845,6 +1845,8 @@ struct CompanionState: Codable, Sendable, Equatable {
     /// `pendingHatchID` and `pendingFusionPartner`, and it is drawn from its types until it hatches.
     var splicedEggs: [SplicedEgg] = []
     var eggSpliced: SplicedEgg?
+    /// The exact fusion a Fusion Dungeon's egg in incubation holds: won once, so nothing may draw its pre-roll again.
+    var eggLabFusion: FusionKey?
     /// The incubating egg is a fusion egg (`HatchMode.fusion`), and the partner its pre-roll drew.
     var eggIsFusion = false
     var pendingFusionPartner: FusionPartner?
@@ -2054,6 +2056,7 @@ struct CompanionState: Codable, Sendable, Equatable {
         eggFromWearer = c.lenientOptional(WearerEgg.self, forKey: .eggFromWearer)
         splicedEggs = c.lenient([SplicedEgg].self, forKey: .splicedEggs, default: [])
         eggSpliced = c.lenientOptional(SplicedEgg.self, forKey: .eggSpliced)
+        eggLabFusion = c.lenientOptional(FusionKey.self, forKey: .eggLabFusion)
         eggIsFusion = c.lenient(Bool.self, forKey: .eggIsFusion, default: false)
         pendingFusionPartner = c.lenientOptional(FusionPartner.self, forKey: .pendingFusionPartner)
         hatchMode = c.lenient(HatchMode.self, forKey: .hatchMode, default: .pokemon)

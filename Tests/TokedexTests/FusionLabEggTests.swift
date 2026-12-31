@@ -367,6 +367,38 @@ final class FusionLabEggTests: XCTestCase {
         XCTAssertEqual(s.state.fusionDex.first?.isShiny, true)
     }
 
+    /// Won once: Home's choice, changed while it incubates, draws nothing in its place.
+    func testHomesChoiceNeverDrawsAnotherFusionInItsPlace() async throws {
+        for start in [HatchMode.pokemon, .fusion] {
+            let key = FusionKey(head: 146, body: 150)
+            let egg = DungeonEgg(id: "f", baseID: 146, form: nil, isShiny: true, sourceSpeciesID: 146, isSecret: nil, fusion: key)
+            let s = try store { $0.dungeons.eggs = [egg]; $0.hatchMode = start }
+            XCTAssertTrue(s.useDungeonEgg("f"))
+            s.setHatchMode(start == .fusion ? .pokemon : .fusion)
+            s.setHatchMode(start)
+            s.setHatchMode(start == .fusion ? .pokemon : .fusion)
+            XCTAssertTrue(s.state.eggIsFusion)
+            XCTAssertEqual(s.state.pendingHatchID, 146)
+            XCTAssertEqual(SaveTransfer.sanitized(s.state).eggLabFusion, key, "read back at a launch")
+            s.setEggUsageForTesting(s.eggHatchThreshold)
+            await s.hatchIfNeeded()
+            XCTAssertEqual(s.state.active?.fusionKey?.normalized, key.normalized)
+            XCTAssertEqual(s.state.active?.isShiny, true)
+            XCTAssertNil(s.state.eggLabFusion)
+        }
+    }
+
+    /// Arceus hatches only from the Hall of Origin's egg, but a lab's fusion of it is its own egg.
+    func testAFusionOfArceusKeepsItsPreRoll() async throws {
+        let key = FusionKey(head: 493, body: 150)
+        let egg = DungeonEgg(id: "f", baseID: 493, form: nil, isShiny: false, sourceSpeciesID: 493, isSecret: nil, fusion: key)
+        let s = try store { $0.dungeons.eggs = [egg] }
+        XCTAssertTrue(s.useDungeonEgg("f"))
+        s.setEggUsageForTesting(s.eggHatchThreshold)
+        await s.hatchIfNeeded()
+        XCTAssertEqual(s.state.active?.fusionKey?.normalized, key.normalized)
+    }
+
     func testAPlainFusionEggHatchesItsFusionNotShiny() async throws {
         let key = FusionKey(head: 144, body: 145)
         let egg = DungeonEgg(id: "f", baseID: 144, form: nil, isShiny: false, sourceSpeciesID: 144, isSecret: nil, fusion: key)

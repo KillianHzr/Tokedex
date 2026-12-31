@@ -166,6 +166,8 @@ final class CompanionStore {
         // The slider lowers the growth only (Killian, 2026-12-09): the Shop and the dungeons keep the one difficulty.
         shopDifficulty = difficulty ?? PokemonBalance.difficulty
         dungeonDifficulty = difficulty ?? PokemonBalance.difficulty
+        // Before the save is read: an expedition in a hideout is checked against the floors that hideout has today.
+        VillainRoster.current = .at(clock())
         load()
         migrateToOneDifficultyIfNeeded()
         migrateToAdditiveGrowthIfNeeded()
@@ -3262,7 +3264,8 @@ final class CompanionStore {
     /// A save that pre-rolled Arceus before it became the Hall of Origin's alone rolls again (R13), unless the egg is
     /// that boss's.
     private func dropDungeonOnlyPreRoll() {
-        guard let pending = state.pendingHatchID, hatchDraw.dungeonOnly.contains(pending), state.eggFromDungeon == nil
+        guard let pending = state.pendingHatchID, hatchDraw.dungeonOnly.contains(pending), state.eggFromDungeon == nil,
+              state.eggSpliced == nil, state.eggLabFusion == nil
         else { return }
         state.pendingHatchID = nil
         state.pendingForm = nil
@@ -4099,6 +4102,7 @@ final class CompanionStore {
         replaceActiveWithEgg(price: 0, tier: nil, type: nil)
         if let fusion = egg.fusion {
             state.eggIsFusion = true
+            state.eggLabFusion = fusion
             state.pendingHatchID = fusion.head
             state.pendingFusionPartner = FusionPartner(speciesID: fusion.body, form: nil, isHead: false)
             state.pendingShiny = egg.isShiny
@@ -4664,6 +4668,7 @@ final class CompanionStore {
         state.eggFromCostume = nil
         state.eggFromWearer = nil
         state.eggSpliced = nil
+        state.eggLabFusion = nil
         state.eggEvent = nil
         state.eggEventKey = nil
         state.pendingHatchID = nil    // 새 보증으로 처음부터 롤(활성 포켓몬이 있는 동안엔 원래 비어 있다)
@@ -5009,7 +5014,10 @@ final class CompanionStore {
 
         dropDungeonOnlyPreRoll()
         if state.pendingHatchID == nil {
+            let fusion = state.eggIsFusion
             let selected = await chooseBase()
+            // Home's choice changed meanwhile (`setHatchMode`): this draw is of the other kind.
+            guard state.eggIsFusion == fusion else { return }
             // await 사이에 부화가 끝났거나(active != nil) 상태가 통째로 교체됐으면(세이브 불러오기)
             // 이 롤을 버린다 — 안 그러면 불러온 알의 pre-roll 을 남의 롤로 덮어쓴다.
             guard isCurrentEgg(generation: generation) else { return }
@@ -5208,6 +5216,7 @@ final class CompanionStore {
         state.eggFromCostume = nil
         state.eggFromWearer = nil
         state.eggSpliced = nil
+        state.eggLabFusion = nil
         if event != nil, let key = state.eggEventKey { state.eventEggHatches[key] = line.baseID }
         state.eggEvent = nil
         state.eggEventKey = nil

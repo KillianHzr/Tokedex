@@ -241,6 +241,8 @@ final class DungeonChainTests: XCTestCase {
         XCTAssertEqual(s.endedDungeonChain?.done, 2)
         XCTAssertEqual(s.endedDungeonChain?.isLost, false)
         XCTAssertEqual(s.dungeonCatalog, .new)
+        XCTAssertNotNil(s.dungeonProgress.lastResult, "its return is still to read")
+        XCTAssertFalse(s.canEnter(.viridianForest))
     }
 
     /// The opening day changes nothing to a chain under way in a Legacy Dungeon.

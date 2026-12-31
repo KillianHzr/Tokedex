@@ -312,6 +312,33 @@ final class HideoutsOpeningTests: XCTestCase {
         }
     }
 
+    /// Read before the save, the day's roster: a last floor was cut to the other roster's count at each launch.
+    func testAHideoutsLastFloorIsKeptAcrossALaunch() throws {
+        let strong = [150, 384, 248, 445, 149, 376].map(graduated)
+        let url = fileURL()
+        let clock = Clock(at(eve))
+        let first = try store(at: url, clock: clock, dex: strong) {
+            $0.dungeons.catalog = .legacy
+            $0.dungeons.stashes = [VillainStash(team: .aqua, items: ["rareEgg": 1])]
+        }
+        XCTAssertTrue(first.startExpedition(.aquaHideout, team: strong.map(\.id)))
+        let last = try XCTUnwrap(first.expedition?.floors)
+        first.changeDungeons { $0.expedition?.floor = last }
+        first.persist()
+        VillainRoster.current = .eleven
+        XCTAssertEqual(try store(at: url, clock: clock).expedition?.floor, last)
+    }
+
+    /// A theft takes up to twenty of an everyday item: a launch kept three of them for the chase to bring back.
+    func testATheftsCountIsKeptAcrossALaunch() throws {
+        var st = CompanionState()
+        st.dungeons.ambushes = [VillainAmbush(id: "x", team: .skull, item: "rareCandy", count: 12, at: at(eve), seed: 7,
+                                              grunts: [262, 319, 342])]
+        XCTAssertEqual(SaveTransfer.sanitized(st).dungeons.ambushes.map(\.count), [12])
+        st.dungeons.ambushes[0].count = 5_000
+        XCTAssertEqual(SaveTransfer.sanitized(st).dungeons.ambushes.map(\.count), [VillainRules.mostTaken])
+    }
+
     func testAnExpeditionInAHideoutSurvivesTheStrokeOfMidnight() throws {
         let strong = [150, 384, 248, 445, 149, 376].map(graduated)
         let clock = Clock(at(eve))

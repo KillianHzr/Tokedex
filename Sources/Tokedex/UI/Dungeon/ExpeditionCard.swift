@@ -517,7 +517,7 @@ struct ExpeditionResultCard: View {
                 Button(l.dungeonSeeLog) { nav.showingExpeditionLog = true }
                     .buttonStyle(.borderless).controlSize(.small).font(.caption.weight(.semibold))
                 Spacer(minLength: 4)
-                if store.expedition == nil, store.isDungeonOpen(r.dungeon) {
+                if store.expedition == nil, store.showsInCatalog(r.dungeon), store.isDungeonOpen(r.dungeon) {
                     Button(l.dungeonGoAgain) {
                         store.dismissExpeditionResult()
                         nav.dungeonTeam = r.dungeon

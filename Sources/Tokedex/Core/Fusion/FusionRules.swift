@@ -63,6 +63,8 @@ enum FusionRules {
         let middle = (letters.count + 1) / 2
         let vowels = Set("aeiouyàâäéèêëîïôöùûüAEIOUYÉÈаеёиоуыэюяАЕЁИОУЫЭЮЯ")
         let hasVowels = letters.contains { vowels.contains($0) }
+        // Three letters leave no syllable to cut: the whole name ("Mew", "Abo"), as the shorter ones.
+        guard !hasVowels || letters.count > 3 else { return (name, name) }
         guard hasVowels else { return (String(letters[..<middle]), String(letters[(letters.count / 2)...])) }
         let cuts = (2...(letters.count - 2)).filter { i in
             vowels.contains(letters[i - 1]) && letters[i].isLetter && !vowels.contains(letters[i])

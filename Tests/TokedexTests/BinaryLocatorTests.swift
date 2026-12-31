@@ -44,6 +44,18 @@ final class BinaryLocatorTests: XCTestCase {
             "/Users/x/.local/share/mise/installs/node/22.14.0/bin/ccusage")
     }
 
+    /// A shell that timed out has its handle closed under the reader: that ends the read, never the app.
+    func testAHandleClosedUnderTheReaderGivesNothing() throws {
+        let pipe = Pipe()
+        try pipe.fileHandleForReading.close()
+        XCTAssertEqual(BinaryLocator.drain(pipe.fileHandleForReading), Data())
+
+        let full = Pipe()
+        try full.fileHandleForWriting.write(contentsOf: Data("path".utf8))
+        try full.fileHandleForWriting.close()
+        XCTAssertEqual(BinaryLocator.drain(full.fileHandleForReading), Data("path".utf8))
+    }
+
     func testEmptyPathReturnsNil() {
         // command -v 가 못 찾으면 마커 사이가 비어 있음
         XCTAssertNil(BinaryLocator.parseMarkedPath("noise\n<<<BIN::BIN>>>\n"))

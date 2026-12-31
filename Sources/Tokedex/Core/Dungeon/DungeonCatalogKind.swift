@@ -81,12 +81,13 @@ extension CompanionStore {
         return !(expedition?.dungeon.isLegacy ?? false)
     }
 
-    func leaveLegacyDungeons() {
+    /// `keepsResult`: on the closing day, the return of the expedition that held the player there is still to read.
+    func leaveLegacyDungeons(keepsResult: Bool = false) {
         guard canLeaveLegacy else { return }
         payOutLegacyMedals()
         changeDungeons {
             $0.catalog = .new
-            if let result = $0.lastResult, result.dungeon.isLegacy { $0.lastResult = nil }
+            if !keepsResult, let result = $0.lastResult, result.dungeon.isLegacy { $0.lastResult = nil }
         }
         persist()
     }
@@ -103,6 +104,6 @@ extension CompanionStore {
             persist()
         }
         guard legacyIsClosed else { return }
-        leaveLegacyDungeons()
+        leaveLegacyDungeons(keepsResult: true)
     }
 }

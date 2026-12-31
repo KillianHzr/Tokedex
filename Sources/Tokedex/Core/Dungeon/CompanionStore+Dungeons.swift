@@ -136,7 +136,7 @@ extension CompanionStore {
     func canEnter(_ id: DungeonID) -> Bool {
         guard expedition == nil, isDungeonOpen(id), itemCount(.legendaryKey) >= keysToEnter(id) else { return false }
         if id.isPlace || id.isFusionLab, dungeonCatalog != .new { return false }
-        if legacyIsClosed, id.isLegacy { return false }
+        if id.isLegacy, legacyIsClosed || dungeonCatalog == .new { return false }
         // The week's dungeon, once won, waits for Monday (the owner, 2026-11-10: one of its forms a week at most).
         return !id.isChallenge || (challengeBoss(id) != nil && !challengeTried(id) && challengeBeaten(id) == nil)
     }

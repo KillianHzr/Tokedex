@@ -184,6 +184,7 @@ enum SaveTransfer {
             s.eggFromCostume = nil
             s.eggFromWearer = nil
             s.eggSpliced = nil
+            s.eggLabFusion = nil
         }
         if let egg = s.eggFromDungeon, !isHatchable(egg) { s.eggFromDungeon = nil }
         // A Costume Egg this version has no costume for would hatch a plain Pokémon: its costume is dropped with it.
@@ -213,6 +214,10 @@ enum SaveTransfer {
         if let egg = s.eggSpliced,
            !(s.eggIsFusion && s.pendingHatchID == egg.head && s.pendingFusionPartner?.speciesID == egg.body) {
             s.eggSpliced = nil
+        }
+        if let key = s.eggLabFusion,
+           !(s.eggIsFusion && s.pendingHatchID == key.head && s.pendingFusionPartner?.speciesID == key.body) {
+            s.eggLabFusion = nil
         }
         if s.eggFromWearer?.form == nil { s.eggFromWearer = nil }
         s.migrateLegacyBadgeClaims()
@@ -286,7 +291,7 @@ enum SaveTransfer {
         }
         p.ambushes = p.ambushes.filter { $0.kind != nil }.map { ambush in
             var ambush = ambush
-            ambush.count = min(max(1, ambush.count), 3)
+            ambush.count = min(max(1, ambush.count), VillainRules.mostTaken)
             return ambush
         }
         let battleForms = Set((BattleForms.all + BattleForms.extras).map(\.form.rawValue))
