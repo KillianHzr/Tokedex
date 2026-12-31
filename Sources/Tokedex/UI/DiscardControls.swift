@@ -79,6 +79,7 @@ struct DiscardStrip: View {
 
 /// Lets no click through until a double click's second one has passed: the question it opened stood under the pointer, and
 /// was answered with it. `step`: what changes when the next question comes.
+@MainActor
 private struct DoubleClickGuard<Step: Equatable>: ViewModifier {
     let step: Step
     @State private var openStep: Step?
